@@ -4,7 +4,7 @@ import { html, useState, useEffect, useRef } from '../../lib.js';
 import { onCelebrate, getState, getDerived, getContent } from '../../store.js';
 import { useDisk, dismissNote } from '../../disk.js';
 import { projectState, projectText } from '../../core/project.js';
-import { plainReceipt } from '../you.js';
+import { plainReceipt } from '../pages/you.js';
 import { CountUp } from '../moments.js';
 import { useNoticePlace } from '../notices.js';
 import { Passed } from '../../looks/pages.js';

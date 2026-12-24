@@ -217,7 +217,7 @@ describe('a project with a terminal', { concurrency: true }, () => {
     // a second window on the same project types; the first one takes its text, then both type
     const other = await page.context().newPage();
     await other.goto(`${app.base}/index.html?dev=1#/dev/run`);
-    await other.getByTestId('mock-banner').waitFor();
+    await other.locator('.topbar .brand').waitFor();
     await onTheDesk(other, C, U);
     await likeTheApp({ shell: false })(other);
     await other.evaluate((h) => { location.hash = h; }, `#/c/${C}/u/${U}/project`);

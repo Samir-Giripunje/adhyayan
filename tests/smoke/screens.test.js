@@ -19,7 +19,7 @@ const LEGACY = {
 };
 
 for (const theme of THEMES) {
-  describe(`progress import and dev routes · ${theme}`, () => {
+  describe(`progress import and the pages for builders · ${theme}`, () => {
     test('Strata progress imports into adhy.progress.v1 once, keeping the original key; its XP shows on the one chip', async () => {
       const context = await app.browser.newContext({ colorScheme: theme });
       await isolateDesk(context);
@@ -41,22 +41,26 @@ for (const theme of THEMES) {
       }
     });
 
-    test('dev routes stay behind ?dev=1: without it they go home; with it the swarm contract validates every course', async () => {
-      const off = await openScreen(app, theme, '#/notebook/contract');
+    test('the pages for those who build the app stay behind ?dev=1; the old ones are gone for everyone', async () => {
+      const off = await openScreen(app, theme, '#/dev/run');
       try {
         await off.page.getByText('Nothing here').waitFor();
+        await off.page.getByTestId('you-btn').click();
+        assert.equal(await off.page.getByTestId('dev-menu').count(), 0);
         assertNoErrors(off.errors);
       } finally { await off.close(); }
-      const s = await openScreen(app, theme, '?dev=1#/notebook/contract');
+      const s = await openScreen(app, theme, '?dev=1#/dev/run');
       try {
-        const table = s.page.locator('.contract-table').first();
-        await table.locator('.ok-text').first().waitFor();
-        assert.doesNotMatch(await table.innerText(), /errors/);
-        const n = readJson('courses/index.json').courses.length;
-        await s.page.getByTestId('blocking-count').nth(n - 1).waitFor({ timeout: 30000 });
-        const counts = await s.page.getByTestId('blocking-count').allInnerTexts();
-        assert.equal(counts.length, n);
-        assert.ok(counts.every((t) => t === '0 blocking'), counts.join(', '));
+        await s.page.getByTestId('devrun-engine').waitFor();
+        await s.page.getByTestId('you-btn').click();
+        assert.deepEqual(await s.page.getByTestId('dev-menu').locator('a').allInnerTexts(), ['Run Python', 'Lesson desk']);
+        await s.page.keyboard.press('Escape');
+        for (const old of ['#/notebook/contract', '#/queue', '#/new', '#/sketch/ml', '#/sheets']) {
+          await s.page.evaluate((h) => { location.hash = h; }, old);
+          await s.page.getByText('Nothing here').waitFor();
+          await s.page.evaluate(() => { location.hash = '#/dev/run'; });
+          await s.page.getByTestId('devrun-engine').waitFor();
+        }
         assertNoErrors(s.errors);
       } finally { await s.close(); }
     });

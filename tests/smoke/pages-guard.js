@@ -9,7 +9,7 @@
 //   holds    One next thing: one lit key, in sight and clickable. Nothing runs off the side of the window.
 //   reads    Every piece of code, coloured or plain, the worlds' too, stands out from the ground it really stands on by at
 //            least 4.5 to 1 (WCAG AA): a dark code well by day takes the night's colours, never the day's.
-export function pagesGuard({ plain }) {
+export function pagesGuard({ plain, leads = true }) {
   const page = document.querySelector('.pg-page');
   if (!page) return ['there is no page'];
   const out = [];
@@ -57,7 +57,7 @@ export function pagesGuard({ plain }) {
   const words = document.createTreeWalker(page, NodeFilter.SHOW_TEXT);
   while (words.nextNode()) {
     const el = words.currentNode.parentElement;
-    if (!words.currentNode.data.trim() || !own(el) || mayGo(el) || el.closest('.pg-unseen, svg, script, style')) continue;
+    if (!words.currentNode.data.trim() || !own(el) || mayGo(el) || el.closest('.pg-unseen, svg, script, style, option, details:not([open]) > :not(summary)')) continue;
     if (el.closest('[data-mark]')?.dataset.mark === words.currentNode.data.trim()) continue; // a look may draw a mark from data-mark instead
     if (!seen(el)) bad(`these words cannot be seen: “${words.currentNode.data.trim().slice(0, 40)}”`);
   }
@@ -67,7 +67,8 @@ export function pagesGuard({ plain }) {
   // the next thing is the lit key, or on a unit the row where he stands
   // (a lit key inside that row is the row's own sign, not a second next thing)
   const next = [...page.querySelectorAll('.lk-key.lit, .lk-row[aria-current="step"]')].filter(seen).filter((el) => !el.parentElement.closest('.lk-row[aria-current="step"]'));
-  if (next.length !== 1) bad(`${next.length} next things on the page: ${next.map((el) => `“${el.textContent.trim()}”`).join(', ')}`);
+  // (a page he only looks at, as his progress or his settings, leads nowhere: leads = false)
+  if (next.length !== (leads ? 1 : 0)) bad(`${next.length} next things on the page: ${next.map((el) => `“${el.textContent.trim()}”`).join(', ')}`);
   for (const el of next) {
     const r = el.getBoundingClientRect();
     if (r.top < 0 || r.bottom > innerHeight) { bad(`the next thing “${el.textContent.trim()}” is out of sight`); continue; }

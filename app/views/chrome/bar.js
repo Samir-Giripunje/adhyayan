@@ -11,16 +11,16 @@ import { LookSwitch } from '../../looks/switch.js';
 import { BrandMark } from '../../looks/pages.js';
 import { Ic } from '../../looks/icons.js';
 import { Menu } from '../kit.js';
-import { QueueChip } from '../queue.js';
-import { DEV_MENU } from './dev-menu.js';
 
+// the pages for those who build the app (?dev=1)
+const DEV_MENU = [['#/dev/run', 'Run Python'], ['#/dev/desk', 'Lesson desk']];
 const MENU = [['courses', 'My courses', 'book'], ['explore', 'Explore courses', 'spark', '#/explore'], ['library', 'Library', 'boxes', '#/library'], ['progress', 'Progress', 'trophy'], ['notes', 'Notes and doubts', 'note'], ['problems', 'Problem list', 'list'], ['settings', 'Settings', 'gear']];
 
 function YouMenu() {
   const { cat } = useCatalog();
   const n = updatesCount(cat);
   const items = MENU.map(([id, label, icon, href]) => ({ label, icon, href: href || `#/you/${id}`, testid: `you-menu-${id}`, hint: id === 'library' && n ? `${n} course update${n === 1 ? '' : 's'} waiting` : undefined }));
-  const dev = isDev() && html`<div class="menu-group you-dev"><span class="kicker">Dev</span>${DEV_MENU.map(([href, label]) => html`<a role="menuitem" tabindex="-1" href=${href}>${label}</a>`)}</div>`;
+  const dev = isDev() && html`<div class="menu-group you-dev" data-testid="dev-menu"><span class="kicker">Dev</span>${DEV_MENU.map(([href, label]) => html`<a role="menuitem" tabindex="-1" href=${href}>${label}</a>`)}</div>`;
   return html`<${Menu} class="you-menu" popClass="you-pop" label="You" testid="you-btn" items=${items} extra=${dev}
     button=${{ class: 'you-btn', children: html`<span class="you-avatar" aria-hidden="true"><${Icon} name="user" size=${16} /></span><span>You</span><${UpdateDot} />` }} />`;
 }
@@ -43,6 +43,6 @@ export function TopBar({ route: r }) {
   return html`<header class="topbar">
     <a class="brand" href="#/" aria-label="Adhyayan home"><${BrandMark} /><span>Adhyayan</span></a>
     ${title && html`<a class="lk-word top-course" href="#/street" data-testid="top-course" data-vt=${`course:${course}`}>${title}<${Ic} n="houses" /></a>`}
-    <div class="top-right"><${LookSwitch} /><${SunKey} />${isDev() && html`<${QueueChip} />`}<${Streak} /><${YouMenu} /></div>
+    <div class="top-right"><${LookSwitch} /><${SunKey} /><${Streak} /><${YouMenu} /></div>
   </header>`;
 }

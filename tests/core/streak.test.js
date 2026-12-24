@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { activeDays, dailyStreak } from '../../app/core/streak.js';
+import { activeDays, dailyStreak, practiceWeeks } from '../../app/core/streak.js';
 import { MONDAY } from './course-fixtures.js';
 import { atDay } from '../../app/core/cal.js';
 
@@ -29,4 +29,16 @@ test('only study events count as active days', () => {
   const ev = (type, d) => ({ type, ts: atDay(MONDAY + d) });
   const a = activeDays([ev('graded', 0), ev('plan.day', 1), ev('lesson.beat', 2), ev('adopt', 3)]);
   assert.deepEqual([...a].map((d) => d - MONDAY).sort(), [0, 2]);
+});
+
+test('the calendar of practice: whole weeks from Monday, how much was done on each day, today and the days to come', () => {
+  const at = (d, n = 1) => Array.from({ length: n }, () => ({ type: 'answer', ts: atDay(MONDAY + d) }));
+  const { columns, months, practised } = practiceWeeks([...at(-6), ...at(0, 12), ...at(1, 2), { type: 'route.open', ts: atDay(MONDAY + 2) }], MONDAY + 2, 3);
+  assert.deepEqual(columns.map((c) => c.length), [7, 7, 7]);
+  assert.equal(columns[2][0].day, MONDAY);
+  assert.deepEqual(columns[2].map((d) => d.is), ['much', 'some', 'todo', 'ahead', 'ahead', 'ahead', 'ahead'], 'opening a page is no practice');
+  assert.equal(columns[1][1].is, 'some');
+  assert.deepEqual(columns.flat().filter((d) => d.today).map((d) => d.day), [MONDAY + 2]);
+  assert.equal(practised, 3);
+  assert.ok(months.length >= 1 && months[0].at === 0);
 });

@@ -40,9 +40,6 @@
   .cta-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-4); margin-top: var(--sp-7); }
   .stack { display: flex; flex-direction: column; gap: var(--sp-7); }
   .stack section h3 { font: 650 var(--fs-base)/1.3 var(--sans); margin-bottom: var(--sp-2_5); }
-  .plain-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
-  .plain-list li { display: flex; gap: var(--sp-3); align-items: baseline; justify-content: space-between; padding: var(--sp-2_5) 0; border-bottom: 1px solid var(--line); }
-  .plain-list li:last-child { border-bottom: 0; }
   /* the unit-complete moment is the kit's modal Overlay; this is only its layout */
   .ov.unit-moment { z-index: var(--z-moment); cursor: pointer; }
   .ov.unit-moment .ov-backdrop { backdrop-filter: blur(3px); }
@@ -74,7 +71,6 @@
   .you-avatar { display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: var(--r-round); background: var(--bg-3); color: var(--text); border: 1px solid var(--line-strong); }
   .page { max-width: 1180px; margin: 0 auto; padding: var(--sp-8) var(--sp-6) var(--sp-20); padding-left: var(--gutter); padding-right: var(--gutter); }
   .v2-page { max-width: 760px; padding: var(--sp-10) var(--sp-6) var(--sp-10); padding-left: var(--gutter); padding-right: var(--gutter); }
-  .app-body.plain .xp-chip { display: none; }
   /* The app update control (desktop app, app/views/desktop.js AppUpdate): bottom right, above the Ask Diya button; with a
      step bar, above the bar (the button is hidden there), and toasts then rise above it; at the very bottom when there is
      neither. On a phone it spans the width. */
@@ -98,41 +94,12 @@
   @media (max-width: 640px) {
     .you-btn > span:last-child, .section-h .small { display: none; }
   }
-  .plain-list.xp-list li { display: grid; grid-template-columns: 64px minmax(0, 1fr) auto; gap: var(--sp-2_5); align-items: baseline; padding: var(--sp-2) 0; border-bottom: 1px solid var(--line); }
-
-  .sheet-foot .small { margin-right: auto; }
-  .intake-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2_5); }
-  .intake-row > .kicker { min-width: 92px; }
-  @media (max-width: 760px) {
-    .intake-row > .kicker { min-width: 0; width: 100%; }
-  }
   .list-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: var(--sp-3); margin: var(--sp-3) 0 var(--sp-4); }
   .list-card { display: flex; flex-direction: column; gap: var(--sp-1); }
   .list-card.stat b { font: 600 var(--fs-2xl)/1.1 var(--display); }
   .list-card .pbar { max-width: none; flex: none; }
-  .sheet-tabs { margin: var(--sp-1) 0 var(--sp-3); }
-  .minutes-field { margin: 0; }
-  .minutes-field .num-in { width: 110px; }
-  .prob-list { list-style: none; padding: 0; display: grid; gap: var(--sp-1_5); }
-  .prob-row { border: 1px solid var(--line); border-radius: var(--r-md); padding: var(--sp-2) var(--sp-3); background: var(--bg-2); }
-  .prob-main { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); }
-  .prob-title { font-weight: 600; color: var(--text); }
-  .prob-glyph { width: 16px; text-align: center; color: var(--text-3); }
-  .st-mastered .prob-glyph { color: var(--st-done); }
-  .prob-pattern { display: inline-flex; gap: var(--sp-1); flex: 1; justify-content: flex-end; }
-  .prob-gist { margin: var(--sp-1) 0 0 var(--sp-6); }
-  .chip.diff.d-easy { color: var(--success); }
-  .chip.diff.d-med { color: var(--warning); }
   .chip.list-chip { font-size: var(--fs-xs); }
   .pattern-chip { border-color: var(--accent); color: var(--accent); }
-  .attempt-panel { margin: var(--sp-2) 0 var(--sp-0_5) var(--sp-6); padding: var(--sp-2_5) var(--sp-3); border-radius: var(--r-sm); background: var(--bg-3); border: 1px solid var(--line); display: grid; gap: var(--sp-2); }
-  .hint-line { margin: var(--sp-0_5) 0; }
-  .pat-table { width: 100%; border-collapse: collapse; font-size: var(--fs-md); }
-  .pat-table th, .pat-table td { text-align: left; padding: var(--sp-1_5) var(--sp-2); border-bottom: 1px solid var(--line); }
-  .sheet-foot { display: flex; justify-content: flex-end; gap: var(--sp-2_5); align-items: center; padding-top: var(--sp-4); border-top: 3px double var(--text); flex-wrap: wrap; margin-top: var(--sp-4); }
-  @media (max-width: 640px) {
-    .prob-pattern { justify-content: flex-start; flex-basis: 100%; }
-  }
   .worker-toggle { display: flex; justify-content: space-between; align-items: center; gap: var(--sp-4); width: 100%; }
   .worker-toggle > div { display: flex; flex-direction: column; gap: var(--sp-1); min-width: 0; }
   .worker-toggle.compact b { font-size: var(--fs-md); }
@@ -175,20 +142,12 @@
   .pick-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2) var(--sp-4); }
   .pick-label { min-width: 110px; font-size: var(--fs-md); color: var(--text-3); }
   .lp-step b, .stat b { display: block; font-size: var(--fs-base); }
-  .xp-list li span:nth-child(2) { flex: 1; }
-  .doubt-row details { margin-top: var(--sp-1_5); }
-  .settings-v2 .set-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--sp-3) var(--sp-6); padding: var(--sp-4) 0; border-bottom: 1px solid var(--line); }
-  .settings-v2 .set-row > div:first-child { display: flex; flex-direction: column; }
-  .settings-v2 .set-group { padding: var(--sp-5) 0; border-bottom: 1px solid var(--line); }
-  .saved-here { display: flex; flex-direction: column; gap: var(--sp-2); margin-bottom: var(--sp-3); }
-  .saved-path code { display: inline-block; max-width: 100%; overflow-wrap: anywhere; font-size: var(--fs-sm); }
   /* The desktop app: importing the browser version's copy, CLI install help, the first-run welcome (app/views/desktop.js). */
   .import-callout, .install-help { display: flex; flex-direction: column; gap: var(--sp-2); padding: var(--sp-3) var(--sp-4); margin-bottom: var(--sp-3); border: 1px solid var(--line); border-radius: var(--r-md); background: var(--bg-1); }
   .import-callout p, .install-help p { margin: 0; }
   .desktop-welcome h4 { margin: var(--sp-4) 0 var(--sp-1); font-size: var(--fs-md); }
   .desktop-welcome .welcome-tutor { margin: 0 0 var(--sp-2); padding-left: var(--sp-5); }
   .desktop-welcome .welcome-go { margin-top: var(--sp-4); justify-content: flex-end; }
-  .you-body .sheets-page.embedded { padding: 0; }
   @media (max-width: 640px) {
     .goal-row { flex-direction: column; }
     .goal-row .btn { justify-content: center; }
@@ -268,36 +227,13 @@
     .worker-toggle, .examples { align-items: flex-start; }
     .ex-row { justify-content: flex-start; }
     .ex-label { width: 100%; }
-    .attempt-panel { margin-left: 0; }
     .preview-hero { flex-direction: column; gap: var(--sp-2_5); }
   }
   .you-hero { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--sp-3); }
-  .yh-tile { display: flex; flex-direction: column; gap: var(--sp-1); padding: var(--sp-4) var(--sp-5); }
-  .yh-top { display: flex; align-items: center; gap: var(--sp-2); font: 600 var(--fs-2xs)/1.4 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--text-3); }
-  .yh-top .shape { width: 13px; height: 13px; }
-  .yh-n { font: 800 var(--fs-4xl)/1.05 var(--display); letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
-  .yh-l { font-size: var(--fs-sm); color: var(--text-2); }
-  .chip.diff.d-hard, .yh-tile.due .yh-n { color: var(--st-review); }
   .you-section-h { display: flex; align-items: baseline; justify-content: space-between; gap: var(--sp-3); margin: 0 0 var(--sp-2_5); }
-  .course-progress { display: flex; flex-direction: column; gap: var(--sp-2_5); }
-  .cp-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--sp-1_5) var(--sp-4); align-items: center; padding: var(--sp-4) var(--sp-4); border-radius: var(--r-md); background: var(--bg-2); border: 1px solid var(--line); }
-  .cp-row b { font: 700 var(--fs-base)/1.3 var(--display); }
-  .cp-strip { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: var(--sp-1_5) var(--sp-4); font-size: var(--fs-sm); color: var(--text-2); }
-  .ec-counts li, .cp-strip span { display: inline-flex; align-items: center; gap: var(--sp-1_5); }
-  .cp-strip .shape { width: 11px; height: 11px; }
-  .xp-panel { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-2_5); align-items: start; padding: var(--sp-4) var(--sp-5); border-radius: var(--r-md); background: var(--bg-2); border: 1px solid var(--line); }
-  .xp-panel .xp-sum { padding-bottom: var(--sp-3); border-bottom: 1px solid var(--line); display: flex; align-items: center; gap: var(--sp-4); }
-  .xp-list li:last-child { border-bottom: 0; }
-  .xp-list li b { min-width: 48px; font-family: var(--mono); font: 600 var(--fs-sm)/1.4 var(--mono); color: var(--st-done); }
-  .xp-day { margin: var(--sp-4) 0 var(--sp-0_5); font: 600 var(--fs-2xs)/1.4 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--text-3); }
-  .plain-card { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-4); padding: var(--sp-4) var(--sp-5); }
-  .stat .small, .plain-card b, .plain-card .small { display: block; }
-  .xp-plain { margin-top: var(--sp-3); }
-  .course-row .cr-next { display: block; font-size: var(--fs-md); color: var(--text-2); margin-top: var(--sp-1); }
+  .ec-counts li { display: inline-flex; align-items: center; gap: var(--sp-1_5); }
   @media (max-width: 760px) {
     .pv-facts, .you-hero { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .xp-panel { grid-template-columns: 1fr; }
-    .plain-card { flex-wrap: wrap; }
   }
 }
 
@@ -345,10 +281,6 @@
   .updates-line { display: flex; align-items: center; gap: var(--sp-1_5); margin: var(--sp-3) 0; color: var(--text-2); }
   .you-btn { position: relative; }
   .you-dot { position: absolute; top: var(--sp-0_5); left: var(--sp-6); width: 9px; height: 9px; border-radius: var(--r-round); background: var(--accent); outline: 2px solid var(--bg-2); }
-  .set-group.advanced > summary { cursor: pointer; list-style-position: inside; }
-  .adv-row { display: flex; flex-direction: column; gap: var(--sp-1_5); margin-top: var(--sp-4); }
-  .adv-row p { margin: 0; }
-  .adv-row .goal-row { margin-top: var(--sp-1); }
   .lib-source-input { flex: 1; min-width: 0; }
   @media (max-width: 640px) {
     .lib-row { flex-wrap: wrap; }

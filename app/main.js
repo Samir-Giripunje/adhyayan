@@ -1,7 +1,6 @@
 import { TopBar } from './views/chrome/bar.js';
 import { Notices } from './views/chrome/notices.js';
 import { Nowhere } from './views/chrome/nowhere.js';
-import { DEV_MENU } from './views/chrome/dev-menu.js';
 import { html, render, useState, useEffect, useLayoutEffect, cx } from './lib.js';
 import { loadContent } from './content.js';
 import { setContent, useStore, flush, isAdopted } from './store.js';
@@ -23,15 +22,12 @@ import { PathPage, NextRedirect } from './views/path.js';
 import { LessonPage } from './views/topic.js';
 import { PracticeStart, DonePractice, TopicPractice, PracticePage, RetryPage, CheckPage, MorePage, ReviewPage, HalfwayPage, RepairPage, LeftPage, OnePage } from './views/runner.js';
 import { StartPaper, TestPage, ResultPage, RevisionPage } from './views/test.js';
-import { YouPage } from './views/you.js';
+import { YouPage } from './views/pages/you.js';
 import { applyTheme } from './looks/theme.js';
 import { HandsOnPage } from './views/practice.js';
-import { ForkPage, SketchPage, IntakePage } from './views/intake.js';
 import { PlacementPage } from './views/placement.js';
-import { NotebookPage } from './views/notebook.js';
 import { ProjectPage, ProjectLastPage } from './views/project.js';
-import { SheetsPage } from './views/sheets.js';
-import { QueuePage, QueueSignal } from './views/queue.js';
+import { WorkerSignal } from './worker-signal.js';
 import { connectDisk } from './disk.js';
 import { DesktopWelcome, AppUpdate } from './views/desktop.js';
 import { LibraryPage } from './views/library.js';
@@ -46,14 +42,8 @@ function useRoute() {
   return h.replace(/^#\/?/, '').split('/').filter(Boolean);
 }
 
-function MockBanner() {
-  return html`<div class="mock-banner" role="note" data-testid="mock-banner"><b>MOCK</b><span>Dev mode. Prototype: evidence lives in this browser (localStorage), sealing is exposure-tracked only, interview judging is mocked, and tutor answers are mocked unless the tutor is running (<code>npm start</code>). <a href="?dev=0#/">Leave dev mode</a></span></div>`;
-}
-
 // The screens that fill the window with the house: the bar lies over them, see-through.
-export const isHousePage = (r) => !r[0] || r[0] === 'street' || r[0] === 'lamp' || (r[0] === 'c' && r[2] === 'u' && !r[4]) || (r[0] === 'c' && r[1] && (!r[2] || r[2] === 'path') && isAdopted(r[1]));
-
-const DEV_ROUTES = new Set(['queue', 'notebook', 'new', 'sketch', 'dev', 'sheets']);
+export const isHousePage = (r) => !r[0] || ['street', 'lamp', 'you'].includes(r[0]) || (r[0] === 'c' && r[2] === 'u' && !r[4]) || (r[0] === 'c' && r[1] && (!r[2] || r[2] === 'path') && isAdopted(r[1]));
 
 function route(r) {
   const [a, b, c, d, e, g] = r;
@@ -91,18 +81,11 @@ function route(r) {
   if (a === 'bank' && b && c && d) return html`<${BankPage} key=${r.join('/')} courseId=${b} sectionId=${c} setId=${d} mode=${['test', 'practice', 'retry', 'result'].includes(e) ? e : 'practice'} />`;
   if (a === 'library') return html`<${LibraryPage} key=${`${b || ''}/${c || ''}`} openId=${b === 'open' ? c : null} />`;
   if (a === 'explore') return html`<${ExplorePage} />`;
-  if (a === 'you') return html`<${YouPage} key=${`${b || 'courses'}/${c || ''}`} tab=${b || 'courses'} sub=${c} />`;
+  if (a === 'you') return html`<${YouPage} tab=${b || 'courses'} sub=${c} />`;
   if (a === 'placement') return html`<${PlacementPage} key=${b} courseId=${b} />`;
-  if (DEV_ROUTES.has(a) && isDev()) {
-    if (a === 'queue') return html`<${QueuePage} />`;
-    if (a === 'notebook') return html`<${NotebookPage} tab=${b || 'doubts'} />`;
-    if (a === 'new' && b === 'fork') return html`<${ForkPage} key=${c} id=${c} />`;
-    if (a === 'new') return html`<${IntakePage} />`;
-    if (a === 'sketch') return html`<${SketchPage} key=${b} id=${b} />`;
-    if (a === 'sheets') return html`<${SheetsPage} key=${b || 'problems'} tab=${b || 'problems'} />`;
-    if (a === 'dev' && b === 'run') return html`<${DevRunPage} />`;
-    if (a === 'dev' && b === 'desk') return html`<${DeskPage} at=${c} trial=${d} />`;
-  }
+  // for those who build the app (?dev=1): the two Pythons by hand, and any lesson on the lesson page
+  if (a === 'dev' && b === 'run' && isDev()) return html`<${DevRunPage} />`;
+  if (a === 'dev' && b === 'desk' && isDev()) return html`<${DeskPage} at=${c} trial=${d} />`;
   return html`<${Nowhere} />`;
 }
 
@@ -141,9 +124,8 @@ function App() {
   // which Python the course on screen gets (app/py-open.js)
   useEffect(() => { const c = courseOfRoute(r); if (content && c !== undefined) openCourse(content.courses, c); }, [r.join('/'), content]);
   if (!content) return null;
-  return html`<${TopBar} route=${r} />${isDev() && html`<${MockBanner} />`}<div class=${cx('app-body', state.settings.plain && 'plain')}>${route(r)}</div>
-    ${isDev() && html`<footer class="foot"><span>Adhyayan · dev mode</span><span>${DEV_MENU.map(([href, label]) => html`<a href=${href}>${label}</a> `)}</span></footer>`}
-    <${QueueSignal} /><${TutorPanel} /><${SelectionToolbar} /><${TermPopover} /><${Notices} /><${DesktopWelcome} /><${AppUpdate} />`;
+  return html`<${TopBar} route=${r} /><div class=${cx('app-body', state.settings.plain && 'plain')}>${route(r)}</div>
+    <${WorkerSignal} /><${TutorPanel} /><${SelectionToolbar} /><${TermPopover} /><${Notices} /><${DesktopWelcome} /><${AppUpdate} />`;
 }
 
 async function boot() {

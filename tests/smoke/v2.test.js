@@ -260,7 +260,7 @@ for (const theme of THEMES) {
         await page.getByTestId('tutor-settings').waitFor();
         await page.getByTestId('daily-time').getByRole('button', { name: '2 h' }).click();
         await page.waitForFunction((id) => JSON.parse(localStorage.getItem('adhy.progress.v1')).settings.budgets?.[id]?.daily_min === 120, EMB);
-        await page.locator('.settings-v2').getByRole('button', { name: 'Dark' }).click();
+        await page.getByTestId('settings').getByRole('button', { name: 'Dark' }).click();
         assert.equal(await page.evaluate(() => document.documentElement.getAttribute('data-theme')), 'dark');
         assertNoErrors(s.errors);
       } finally { await s.close(); }

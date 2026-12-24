@@ -4,7 +4,7 @@ import { withDepth } from '../core/diffs.js';
 import { weeksFor, hoursFor } from '../core/estimate.js';
 import { writtenLessons } from '../core/steps.js';
 import { levelsOf } from '../core/next.js';
-import { useSketchSource } from './intake.js';
+import { useSketchSource } from '../sketch-source.js';
 import { readDraft } from './home.js';
 import { go } from '../learner.js';
 import { setCtx } from './tutor.js';

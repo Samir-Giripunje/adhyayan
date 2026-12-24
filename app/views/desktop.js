@@ -41,7 +41,7 @@ export const BROWSER_COPY_HOW = 'Used Adhyayan in your browser before? Open it t
 export function BrowserCopyHow() {
   const { state } = useStore();
   if (!desktop() || hasProgress(state)) return null;
-  return html`<div class="import-callout" data-testid="browser-copy-how"><p class="small"><${Md} src=${BROWSER_COPY_HOW} inline /></p></div>`;
+  return html`<div class="import-callout" data-testid="browser-copy-how"><p><${Md} src=${BROWSER_COPY_HOW} inline /></p></div>`;
 }
 
 // Once, the first time the desktop app opens: where the progress files are and whether the tutor is connected.
@@ -149,8 +149,8 @@ export function AppVersionRow() {
   const w = updateWords(s);
   const off = s.status === 'off';
   const next = ['available', 'ready'].includes(s.status) || (s.status === 'error' && s.manual) ? w : null;
-  return html`<div class="set-row" data-testid="app-version">
-    <div><b>Adhyayan ${s.current}</b><span class="small muted" data-testid="app-version-state" role="status">${w.line}</span></div>
+  return html`<div class="pg-set" data-testid="app-version">
+    <div class="pg-set-say"><b>Adhyayan ${s.current}</b><small data-testid="app-version-state" role="status">${w.line}</small></div>
     ${!off && html`<div class="btn-row">
       ${next && html`<${Button} size="sm" data-testid="app-version-action" onClick=${() => act(next.action)}>${next.label}</${Button}>`}
       ${!next && html`<${Button} size="sm" data-testid="app-version-check" disabled=${s.status === 'checking' || s.status === 'downloading'} onClick=${() => act('check')}>Check for updates</${Button}>`}

@@ -40,15 +40,23 @@ for (const theme of THEMES) for (const size of SIZES) {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.getByTestId('continue-card').waitFor();
     const unit = await page.locator('.pg-into').getAttribute('href');
-    const pages = [['home', '#/', 'continue-card'], ['unit', unit, 'room'], ['finished', `#/lamp/${EMB}/emb-features`, 'finished'], ['street', '#/street', 'street'], ['course', `#/c/${EMB}`, 'path']];
-    for (const [name, hash, id] of pages) {
+    const pages = [['home', '#/', 'continue-card'], ['unit', unit, 'room'], ['finished', `#/lamp/${EMB}/emb-features`, 'finished'], ['street', '#/street', 'street'], ['course', `#/c/${EMB}`, 'path'],
+      ...['courses', 'progress', 'notes', 'problems', 'settings'].map((t) => [`you, ${t}`, `#/you/${t}`, `you-${t}`, t === 'courses'])];
+    await page.evaluate(async () => {
+      const store = await import('/app/store.js');
+      store.setNote('one', 'Close in **meaning** is close in space.', { title: 'What an embedding is' });
+      store.emit('doubt', { id: 'd1', text: 'Why a cosine and not a distance?', ctx: { beatTitle: 'Close or far' }, answer: 'It asks only for the direction.', topic: 'emb-features', mocked: true });
+      store.emit('doubt', { id: 'd2', text: 'What is a dimension?', ctx: { beatTitle: 'Numbers' }, answer: 'One of the numbers.', topic: 'emb-features', mocked: true });
+      store.emit('doubt_resolve', { doubt: 'd2', by: 'self', topic: 'emb-features' });
+    });
+    for (const [name, hash, id, leads = true] of pages) {
       await page.evaluate((h) => { location.hash = h; }, hash);
       await page.getByTestId(id).first().waitFor();
       const parts = {};
       for (const l of LOOKS) {
         await look(page, l);
         await page.waitForTimeout(400);
-        const found = await page.evaluate(pagesGuard, { plain: PLAIN });
+        const found = await page.evaluate(pagesGuard, { plain: PLAIN, leads });
         assert.deepEqual(found, [], `${name}, ${l}, ${theme}:\n  ${found.join('\n  ')}`);
         parts[l] = await page.evaluate(partsIn);
       }

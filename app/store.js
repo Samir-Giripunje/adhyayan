@@ -23,7 +23,7 @@ const defaults = () => ({
   cards: {},
   notes: {},
   drafts: {},
-  settings: { theme: 'system', plain: false, clock_offset_days: 0, worker: 'on', weekly_target: 4, tutor: 'claude-code', tutor_efforts: migrateEfforts(), reduced_motion: false, course: null, budgets: {} },
+  settings: { theme: 'system', plain: false, clock_offset_days: 0, weekly_target: 4, tutor: 'claude-code', tutor_efforts: migrateEfforts(), reduced_motion: false, course: null, budgets: {} },
 });
 
 function hydrate(s) {

@@ -6,55 +6,10 @@ import { guarded } from './desk-open.js';
 
 const app = useApp();
 const events = async (page, pred = '() => true') => { await page.waitForFunction((src) => { const p = JSON.parse(localStorage.getItem('adhy.progress.v1') || 'null'); return p && new Function('evs', `return (${src})(evs)`)(p.events); }, pred); return page.evaluate(() => JSON.parse(localStorage.getItem('adhy.progress.v1')).events); };
-const SKETCHES = ['embeddings-semantic-search', 'ml', 'dsa', 'system-design'];
 const probeItems = { ...Object.fromEntries(readJson('atlas/topics/emb-pooling/placement.json').map((x) => [x.id, x])), ...Object.fromEntries(readJson('atlas/topics/emb-model/items.json').map((x) => [x.id, x])) };
 
 for (const theme of THEMES) {
-  describe(`intake, fork, sketch and placement · ${theme}`, () => {
-    test('“ML” parses chips, shows 4 fork cards, and its sketch carries the gate forecast naming its constraint', async () => {
-      const s = await openScreen(app, theme, '?dev=1#/new');
-      try {
-        await s.page.getByTestId('goal-box').fill('ML for a job, 2 hours a day');
-        await s.page.getByTestId('intake-match').waitFor();
-        assert.match(await s.page.getByTestId('intake-match').innerText(), /Machine Learning/);
-        assert.match(await s.page.locator('.parsed-line').innerText(), /target ← “for a job”.*daily ← “2 hours a day”/s);
-        assert.equal(await s.page.getByTestId('chip-budget').locator('.seg-btn.on').innerText(), '120 min');
-        await s.page.getByTestId('intake-go').click();
-        await s.page.getByTestId('fork-cards').waitFor();
-        assert.equal(await s.page.locator('.fork-card').count(), 4);
-        assert.match(await s.page.locator('.fork-card').first().innerText(), /Applied ML engineer[\s\S]*default/);
-        await s.page.getByTestId('fork-choose').click();
-        await s.page.getByTestId('sketch-forecast').waitFor();
-        assert.match(await s.page.getByTestId('sketch-forecast-label').innerText(), /model estimate.*101 seeded runs/s);
-        assert.match(await s.page.getByTestId('sketch-binding').innerText(), /(time|tests|reviews) binds?/);
-        assertNoErrors(s.errors);
-      } finally { await s.close(); }
-    });
-
-    test('all four sketches load with a forecast naming its constraint; a depth edit is a diff; a new goal shows the architect command', async () => {
-      const s = await openScreen(app, theme, '?dev=1#/new');
-      try {
-        for (const id of SKETCHES) {
-          await s.page.goto(`${app.base}/index.html#/sketch/${id}`);
-          await s.page.locator(`[data-sketch="${id}"]`).getByTestId('sketch-forecast').waitFor();
-          assert.match(await s.page.getByTestId('sketch-binding').innerText(), /(time|tests|reviews|ceiling|guard).*bind/, id);
-          assert.match(await s.page.getByTestId('sketch-forecast-label').innerText(), /model estimate/, id);
-          assert.ok(await s.page.locator('.outcomes li').count() >= 3, `${id} outcomes`);
-        }
-        const before = Number(await s.page.getByTestId('route-count').innerText());
-        await s.page.getByTestId('sketch-depth').getByRole('button', { name: 'Survey' }).click();
-        await s.page.getByTestId('learner-diff').waitFor();
-        assert.ok(Number(await s.page.getByTestId('route-count').innerText()) < before, 'Survey drops recommended topics');
-        assert.match(await s.page.getByTestId('sketch-forecast-label').innerText(), /estimate \(§14 arithmetic\)/);
-        await s.page.goto(`${app.base}/index.html#/new`);
-        await s.page.getByTestId('goal-box').fill('Rust async programming');
-        await s.page.getByTestId('intake-go').click();
-        await s.page.getByTestId('new-goal').waitFor();
-        assert.match(await s.page.getByTestId('architect-cmd').innerText(), /^node tools\/adhy\.mjs architect --goal "Rust async programming" --id rust-async-programming --level some --target curious --depth working --daily 60 --days mon,tue,thu,sat$/);
-        assertNoErrors(s.errors);
-      } finally { await s.close(); }
-    });
-
+  describe(`starting a course, and placement · ${theme}`, () => {
     test('System design: Start course resolves the critic’s edits without showing them, adopts, and the path offers the quick placement check on the probe pool', async () => {
       const s = await openScreen(app, theme, '#/preview/system-design');
       try {

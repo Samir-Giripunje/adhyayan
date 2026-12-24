@@ -22,11 +22,11 @@ test('the look follows the setting; the pages are one for every look, each look 
   const worlds = (src) => src.match(/export const worlds = \{([^}]*)\}/)[1].split(',').map((x) => x.split(':')[0].trim()).sort();
   const voice = (src) => [...src.slice(src.indexOf('export const voice')).matchAll(/^  (\w+):/gm)].map((m) => m[1]).sort();
   const house = read('app/looks/house/pages.js'), code = read('app/looks/code/pages.js');
-  assert.deepEqual(worlds(house), ['course', 'finished', 'ground', 'home', 'plan', 'room', 'sign', 'street', 'unit']);
+  assert.deepEqual(worlds(house), ['corner', 'course', 'finished', 'ground', 'home', 'plan', 'room', 'sign', 'street', 'unit']);
   assert.deepEqual(worlds(code), worlds(house));
   assert.deepEqual(voice(code), voice(house));
   // a shared page asks no look its name
-  for (const p of ['home', 'unit', 'finished', 'street', 'parts']) assert.doesNotMatch(read(`app/views/pages/${p}.js`), /look ===|lookName|'house'|'code'/, `app/views/pages/${p}.js names a look`);
+  for (const p of ['home', 'unit', 'finished', 'street', 'parts', 'course', 'about', 'you', 'group']) assert.doesNotMatch(read(`app/views/pages/${p}.js`), /look ===|lookName|'house'|'code'/, `app/views/pages/${p}.js names a look`);
 });
 
 test('each look has one night: the same whether the learner chose it or the app follows the computer', () => {

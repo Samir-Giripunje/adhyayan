@@ -4,6 +4,7 @@ import { useTutorBridge, refreshTutor } from '../tutor-client.js';
 import { PROVIDERS, PROVIDER_IDS, providerOf, tutorSetting, tutorStatus, modelsOf, modelLabel, effortsOf, effortFor, EFFORT_LABELS } from '../core/tutor.js';
 import { Button, RadioCards, Segmented, Select, Field } from './kit.js';
 import { InstallHelp } from './desktop.js';
+import { Group } from './pages/group.js';
 
 export const resetLabel = (t) => (t ? new Date(t).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : '');
 
@@ -23,11 +24,9 @@ export function TutorSettings() {
   const efforts = effortsOf(health, provider, model || null);
   const effort = effortFor(health, provider, model || null, s);
   const save = (key, value) => setSetting(key, { ...(s[key] || {}), [provider]: value || null });
-  return html`<div class="set-group tutor-settings" data-testid="tutor-settings">
-    <div class="kicker">AI tutor</div>
-    <p class="small muted">Answers your doubts through your own Claude or ChatGPT subscription, one at a time. No API key and nothing billed per question.</p>
+  return html`<${Group} name="Diya, the tutor" testid="tutor-settings" says="Answers your doubts through your own Claude or ChatGPT subscription, one at a time. No API key and nothing billed per question.">
     <div class="ts-status"><${TutorChip} st=${st} /><${Button} variant="link" data-testid="tutor-recheck" onClick=${() => refreshTutor({ force: true })}>${checking ? 'Checking…' : 'Check again'}</${Button}></div>
-    ${!bridge && html`<p class="small muted"><${Md} src="Start the Adhyayan app on your computer to connect the tutor. Until then the doubt window answers with example explanations from the lesson." inline /></p>`}
+    ${!bridge && html`<p class="pg-group-says"><${Md} src="Start the Adhyayan app on your computer to connect the tutor. Until then the doubt window answers with example explanations from the lesson." inline /></p>`}
     <${RadioCards} class="ts-providers" label="Tutor provider" value=${provider} onChange=${(id) => setSetting('tutor', tutorSetting(id))} options=${PROVIDER_IDS.map((id) => {
       const h = health?.providers?.[id];
       const off = !!health && !h?.connected;
@@ -40,5 +39,5 @@ export function TutorSettings() {
         options=${[['', `Default · ${modelLabel(health, provider, null)}`], ...models.map((m) => [m.id, `${m.label}${m.description ? ` — ${m.description}` : ''}`])]} />`}</${Field}></div>`}
     ${efforts.length > 0 && html`<div class="ts-field"><span class="field-label" id="ts-effort">Effort</span>
       <${Segmented} radio label="Effort" testid="tutor-effort" value=${effort} onChange=${(e) => save('tutor_efforts', e)} options=${efforts.map((e) => ({ value: e, label: EFFORT_LABELS[e] || e, attrs: { 'data-effort': e } }))} /></div>`}
-  </div>`;
+  </${Group}>`;
 }

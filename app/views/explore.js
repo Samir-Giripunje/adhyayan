@@ -3,7 +3,7 @@ import { useStore } from '../store.js';
 import { withDepth } from '../core/diffs.js';
 import { levelsOf } from '../core/next.js';
 import { handsOnCount, writtenLessons } from '../core/steps.js';
-import { useSketchSource } from './intake.js';
+import { useSketchSource } from '../sketch-source.js';
 import { weeksFor, hoursFor, goalLineOf } from './preview.js';
 import { Card, Skeleton, SkeletonText, useEnter, enterStyle } from './kit.js';
 import { cx } from '../lib.js';

@@ -109,12 +109,9 @@ export async function openScreen(app, theme, hash, { viewport = { width: 1280, h
   const errors = [];
   page.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`));
   page.on('console', (m) => { if (m.type() === 'error') errors.push(`console: ${m.text()}`); });
-  const dev = hash.startsWith('?dev=1');
   await page.goto(`${app.base}/index.html${hash}`);
   await page.locator('.topbar .brand').waitFor();
   assert.match(await page.locator('.topbar .brand').innerText(), /Adhyayan/);
-  if (dev) await page.getByTestId('mock-banner').waitFor({ state: 'visible' });
-  else assert.equal(await page.getByTestId('mock-banner').count(), 0, 'the MOCK notice is dev-only');
   assert.equal(await page.evaluate(() => getComputedStyle(document.body).backgroundColor), BACKGROUND[look || 'house'][theme]);
   return { page, errors, close: () => context.close() };
 }

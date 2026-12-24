@@ -7,7 +7,7 @@
   .pg-course > .pg-world .hs-sky, .pg-course > .hs-sky { position: fixed; inset: 0; height: 100vh; }
   .pg-course > :is(.pg-top, .pg-whole-course) { position: relative; max-width: 1480px; margin-inline: auto; }
   /* a page longer than the window: the bar stays, on a strip of the sky */
-  body.house-page:has(.pg-page[data-long]) .topbar { position: fixed; background: linear-gradient(180deg, color-mix(in srgb, var(--ground) 94%, transparent) 55%, transparent); }
+  body.house-page:has(.pg-page[data-long]) .topbar { position: fixed; background: linear-gradient(180deg, color-mix(in srgb, var(--ground) 96%, transparent) 76%, transparent); }
   .pg-course .pg-top { margin-bottom: var(--sp-6); }
   .pg-course .pg-top h1 { font: var(--w-title) var(--fs-greet)/1.02 var(--font-title); letter-spacing: -.015em; margin: var(--sp-1) 0 var(--sp-2); color: var(--ink); }
   .pg-course .pg-top .pg-lead { margin-bottom: var(--sp-5); max-width: 40em; }
@@ -93,5 +93,87 @@
   .any-units h4 { font-size: var(--fs-lead); line-height: 1.25; padding-bottom: var(--sp-1_5); border-bottom: 1px solid var(--line-2); }
 
   @media (max-width: 1360px) { .pg-rooms { gap: var(--sp-4); } .pg-course { padding-inline: 32px; } }
+
+  /* ── "You": five small rooms on one floor of the house, the one he is in with its lamp on ── */
+  .pg-you { padding: 84px clamp(32px, 4.6vw, 96px) var(--sp-16); }
+  .pg-you > .pg-world .hs-sky { position: fixed; inset: 0; height: 100vh; }
+  .pg-you .pg-top h1 { font: var(--w-title) var(--fs-greet)/1.02 var(--font-title); letter-spacing: -.015em; margin: 0 0 var(--sp-1); color: var(--ink); }
+  .pg-you .pg-lead { margin-bottom: var(--sp-5); max-width: 40em; }
+  .pg-doors { gap: 8px; padding: 8px 8px 0; border-radius: 8px 8px 0 0; background: linear-gradient(180deg, var(--raise-2) 0 3px, var(--raise) 3px); box-shadow: var(--shadow); }
+  .pg-door { position: relative; display: block; color: var(--ink-2); }
+  .hs-corner { position: relative; aspect-ratio: 236 / 101; background: var(--dark-wash); border-radius: 3px; overflow: hidden; }
+  .hs-corner .hs-pic { transition: scale var(--fly) ease-out; }
+  .pg-doorname { padding: var(--sp-2_5) var(--sp-2) var(--sp-2); text-align: center; font: 500 var(--fs-small)/1.3 var(--font-text); }
+  .pg-door[data-is="here"] { color: var(--ink); }
+  .pg-door[data-is="here"] .hs-corner { box-shadow: 0 0 0 2px var(--key), 0 0 34px -4px var(--key-2); }
+  .pg-door[data-is="here"] .pg-doorname { font-weight: 600; }
+  .pg-door:focus-visible { outline: 0; }
+  .pg-door:focus-visible .hs-corner { box-shadow: 0 0 0 3px var(--key); }
+  @media (hover: hover) { .pg-door:hover { color: var(--ink); } .pg-door:hover .hs-corner .hs-pic { scale: 1.03; } }
+  /* the slab under the floor, and what hangs from it */
+  .pg-tab { padding-top: var(--sp-8); }
+  .pg-doors::after { content: ''; position: absolute; left: -12px; right: -12px; bottom: -9px; height: 9px; border-radius: 0 0 4px 4px; background: linear-gradient(180deg, var(--raise-2) 0 2px, var(--raise) 2px); box-shadow: var(--shadow); }
+  .pg-tab h2 { font: var(--w-title) var(--fs-h2)/1.25 var(--font-title); color: var(--ink); margin: 0 0 var(--sp-1); }
+
+  .pg-owned-front { background: linear-gradient(180deg, var(--ground), var(--ground-2)); overflow: hidden; }
+  .pg-owned-front .hs-pic { inset: 18px 14px 0 18px; width: calc(100% - 32px); height: calc(100% - 18px); }
+  .pg-owned-say h2 { font-size: var(--fs-card); line-height: 1.15; }
+
+  .pg-line { box-shadow: none; }
+  /* the front of a house, a window for each day */
+  .pg-days { gap: 5px 4px; padding: var(--sp-2) var(--sp-4) var(--sp-4); border-radius: 4px 4px 0 0; background: var(--raise); box-shadow: inset 0 5px 0 var(--raise-2), inset 0 -4px 0 var(--raise-2); }
+  .pg-month { padding: var(--sp-2) 0 2px; font-size: var(--fs-tag); color: var(--ink-2); }
+  .pg-day { border-radius: 2px 2px 1px 1px; background: linear-gradient(90deg, transparent 44%, var(--raise) 44% 56%, transparent 56%), var(--dark-wash); }
+  .pg-day[data-is="some"] { background: linear-gradient(90deg, transparent 44%, var(--raise) 44% 56%, transparent 56%), var(--key-2); }
+  .pg-day[data-is="much"] { background: linear-gradient(90deg, transparent 44%, var(--raise) 44% 56%, transparent 56%), var(--key); box-shadow: 0 0 9px var(--key-2); }
+  .pg-day[data-is="ahead"] { opacity: .3; }
+  .pg-day[data-today] { outline: 1.6px solid var(--key); outline-offset: 1.6px; }
+
+  .pg-figure { border-radius: var(--r-panel); background: var(--panel); box-shadow: 0 0 0 1.2px var(--line), var(--shadow); }
+  .pg-figure-n { font: var(--w-title) var(--fs-greet)/1 var(--font-title); color: var(--ink-2); }
+  .pg-figure-name { font: 600 var(--fs-ui)/1.3 var(--font-text); }
+  .pg-figure[data-is="done"] .pg-figure-n { color: var(--mark); }
+  .pg-figure[data-is="due"] { background: var(--trace-wash); box-shadow: 0 0 0 1.6px var(--mark-line), var(--shadow); }
+  .pg-figure[data-is="due"] .pg-figure-n { color: var(--mark); }
+  .pg-receipts h3 { margin: 0 0 var(--sp-1); font: 600 var(--fs-note)/1.4 var(--font-text); color: var(--ink-2); }
+  .pg-receipts li b { color: var(--mark); }
+
+  /* the board: papers pinned to it, a doubt with its corner turned */
+  .pg-board > section { padding: var(--sp-5) var(--sp-5) var(--sp-6); border-radius: var(--r-small); background: color-mix(in srgb, var(--key-2) 20%, var(--raise)); box-shadow: inset 0 0 0 7px color-mix(in srgb, var(--key-2) 34%, var(--raise-2)), var(--shadow); }
+  .pg-board h2 { padding: 0 var(--sp-2) var(--sp-3); }
+  .pg-board .pg-quiet { padding: 0 var(--sp-2) var(--sp-2); }
+  .pg-papers { gap: var(--sp-5); }
+  .pg-paper { position: relative; padding: var(--sp-5) var(--sp-5) var(--sp-3); border-radius: var(--r-paper); background: var(--print); color: var(--print-ink); box-shadow: var(--shadow); }
+  .pg-paper:nth-child(odd) { rotate: -.5deg; }
+  .pg-paper:nth-child(even) { rotate: .6deg; }
+  .pg-paper::before { content: ''; position: absolute; left: 50%; top: 7px; width: 11px; height: 11px; border-radius: 50%; background: var(--bad-line); box-shadow: 0 3px 3px rgb(0 0 0 / .35), inset 0 2px 1px rgb(255 255 255 / .4); }
+  .pg-paper :is(a, summary, small, p, li) { color: var(--print-ink-2); }
+  .pg-paper :is(p, li) { color: var(--print-ink); }
+  .pg-paper code { background: none; color: var(--print-ink); }
+  .pg-paper[data-kind="doubt"]::before { background: var(--key-2); }
+  .pg-paper[data-kind="doubt"][data-is="open"] { box-shadow: 0 0 0 2px var(--key-2), var(--shadow); }
+  .pg-paper[data-kind="doubt"][data-is="done"] > b { font-weight: 500; }
+  .pg-paper > b { font-weight: 600; }
+  .pg-clear { background: none; color: var(--print-ink); box-shadow: inset 0 0 0 1.2px var(--print-ink-2); }
+
+  /* a group of switches: its name on a brass plate */
+  .pg-group h2 { padding-bottom: var(--sp-2); }
+  .pg-set:has(.switch input:checked) .pg-set-say b { color: var(--mark); }
+
+  /* problems: cards in their box */
+  .prob-box { border-radius: var(--r-key); background: var(--raise); box-shadow: var(--key-rest); }
+  .prob-box b { font: var(--w-title) var(--fs-lead)/1.2 var(--font-title); }
+  .prob-box[aria-pressed="true"] { background: var(--trace-wash); box-shadow: var(--ring-mark); }
+  .prob-box:focus-visible { outline: 0; box-shadow: var(--ring-focus-key); }
+  .prob-fact b { font: var(--w-title) var(--fs-card)/1 var(--font-title); }
+  .prob-list { padding: var(--sp-3) var(--sp-3) 0; border-radius: var(--r-box) var(--r-box) 0 0; background: var(--well); box-shadow: inset 0 6px 14px -8px rgb(0 0 0 / .5); }
+  .prob-row { margin-bottom: 7px; padding: var(--sp-2) var(--sp-3) var(--sp-2) var(--sp-4); border-radius: 7px; background: var(--raise); box-shadow: 0 2px 5px -2px rgb(0 0 0 / .3), inset 0 1px 0 var(--raise-2); }
+  .prob-row[data-open] { background: var(--panel); box-shadow: 0 0 0 1.6px var(--mark-line), var(--shadow); }
+  .prob-glyph { width: 18px; height: 18px; border-radius: var(--r-bulb); background: var(--panel); box-shadow: var(--ring-line); }
+  .prob-row[data-is="attempted"] .prob-glyph { background: linear-gradient(90deg, var(--key-2) 25%, var(--panel) 25%); }
+  .prob-row[data-is="solved"] .prob-glyph { background: linear-gradient(90deg, var(--key-2) 50%, var(--panel) 50%); }
+  .prob-row[data-is="mastered"] .prob-glyph { background: var(--key); box-shadow: none; }
+  .prob-hard[data-hard="hard"] { color: var(--bad); }
+  .attempt-panel { border-radius: var(--r-key); background: var(--well); }
 }
 }

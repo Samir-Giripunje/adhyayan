@@ -143,7 +143,11 @@ function DocWorld({ view, unit }) {
 // Where a step stands in the program, over the panel that tells about it.
 const SignWorld = ({ unit }) => html`<p class="cd-com cd-sign"># unit ${two(unit.n)} · ${unit.title}</p>`;
 
-export const worlds = { home: HomeWorld, unit: UnitWorld, finished: FinishedWorld, street: StreetWorld, course: CourseWorld, ground: StreetWorld, plan: PlanWorld, room: DocWorld, sign: SignWorld };
+// The sign on each tab of "You", as an editor gives one to each kind of file.
+const TAB = { courses: '{ }', progress: 'fx', notes: '#', problems: '[ ]', settings: '=' };
+const CornerWorld = ({ which }) => html`<span class="cd-tabsign" aria-hidden="true">${TAB[which]}</span>`;
+
+export const worlds = { home: HomeWorld, unit: UnitWorld, finished: FinishedWorld, street: StreetWorld, course: CourseWorld, ground: StreetWorld, plan: PlanWorld, room: DocWorld, sign: SignWorld, corner: CornerWorld };
 export const Guide = null;
 
 // The sign of the app: a listing whose first line runs.
@@ -168,6 +172,14 @@ export const voice = {
   kicker: (kind) => KICKER[kind],
   intoUnit: (unit) => `Open unit ${unit.n}`,
   files: 'Your programs',
+  wholeCourse: 'The whole listing',
+  you: {
+    courses: 'Your programs, and the line each one stopped at.',
+    progress: 'The days you ran something, and what still holds.',
+    notes: 'Your comments, and the questions you asked.',
+    problems: 'Coding problems: name the pattern, solve it, run it again later.',
+    settings: 'How the app runs for you.',
+  },
   fileSays: (name, lines) => (lines ? `yours · ${plural(lines, 'line')}` : 'yours · empty'),
   home: (view) => view.story.title,
   short: () => false,
