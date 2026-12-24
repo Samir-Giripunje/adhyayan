@@ -537,6 +537,7 @@
   .d-page .d-graph-at text { fill: var(--ink); font-weight: 600; }
   .d-handles { gap: 8px 36px; padding: 6px 22px 14px; }
   .d-handle-name { color: var(--ink-2); font-size: var(--fs-ui); }
+  .d-handle-name[data-place] { margin-right: 56px; } /* Diya stands between the name and its number */
   .d-handle output { font: var(--w-title) var(--fs-h2)/1.2 var(--font-title); font-variant-numeric: tabular-nums; }
   .d-page .d-handle input { height: 30px; outline: 0; }
   .d-handle input:focus-visible::-webkit-slider-thumb { outline: 2.5px solid var(--mark-line); outline-offset: 3px; }

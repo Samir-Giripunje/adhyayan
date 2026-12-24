@@ -63,7 +63,15 @@ function Plot({ block, onState, place }) {
   const [at, setAt] = useState(() => plotModel(block.params, vals).start);
   const { curves } = useMemo(() => plotModel(block.params, vals), [block, vals]);
   const set = (name, v) => { const next = { ...vals, [name]: v }; setVals(next); onState(next); };
-  const stops = (s) => { const n = Math.round((s.max - s.min) / s.step); return n <= 12 && html`<span class="d-handle-stops" aria-hidden="true">${Array.from({ length: n + 1 }, (_, k) => html`<i key=${k}>${amount(s.min + k * s.step)}</i>`)}</span>`; };
+  // the numbers under a slider: every stop when they have room, else evenly every few, always with both ends
+  const stops = (s) => {
+    const n = Math.round((s.max - s.min) / s.step);
+    if (!(n > 0 && n <= 12)) return false;
+    const all = Array.from({ length: n + 1 }, (_, k) => amount(s.min + k * s.step));
+    const wide = Math.max(...all.map((x) => String(x).length)) + 1;
+    const every = all.map((_, k) => k).find((k) => k && n % k === 0 && (n / k + 1) * wide <= 26) || n;
+    return html`<span class="d-handle-stops" aria-hidden="true">${all.filter((_, k) => k % every === 0).map((x) => html`<i key=${x}>${x}</i>`)}</span>`;
+  };
   return html`<dl class="d-worth" data-testid="desk-worth">${curves.map((c) => html`<div key=${c.k} class="d-curve" data-series=${c.k + 1}><dt>${c.label}</dt><dd>${amount(c.f(at))}</dd></div>`)}</dl>
     <${Graph} block=${block} vals=${vals} at=${at} setAt=${setAt} />
     <div class="d-handles">${sliders.map((s, i) => html`<${Handle} key=${s.name} name=${s.label || s.name} says=${amount(vals[s.name])} s=${s} value=${vals[s.name]} onValue=${(v) => set(s.name, v)} place=${i ? undefined : place} stops=${stops(s)} />`)}
