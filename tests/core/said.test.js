@@ -52,3 +52,12 @@ test('a line that was never printed is not there yet; what a check without words
   assert.equal(of({ line: 1, expected: '450.0', got: '7' }), 'The first line is different');
   assert.equal(judged({ g: { passed: false, failed: { name: 'afternoon is a name for 20' } }, block: {} }).md, 'Still missing: afternoon is a name for 20.');
 });
+
+test('a check that stops on an error still says the author\'s sentence, with Python\'s line beside it', async () => {
+  const { judged } = await import('../../app/core/said.js');
+  const failed = { name: 'bad input', fail_md: 'Catch the `ValueError` and go on.', message: 'ValueError: nope', raised: { type: 'ValueError', message: 'nope', line: 3 } };
+  const v = judged({ g: { passed: false, failed }, block: {} });
+  assert.equal(v.md, failed.fail_md);
+  assert.match(v.python, /ValueError: nope/);
+  assert.equal(judged({ g: { passed: false, failed, note: 'Ours for this error.' }, block: {} }).md, 'Ours for this error.');
+});

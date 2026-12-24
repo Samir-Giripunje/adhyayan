@@ -181,7 +181,7 @@
   .d-page .d-stage-body .md ol { counter-reset: do var(--from, 0); padding: 0; list-style: none; }
   .d-page .d-stage-body .md ol > li { counter-increment: do; position: relative; margin: 0 0 7px; padding-left: 30px; list-style: none; }
   .d-stage-body .md ol > li::before { content: counter(do); position: absolute; left: 0; top: 0; color: var(--ink-3); font: 500 13.5px/1.9 var(--font-code); }
-  .d-page .d-stage-body ol ~ p { margin-top: 14px; color: var(--ink-2); font-size: 15px; }
+  .d-page .d-stage-body ol ~ p { margin-top: 14px; }
   .d-page .d-stage-body .d-lines { margin-bottom: 14px; }
   .d-page .d-stage-group { padding: 14px 16px 6px; background: var(--ground); }
   .d-page .d-stage-group h2 { color: var(--ink-3); font: 600 13.5px var(--font-text); letter-spacing: 0; }

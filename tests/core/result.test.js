@@ -67,3 +67,14 @@ test('the sentence reads the same whichever Python ran: recursion has no count, 
   assert.equal(sentence(deep(998), { code }), 'Python stopped at line 2, in a function called on line 3. Line 1 ran.');
   assert.match(sentence({ how: 'error', error: { type: 'EOFError', line: 1, needsInput: true }, ran: [1] }, { code: 'input()\n' }), /^It asked you to type something at line 1\./);
 });
+
+test('a list of lines too long to take in is said plainly; a short one is said exactly', () => {
+  const code = Array.from({ length: 40 }, (_, i) => `x${i} = ${i}`).join('\n');
+  const said = (ran, line = 4) => sentence(err({ error: { line }, ran }), { code });
+  assert.equal(said([1, 2, 3, 4]), 'Python stopped at line 4. Lines 1 to 3 ran; lines 5 to 40 never did.');
+  assert.equal(said([2, 3, 4, 7, 9, 11, 13]), 'Python stopped at line 4. Most of the file never ran.');
+  const odd = Array.from({ length: 20 }, (_, i) => i * 2 + 1);
+  assert.equal(said(odd, 1), 'Python stopped at line 1. Some of its lines never ran.');
+  const spaced = Array.from({ length: 20 }, (_, i) => `x${i} = ${i}`).join('\n\n');
+  assert.equal(sentence(err({ error: { line: 11 }, ran: [1, 3, 5, 7, 9, 11] }), { code: spaced }), 'Python stopped at line 11. Nothing below line 11 ran.');
+});

@@ -1,5 +1,6 @@
 // Where things stand on the desk, in both looks: what a screen without a program is about stands on the right, and the
-// words name it; where there is nothing to look at Code shows the learner's own file; a notice covers nothing in use.
+// words name it; where there is nothing to look at Code shows the learner's own file
+// if this screen or the one before works in it, and the lesson's screens otherwise; a notice covers nothing in use.
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -9,7 +10,8 @@ import { openDesk, LOOKS, SIZES } from './desk-open.js';
 const app = useApp();
 const T = JSON.parse(readFileSync(new URL('../fixtures/desk/topic.json', import.meta.url), 'utf8'));
 const TOPIC = { ...T, screens: [T.screens[2], T.screens[3], { id: 's-words', title: 'Only words', md: 'There is nothing to look at here. Not even `open("/Users/you/Adhyayan/python/reports/pathlab/data/days.txt", encoding="utf-8")`, long as it is.', blocks: [] },
-  { id: 's-ask', title: 'A question about a request with a title that is far longer than the key it stands on', md: 'One line is asked.', turn: { type: 'turn', form: 'choice', prompt_md: 'Which is faster?', options: [{ id: 'a', md: 'Memory' }, { id: 'b', md: 'Disk' }], answer: 'a', why_md: 'Memory is near.' }, blocks: [] }] };
+  { id: 's-ask', title: 'A question about a request with a title that is far longer than the key it stands on', md: 'One line is asked.', turn: { type: 'turn', form: 'choice', prompt_md: 'Which is faster?', options: [{ id: 'a', md: 'Memory' }, { id: 'b', md: 'Disk' }], answer: 'a', why_md: 'Memory is near.' }, blocks: [] },
+  { id: 's-mine', title: 'Your own', md: 'Your file.', blocks: [{ type: 'code_cell', id: 'mine', file: 'report.py', mine: true, code: 'mon = 45' }] }, { id: 's-after', title: 'Words again', md: 'What it did.', blocks: [] }] };
 // the guide stands on no word and on nothing to press
 const under = (page) => page.evaluate(() => {
   const g = document.querySelector('.d-guide'); if (!g?.getClientRects().length || !g.hasAttribute('data-here')) return [];
@@ -46,12 +48,17 @@ async function walk(theme, size) {
   await d.go(3);
   assert.equal(await page.locator('.d-page').getAttribute('data-move'), 'next');
   await d.look('code');
+  await page.locator('.d-lines-of').waitFor();
+  assert.equal(await page.locator('.d-file-now').count(), 0, 'his file has nothing to do with this screen');
+  await d.check('nothing to look at, code');
+  await d.go(6);
   await page.locator('.d-file-now').waitFor();
   assert.match(await page.locator('.d-file-now').innerText(), /report\.py[\s\S]*mon = 45/);
-  await d.check('nothing to look at, code');
+  await d.check('after a screen that works in it, code');
   await d.look('house');
   assert.equal(await page.locator('.d-file-now').count(), 0);
   await d.check('nothing to look at, house');
+  await d.go(3);
   for (const look of LOOKS) {
     await d.look(look);
     const m = await page.evaluate(() => { const c = document.querySelector('.d-read p code'), key = document.querySelector('.d-foot .d-key'), w = key.querySelector('span'); return { code: c.getBoundingClientRect().right - document.querySelector('.d-read p').getBoundingClientRect().right, key: key.offsetHeight, one: w.offsetHeight < 34, cut: w.scrollWidth > w.clientWidth, title: key.title }; });

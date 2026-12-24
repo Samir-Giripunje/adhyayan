@@ -3,7 +3,7 @@
 // turn only to say "Right." or to show the answer. A wrong check gets the reason and another go; after two, "Show me".
 // Styles: app/css/flow.css. Every form is in the style guide (#/dev/kit?dev=1, "Lesson flow").
 import { html, useState, useEffect, useRef, Md, cx, Icon } from '../lib.js';
-import { optionVerdict, noteFor, unopened } from '../core/items.js';
+import { optionVerdict, noteFor, unopened, answerRows } from '../core/items.js';
 import { gradeTurn, answerOfTurn, initialTurn, snap, normOutput, normText, isTyped, fmtAmount, moveItem, orderMoved, ORDER_HINT, fmtNum, withUnit, unitGap } from '../core/turn.js';
 import { freshTurn, attempted, turnSig, cleanTurn, cleanGuess } from '../core/kept.js';
 import { ChoiceMd } from './desk/choice.js';
@@ -247,7 +247,7 @@ function OutputForm({ block, v, set, view }) {
         <span class="opt-mark" aria-hidden="true">${st === 'right' ? html`<${Tick} />` : st === 'wrong' ? html`<${Icon} name="x" size=${14} />` : String.fromCharCode(65 + i)}</span><span class="fl-out-opt">${o}</span>
         ${view === 'marks' && st && html`<${Mark} ok=${st === 'right'} />`}</button></div>`;
     })}</div>`
-      : html`<${Textarea} class="fl-out-in" rows=${Math.max(4, String(v || '').split('\n').length + 1)} aria-label="What it prints" placeholder="What it prints" spellcheck="false" value=${v || ''} disabled=${!set} onInput=${(e) => set && set(e.target.value)} />`}
+      : html`<${Textarea} class="fl-out-in" rows=${answerRows(v)} aria-label="What it prints" placeholder="What it prints" spellcheck="false" value=${v || ''} disabled=${!set} onInput=${(e) => set && set(e.target.value)} />`}
     ${view === 'solved' && html`<div class="fl-printed"><span class="fl-label">It prints</span><${CodeBox} bar=${false} code=${String(s.answer)} kind=${{ kind: 'printed' }} /></div>`}
   </div>`;
 }

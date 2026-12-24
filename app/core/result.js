@@ -120,8 +120,8 @@ export function statementLines(code) {
   return out;
 }
 
-// [1,2,3,5] -> "lines 1 to 3 and line 5"; "line 1"; "lines 1 and 2"
-function lineWords(ns) {
+// [1,2,3,5] -> ["1 to 3", "5"]: a run of three or more is said by its ends
+function lineParts(ns) {
   const parts = [];
   for (let i = 0; i < ns.length;) {
     let j = i;
@@ -130,6 +130,13 @@ function lineWords(ns) {
     else for (let k = i; k <= j; k++) parts.push(String(ns[k]));
     i = j + 1;
   }
+  return parts;
+}
+// whether a list of lines can be taken in as it is said
+const glance = (ns) => lineParts(ns).length <= 4;
+// [1,2,3,5] -> "lines 1 to 3 and line 5"; "line 1"; "lines 1 and 2"
+function lineWords(ns) {
+  const parts = lineParts(ns);
   const head = ns.length === 1 ? 'line' : 'lines';
   return `${head} ${parts.length === 1 ? parts[0] : `${parts.slice(0, -1).join(', ')} and ${parts[parts.length - 1]}`}`;
 }
@@ -168,8 +175,14 @@ export function sentence(end, { code = '', mine = false } = {}) {
   if (e.round > 1 && e.type !== 'RecursionError') first += `, on its ${ordinal(e.round)} time through`;
   if (e.from && e.from !== e.line) first += `, in a function called on line ${e.from}`;
   const rest = [];
-  if (before.length) rest.push(`${lineWords(before)} ran`);
-  if (never.length) rest.push(`${lineWords(never)} never did`);
+  if (glance(before) && glance(never)) {
+    if (before.length) rest.push(`${lineWords(before)} ran`);
+    if (never.length) rest.push(`${lineWords(never)} never did`);
+  } else if (never.length) {
+    // too many to take in: the marks beside the lines show which; the sentence says how it stopped short
+    const last = Math.max(e.line, e.from || 0, ...before);
+    rest.push(never[0] > last ? `nothing below line ${last} ran` : never.length * 2 > statements.length ? 'most of the file never ran' : glance(never) ? `${lineWords(never)} never did` : 'some of its lines never ran');
+  }
   if (!rest.length) return `${first}.`;
   return `${first}. ${cap(rest.join('; '))}.`;
 }

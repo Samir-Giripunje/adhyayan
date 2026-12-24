@@ -38,7 +38,7 @@ function Code({ block, role, joins, opened, onOpen, work }) {
   const says = kindLabel(k, block.code);
   const label = block.bare || (k.kind === 'python' && !k.name) || says === 'Text' ? null : says;
   return html`<figure class="d-block d-code" data-kind=${k.kind} data-joins=${on(joins)} data-folded=${on(folded)}>
-    ${(label || copy != null) && html`<p class="d-code-bar"><span class="d-code-name">${label}</span>${copy != null && !folded && html`<${Copy} text=${copy} />`}</p>`}
+    ${!folded && (label || copy != null) && html`<p class="d-code-bar"><span class="d-code-name">${label}</span>${copy != null && html`<${Copy} text=${copy} />`}</p>`}
     ${folded ? html`<button type="button" class="d-fold" onClick=${() => onOpen?.(true)}>${foldSummary(block).text} <u>Show it</u></button>`
     : html`<pre tabindex="0"><code class="cm-s-dark cm-s-desk" dangerouslySetInnerHTML=${{ __html: inside }}></code></pre>`}
     ${block.caption_md && html`<figcaption><${Md} inline src=${block.caption_md} /></figcaption>`}
