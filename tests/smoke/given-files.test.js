@@ -1,7 +1,7 @@
 // Given files (app/core/given.js) in a code task of the hands-on page. (In a lesson: desk-program.test.js.)
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { useApp, assertNoErrors, WAIT_MS } from './harness.js';
+import { useApp, openScreen, assertNoErrors, WAIT_MS } from './harness.js';
 import { walkedProgress, openWith, EMB } from './state.js';
 
 const app = useApp();

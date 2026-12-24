@@ -112,12 +112,13 @@ export async function startGoal(goal, catalogue) {
 
 const GOAL_IDEAS = ['SQL', 'DSA for interviews', 'Machine learning'];
 
-function GoalBox({ compact, courses = [] }) {
+function GoalBox({ compact, courses = [], onTyped }) {
   const { content } = useStore();
   const [goal, setGoal] = useState('');
   const [sending, setSending] = useState(false);
   const [note, setNote] = useState(null);
   const ref = useRef();
+  useEffect(() => { onTyped?.(!!goal.trim()); }, [!goal.trim()]);
   const catalogue = content.courses.catalogue || [];
   const fill = (x) => { setGoal(x); ref.current?.focus(); };
   const submit = async (e) => {
@@ -147,6 +148,7 @@ function GoalBox({ compact, courses = [] }) {
 export function HomePage() {
   const { content, state } = useStore();
   useEffect(() => setCtx({ topic: null, course: null, layer: null, beat: null, beatTitle: '', section: 'Home', selection: '' }), []);
+  const [typed, setTyped] = useState(false);
   const b = useBuild();
   useCourseRefresh(b);
   const { cat } = useCatalog();
@@ -165,8 +167,8 @@ export function HomePage() {
   if (!ids.length) {
     // nobody has started a course: the street, with a house for each, and above it the box that asks what to learn
     const Street = viewOf('StreetView', settings);
-    return html`<${Street} first ids=${content.courses.ids} started=${[]} heading="What do you want to learn?">${{
-      top: html`<p class="lede">Type a subject. You get a step-by-step course, from the basics to interview level.</p><${GoalBox} courses=${explore} />`,
+    return html`<${Street} first lit=${!typed} ids=${content.courses.ids} started=${[]} heading="What do you want to learn?">${{
+      top: html`<p class="lede">Type a subject. You get a step-by-step course, from the basics to interview level.</p><${GoalBox} courses=${explore} onTyped=${setTyped} />`,
       bottom: html`<div class="page v2-page home-more"><${UpdatesLine} />
       ${mine && html`<section class="my-courses" data-testid="my-courses"><h2 class="h-sm">Your courses</h2>${mine}</section>`}
       <${CatalogSection} />

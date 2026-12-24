@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { useApp, openScreen, assertNoErrors, assertNoJargon, assertLayout, primaryButtons, THEMES, readJson } from './harness.js';
+import { guarded } from './desk-open.js';
 import { sdSections, SD } from '../core/section-fixtures.js';
 import { itemId } from '../../app/core/sections.js';
 
@@ -127,6 +128,9 @@ test('S-sections: practice a paper question by question, open a mock, and see "A
     assert.equal(await asked.locator('li').count(), 2);
     assert.match(await asked.getByTestId('asked-practice').innerText(), /^Practise these 2/);
     await assertNoJargon(page, 'lesson with Asked before');
+    const d = guarded(s);
+    await d.both('questions asked before');
+    assert.deepEqual(d.wrong, []);
     await asked.getByTestId('asked-practice').click();
     await page.getByTestId('bank-runner').waitFor();
     assert.equal(await page.getByTestId('runner-count').innerText(), '1 of 2');

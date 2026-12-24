@@ -99,7 +99,7 @@ ticket. No build starts without it.
 
 **After 4a and 4b.** Grade the blind solve (BLIND-SOLVE.md §4) and write `blind/BLIND-REVIEW.md`: a decision per flag
 (fix how, or keep and why). Read the panel reports and write `panel/PANEL-NOTES.md`: which notes are lesson faults,
-which are review-view artefacts (record cards that look empty in "show all"), which are brief mistakes (course
+which are review-view artefacts ("(his answer)" where the learner writes himself), which are brief mistakes (course
 order), and any decision for the revisers.
 
 **Finish a unit.**
@@ -128,10 +128,9 @@ ADHY_ROOT=WT ADHY_PYTHON=/opt/homebrew/bin/python3.12 node tools/adhy.mjs valida
 # items run as the app runs them; every derivation reproduces its key
 ADHY_ROOT=WT ADHY_PYTHON=/opt/homebrew/bin/python3.12 node tools/stock-check.mjs WT/atlas/topics/<topic>
 
-# render: <topic>-1440.png, <topic>-1280.png, <topic>-text.txt, <topic>-console.txt (every screen opened)
+# render: slices/<topic>-01.jpg … (each screen, before and after the answer), one sheet of them all (<topic>-1440.png,
+# <topic>-1280.png), <topic>-text.txt, <topic>-console.txt; for a panel with --out UNIT/panel/render
 node tools/render-lesson.mjs --content WT --course <course> --topic <topic> --out TOPIC/render
-# for a panel, also cut the 1440 page into slices of 1800 px: slices/<topic>-01.jpg …
-node tools/render-lesson.mjs --content WT --course <course> --topic <topic> --out UNIT/panel/render --slices 1800
 
 # render the OLD lesson (before you redesign it), from the main checkout
 node tools/render-lesson.mjs --content /Users/samirgiripunje/Developer/study-platform-plan/prototypes/adhyayan-courses --course <course> --topic <topic> --out TOPIC/render-old
@@ -143,7 +142,7 @@ browser profile and app home under the output folder, and makes no AI calls. `--
 
 Four small scripts are printed in full in the briefs: `blind-items.mjs` (removes the keys, BLIND-SOLVE.md §2),
 `blind-grade.mjs` (grades the solver's answers, BLIND-SOLVE.md §4), `panel-order.mjs` (the course order from the route)
-and `lesson-pauses.mjs` (what "show all" hides), both in PANEL.md §2. Save each once into `WORK/tools/` and reuse it.
+and `lesson-pauses.mjs` (what a picture shows and asks step by step), both in PANEL.md §2. Save each once into `WORK/tools/` and reuse it.
 The finaliser every build uses (`est_min` and `parts` computed) is in AUTHOR.md B1.
 
 ## 5. Rules for every role

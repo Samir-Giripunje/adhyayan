@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { existsSync, readdirSync } from 'node:fs';
 import { useApp, openScreen, assertNoErrors, assertNoJargon, readJson, THEMES, ROOT, isolateDesk } from './harness.js';
 import { answer } from './answer.js';
+import { guarded } from './desk-open.js';
 import { CONTENT } from '../content.mjs';
 
 const EMB = 'embeddings-semantic-search';
@@ -47,8 +48,11 @@ for (const theme of THEMES) {
       const s = await openScreen(app, theme, `#/c/system-design/t/${sdStub}`);
       try {
         await s.page.getByTestId('lesson-not-ready').waitFor();
-        assert.match(await s.page.locator('.lede').innerText(), /This lesson isn't written yet/);
+        assert.match(await s.page.getByTestId('lesson-not-ready').innerText(), /This lesson isn’t written yet/);
         await assertNoJargon(s.page, 'Unwritten lesson');
+        const d = guarded(s);
+        await d.both('an unwritten lesson');
+        assert.deepEqual(d.wrong, []);
         assertNoErrors(s.errors);
       } finally { await s.close(); }
     });

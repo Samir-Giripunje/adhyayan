@@ -9,11 +9,7 @@ import { blockKind, joinsAbove } from '../core/codekind.js';
 import { useCourse } from './course.js';
 import { setCtx, setCheckMode } from './tutor.js';
 import { go, practiceCount, onwardFrom } from '../learner.js';
-import { useLessons, stateOf, LessonState } from './generate.js';
-import { AskedBefore } from './section.js';
-import { StepBar } from './stepbar.js';
-import { Button, Card, Chip, Tag, EmptyState, Loading, Skeleton, SkeletonText } from './kit.js';
-import { FlowLesson } from './flow.js';
+import { Button, EmptyState } from './kit.js';
 import { LessonDesk } from './desk/page.js';
 import { UnwrittenDesk } from './desk/unwritten.js';
 import { deskLayout } from '../core/desk-layout.js';
@@ -57,20 +53,6 @@ function MdItem({ item, beat, topic, bridges }) {
   return html`<div class="block-wrap" id=${item.id} data-block-id=${item.id} data-block-index=${index} data-content><${Md} src=${item.md} /></div>${mine.map((br) => html`<${BridgeBlock} key=${br.id} br=${br} topic=${topic} layer=${beat?.part} />`)}`;
 }
 
-// A part of the lesson. The Example and the Quick check are kit Cards; the answer is the lesson's lit panel.
-function Section({ title, children, cls, id, card, scope }) {
-  const body = html`${title && html`<h2 class="ls-h">${title}</h2>`}${children}`;
-  return card ? html`<${Card} as="section" class=${`ls ${cls || ''}`} id=${id}>${body}</${Card}>` : html`<section class=${`ls ${cls || ''}`} id=${id} data-diagram-scope=${scope ? '' : undefined}>${body}</section>`;
-}
-
-// Jump links for a long lesson: Example · How it works · Check.
-function Jumps({ L }) {
-  const list = [L.example && ['ls-example', 'Example'], (L.how.length > 0 || L.visual) && ['ls-how', 'How it works'], L.check && ['ls-check', 'Check']].filter(Boolean);
-  if (list.length < 2) return null;
-  const jump = (e, id) => { e.preventDefault(); document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
-  return html`<nav class="jumps" aria-label="In this lesson">${list.map(([id, label]) => html`<${Chip} href=${`#${id}`} onClick=${(e) => jump(e, id)}>${label}</${Chip}>`)}</nav>`;
-}
-
 export function Deeper({ d, topic, bridges, lessonBeat }) {
   const ref = useBeatCtx(d.beat);
   return html`<details class="deeper-item" ref=${ref} data-beat=${d.beat?.id} data-beat-title=${d.beat?.title}>
@@ -96,7 +78,6 @@ export function LessonPage({ courseId, topicId, stop, sample = false }) {
   const topic = c?.atlas[topicId];
   const L = useMemo(() => (topic && topic.status !== 'stub' ? lessonLayout(topic) : null), [topic]);
   const D = useMemo(() => L && deskLayout(topic), [topic, L]);
-  const mainRef = useBeatCtx(L?.beat);
   useSampleMode(sample);
   useEffect(() => { if (!sample && c && state.settings.course !== courseId) setSetting('course', courseId); }, [courseId]);
   // before the page's own effects: it says which screen he is on
@@ -129,7 +110,6 @@ export function LessonPage({ courseId, topicId, stop, sample = false }) {
   };
   const num = model ? lessonNumber(model, topicId) : null;
   const total = model ? routeTopics(model).length : null;
-  const one = (x) => (x ? (x.md ? [] : [x]) : []);
   // a flow lesson says how long the lesson itself takes to read and do (est_min also counts the practice after it); a
   // screen lesson shows its est_min, the figure the course page, the unit and the planner use for the topic (its own
   // reading time is only the fallback, and the lint holds est_min near it: L19)
@@ -147,38 +127,6 @@ export function LessonPage({ courseId, topicId, stop, sample = false }) {
     return html`<${LessonDesk} key=${`${courseId}:${topicId}:${hashOf([topic.format, topic.recall, topic.screens, topic.hook, topic.flow])}`} courseId=${courseId} courseTitle=${c.course.title} topicId=${topicId} topic=${topic} L=${D} sample=${sample} bridges=${bridges} orphans=${orphans}
       wanted=${stop} base=${sample ? `#/sample/${courseId}/${topicId}` : `#/c/${courseId}/t/${topicId}`} notes=${short || sample || gap ? notes : null} finish=${end} finished=${!!tp?.beats?.has(L.beat?.id)} carriedSigs=${c.reanchor?.cells?.[topicId]} />`;
   }
-  if (L.screens) {
-    return html`<${ScreenLesson} key=${`${courseId}:${topicId}:${hashOf([topic.format, topic.recall, topic.screens])}`} courseId=${courseId} courseTitle=${c.course.title} topicId=${topicId} topic=${topic} L=${L} sample=${sample} bridges=${bridges} orphans=${orphans}
+  return html`<${ScreenLesson} key=${`${courseId}:${topicId}:${hashOf([topic.format, topic.recall, topic.screens])}`} courseId=${courseId} courseTitle=${c.course.title} topicId=${topicId} topic=${topic} L=${L} sample=${sample} bridges=${bridges} orphans=${orphans}
       head=${head} meta=${meta} notes=${notes} n=${n} finish=${finish} finished=${!!tp?.beats?.has(L.beat?.id)} carriedSigs=${c.reanchor?.cells?.[topicId]} />`;
-  }
-  if (L.flow) {
-    return html`<${FlowLesson} key=${`${courseId}:${topicId}:${hashOf([topic.hook, topic.flow])}`} courseId=${courseId} topicId=${topicId} topic=${topic} L=${L} sample=${sample} bridges=${bridges} orphans=${orphans}
-      head=${head} meta=${meta} notes=${notes} n=${n} finish=${finish} finished=${!!tp?.beats?.has(L.beat?.id)} />`;
-  }
-  return html`<div class=${`page v2-page lesson-v2${sample ? ' sample' : ''}`} data-testid=${sample ? 'sample-lesson-page' : 'lesson'} data-topic=${topicId}>
-    ${head}
-    <header class="v2-head lesson-head"><p class="kicker"><${Tag}>Lesson</${Tag}> ${place}${topic.est_min} min</p><h1 class="display" data-vt=${`lesson:${topicId}`}>${topic.title}</h1><${Jumps} L=${L} /></header>
-    ${short}
-    ${sample && html`<p class="sample-note small" data-testid="sample-note"><${Icon} name="eye" size=${14} /> A look inside this course. Nothing here is saved, and the course doesn't start until you choose to.</p>`}
-    ${gap && html`<p class="heads-up small" data-testid="heads-up"><${Icon} name="shield" size=${14} /> Parts of this lesson are still being double-checked. If something looks off, raise a doubt.</p>`}
-    <main class="lesson-col" data-askable=${sample ? undefined : ''}>
-      <div ref=${mainRef} data-beat=${L.beat?.id} data-beat-title=${L.beat?.title}>
-        <${Section} cls="answer">${L.answer?.md ? html`<${MdItem} item=${L.answer} beat=${L.beat} topic=${topic} bridges=${bridges} />` : html`<${Blocks} list=${one(L.answer)} beat=${L.beat} topic=${topic} bridges=${bridges} />`}</${Section}>
-        ${L.example && html`<${Section} title="Example" cls="example" id="ls-example" card>${L.example.md ? html`<${MdItem} item=${L.example} beat=${L.beat} topic=${topic} bridges=${bridges} />` : html`<${Blocks} list=${[L.example]} beat=${L.beat} topic=${topic} bridges=${bridges} />`}</${Section}>`}
-        ${(L.how.length > 0 || L.visual) && html`<${Section} title="How it works" cls="how" id="ls-how" scope>
-          ${L.v2 ? L.how.map((h) => html`<${MdItem} item=${h} beat=${L.beat} topic=${topic} bridges=${bridges} />`) : html`<${Blocks} list=${L.how} beat=${L.beat} topic=${topic} bridges=${bridges} />`}
-          ${L.visual && html`<${Blocks} list=${[L.visual]} beat=${L.beat} topic=${topic} bridges=${bridges} visual />`}</${Section}>`}
-        ${L.check && html`<${Section} title="Quick check" cls="check" id="ls-check" card><${Blocks} list=${[L.check]} beat=${L.beat} topic=${topic} bridges=${bridges} /></${Section}>`}
-      </div>
-      ${L.deeper.length > 0 && html`<details class="go-deeper" data-testid="go-deeper"><summary>Go deeper</summary><div class="deeper-list">${L.deeper.map((d) => html`<${Deeper} key=${d.id} d=${d} topic=${topic} bridges=${bridges} lessonBeat=${L.beat} />`)}</div></details>`}
-      ${orphans.map((br) => html`<${BridgeBlock} key=${br.id} br=${br} topic=${topic} layer=${L.beat?.part} />`)}
-      ${!sample && html`<${AskedBefore} courseId=${courseId} topicId=${topicId} />`}
-    </main>
-    ${sample ? html`<footer class="lesson-end">
-      <${Button} variant="primary" size="lg" data-testid="sample-see-course" href=${preview}>See the course <${Icon} name="arrow" size=${15} /></${Button}>
-      <${Button} variant="ghost" href="#/">Back home</${Button}>
-    </footer>` : html`<p class="lesson-saved small muted"><${Icon} name="check" size=${14} /> Your place in this lesson is saved as you read.</p>
-    <${StepBar} courseId=${courseId} here=${{ type: 'lesson', id: topicId }} lesson=${{ back: null }}
-      next=${{ label: n ? `Practice this lesson · ${n} problem${n === 1 ? '' : 's'}` : 'Done · what’s next', onClick: finish, testid: 'lesson-practice', primary: true }} />`}
-  </div>`;
 }

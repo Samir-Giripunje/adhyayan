@@ -141,6 +141,7 @@
   .d-desk > :has(.d-menu) { z-index: var(--z-raised); }
 
   .d-tabs[data-many] .d-tab-list { overflow: auto hidden; scrollbar-width: none; }
+  .d-tabs[data-full] :is(.d-folder span, .d-tab[aria-selected="false"] small) { display: none; }
 
   /* the terminal: its tabs, what it has to say, and the shell in all the room that is left */
   .d-shell { display: flex; flex-direction: column; min-width: 0; min-height: 0; }

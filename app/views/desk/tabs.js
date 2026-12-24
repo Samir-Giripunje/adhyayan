@@ -39,7 +39,7 @@ function Folder({ name, file, onVersion, onOpen }) {
     if (file) listVersions(file, { folder: name }).then(setOld, () => setOld([])); else setOld([]);
   }, [card.open]);
   return html`<div class="d-folder-place" ref=${card.box}>
-    <button type="button" class="d-folder" aria-haspopup="true" aria-expanded=${card.open} data-testid="desk-folder" onClick=${() => card.set(!card.open)}><${Ic} n="folder" />${name}</button>
+    <button type="button" class="d-folder" aria-label=${`The folder ${name}`} title=${name} aria-haspopup="true" aria-expanded=${card.open} data-testid="desk-folder" onClick=${() => card.set(!card.open)}><${Ic} n="folder" /><span>${name}</span></button>
     ${card.open && html`<div class="d-menu d-surface" data-testid="desk-folder-menu"><${Niche} />
       ${where?.kind === 'disk' && html`<p class="d-menu-say">Your files are in a real folder on this computer:</p><p class="d-path">${name === 'reports' ? where.path : where.path.replace(/reports$/, name)}</p>
         <button type="button" class="d-menu-row" data-testid="desk-show-folder" onClick=${async () => { card.set(false); await onOpen?.(); showFolder({ folder: name }).catch(() => {}); }}><${Ic} n="folder" /><span>${mac ? 'Show in Finder' : 'Show the folder'}</span></button>`}
@@ -58,9 +58,12 @@ export function Tabs({ tabs, shown, wanted, onShow, folder, file, onVersion, onO
     e.preventDefault();
     onShow(tabs[(i + d + tabs.length) % tabs.length].id);
   };
-  return html`<div class="d-tabs" data-place="edit" data-many=${on(tabs.length > 3)}>
+  // More tabs than the row holds can be moved along; the one in front is always in sight.
+  const front = useRef();
+  useEffect(() => { front.current?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' }); }, [shown]);
+  return html`<div class="d-tabs" data-place="edit" data-many=${on(tabs.length > 3)} data-full=${on(tabs.length > 5)}>
     ${folder && html`<${Folder} name=${folder} file=${file} onVersion=${onVersion} onOpen=${onOpen} />`}
-    <div class="d-tab-list" role="tablist" aria-label="Beside the lesson">${tabs.map((t, i) => html`<button type="button" key=${t.id} class="d-tab" role="tab" aria-selected=${t.id === shown} tabindex=${t.id === shown ? 0 : -1} data-is=${t.is} data-lit=${on(t.id === wanted)} data-place=${t.id === wanted ? 'tab' : undefined} data-testid=${`desk-tab-${t.id}`}
+    <div class="d-tab-list" role="tablist" aria-label="Beside the lesson">${tabs.map((t, i) => html`<button type="button" key=${t.id} ref=${t.id === shown ? front : undefined} class="d-tab" role="tab" aria-selected=${t.id === shown} tabindex=${t.id === shown ? 0 : -1} data-is=${t.is} data-lit=${on(t.id === wanted)} data-place=${t.id === wanted ? 'tab' : undefined} data-testid=${`desk-tab-${t.id}`}
       onClick=${() => onShow(t.id)} onKeyDown=${(e) => step(e, i)}><b>${t.name}</b>${TAG[t.is] && !t.bare && html`<small data-is=${t.is}>${TAG[t.is]}</small>`}</button>`)}</div>
   </div>`;
 }

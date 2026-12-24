@@ -44,7 +44,7 @@ export const showsWhitespace = (show, line) => show === true || (Array.isArray(s
 // ── a code block that starts folded ────────────────────────────────────────────────────────────────────────────────
 // `collapsed: true` with a `summary` ("report.py so far"): the block shows one line, the summary and how many lines it
 // holds ("report.py so far · 10 lines"), and opens on a click. The lesson page remembers the learner opened it (their
-// saved place in the lesson, app/views/screens.js and flow.js), and "Show the whole lesson" shows it open.
+// saved place in the lesson, app/core/kept.js), and "Show the whole lesson" shows it open.
 export const SUMMARY_MAX = 60;
 export const folds = (b) => b?.type === 'code' && b.collapsed === true;
 export const codeLines = (code) => lines(code).length;

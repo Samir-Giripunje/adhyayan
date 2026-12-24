@@ -1423,10 +1423,10 @@ The pipeline above is the lead's plan, refined by the pilot's evidence:
 - `ADHY_ROOT=<worktree> node tools/stock-check.mjs <worktree>/atlas/topics/<topic>`: items run as the app runs them;
   derivations reproduce the keys.
 - The build source's own asserts: every output, every number, every wrong fix.
-- `node tools/render-lesson.mjs --content <worktree> --course <course> --topic <topic> --out <dir>`: screenshots at
-  1440 and 1280, the text, and a clean console. The author looks at every screen. Add `--review` for the learner
-  panel: model answers, follow-up questions, fault reveals, pause questions, skip offers and each turn's feedback
-  appear in place, labelled "REVIEW · …" with when the learner sees them (AUTHORING "A review render").
+- `node tools/render-lesson.mjs --content <worktree> --course <course> --topic <topic> --out <dir>`: every screen as a
+  picture, before and after the answer, one sheet at 1440 and one at 1280, the text, and a clean console. The author
+  looks at every screen. Add `--review` for the learner panel: model answers, follow-up questions, fault reveals, pause
+  questions, skip offers and each turn's feedback stand on a page behind their screen (AUTHORING "A review render").
 
 ---
 

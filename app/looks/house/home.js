@@ -56,8 +56,8 @@ function HouseDrawing({ view, onUnit, th }) {
     ${story.units.map((u) => { const p = PLACE[u.n]; return html`<button type="button" key=${u.id} class="hs-door" data-unit=${u.id} aria-label=${`Unit ${u.n}: ${u.title}`} style=${`left:${(p.x + 40) / 9}%;top:${(p.y + 872) / 9}%;width:${p.w / 9}%;height:${FH / 9}%`}
       onClick=${() => into(u)} onPointerEnter=${point(u)} onPointerLeave=${() => setTip(null)} onFocus=${(e) => e.currentTarget.matches(':focus-visible') && point(u)(e)} onBlur=${() => setTip(null)}></button>`; })}
   </div>
-  ${tip && html`<div class="hs-tip" role="status" style=${`left:${Math.max(12, Math.min(innerWidth - 312, tip.r.left + tip.r.width / 2 - 150))}px;bottom:${innerHeight - tip.r.top + 12}px`}>
-    <small>Unit ${tip.u.n}</small><h3>${tip.u.title}</h3><p>${tip.u.lit ? `${tip.u.lit} of ${tip.u.total} lessons done` : `${tip.u.total} lessons`}</p></div>`}
+  ${tip && html`<div class="hs-tip" role="status" style=${`${tip.r.right + 330 > innerWidth ? `right:${innerWidth - tip.r.left + 10}px` : `left:${tip.r.right + 10}px`};top:${tip.r.top + tip.r.height / 2}px`}>
+    <small>Unit ${tip.u.n}<span>${tip.u.lit ? `${tip.u.lit} of ${tip.u.total} lessons done` : `${tip.u.total} lessons`}</span></small><h3>${tip.u.title}</h3></div>`}
   <div class="hs-foot">
     <button type="button" class="lk-key lk-quiet" data-testid="house-done" aria-pressed=${all} onClick=${() => { setReady(true); setAll(!all); }}><${Ic} n="lamp" /><span>${all ? `Back to ${tonight(new Date().getHours())}` : 'See the house when you are done'}</span></button>
     <button type="button" class="lk-key lk-quiet" data-testid="all-units" onClick=${() => onUnit(null)}><${Ic} n="list" />All ${story.units.length} units</button>

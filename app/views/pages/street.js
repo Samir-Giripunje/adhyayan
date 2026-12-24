@@ -1,5 +1,6 @@
 // The courses, written once for every look: each course with its own small world (the House: a house whose windows his
-// progress lights; Code: the opening lines of its program), its sign, and one lit key, on the first.
+// progress lights; Code: the opening lines of its program), its sign, and one lit key, on the first (lit: false while he is
+// writing what he wants to learn: then the key beside his words is the lit one).
 import { html, useRef } from '../../lib.js';
 import { go } from '../../learner.js';
 import { useStore } from '../../store.js';
@@ -8,7 +9,7 @@ import { usePages, World, Guide } from '../../looks/pages.js';
 import { useLight } from '../../looks/theme.js';
 import { Ic } from '../../looks/icons.js';
 
-export function StreetView({ ids, started, heading = 'Your courses', children, first }) {
+export function StreetView({ ids, started, heading = 'Your courses', children, first, lit = true }) {
   const { content, derived } = useStore();
   const { voice } = usePages();
   const th = useLight();
@@ -29,10 +30,10 @@ export function StreetView({ ids, started, heading = 'Your courses', children, f
           <div class="pg-front"><${World} of="course" id=${h.id} story=${st} th=${th} />
             <button type="button" class="pg-frontdoor" aria-label=${`${st.title}: go in`} tabindex="-1" onClick=${enter}></button></div>
           <div class="pg-sign"><h2>${st.title}</h2><p>${st.units.length} ${st.units.length === 1 ? 'unit' : 'units'}. ${st.lit ? `${st.lit} of ${st.total} lessons done.` : st.started ? 'Begun.' : 'Not begun.'}</p>
-            <div><a class=${`lk-key ${i === 0 ? 'lit' : ''}`} href=${href} onClick=${enter}>${h.open ? voice.goIn : 'Look inside'} <${Ic} n="right" /></a>${i === 0 && html`<i class="lk-perch" data-perch></i>`}</div></div></li>`;
+            <div><a class=${`lk-key ${lit && i === 0 ? 'lit' : ''}`} href=${href} onClick=${enter}>${h.open ? voice.goIn : 'Look inside'} <${Ic} n="right" /></a>${lit && i === 0 && html`<i class="lk-perch" data-perch></i>`}</div></div></li>`;
       })}</ul>
       ${first ? children?.bottom : children?.bottom ?? children}
     </div>
-    <${Guide} root=${root} deps=${[th, ids.length]} />
+    <${Guide} root=${root} deps=${[th, ids.length, lit]} />
   </div>`;
 }

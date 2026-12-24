@@ -109,7 +109,7 @@ describe('a lesson in steps, on the lesson page', () => {
   test('left half done on the page before this one, it opens where he was, with what he had answered; without a guess the answer stands on the next screen', async () => {
     const d = await open('light', ROUTE, { size: SIZES[1] });
     const { page } = d;
-    // the draft as app/views/flow.js wrote it
+    // the draft as the page for lessons in steps wrote it
     const sigs = { guess: turnSig(LESSON.hook.guess), turn: turnSig(LESSON.flow.find((s) => s.id === 's-spot-misses').turn) };
     await page.evaluate(async (sig) => {
       const { setDraft } = await import('./app/store.js');
