@@ -18,12 +18,36 @@ const ASK = {
   multi: 'Which of these?', single: 'Which one?', case: 'Which is best?', pattern_id: 'Which pattern is it?', assert_reason: 'Two statements',
   complexity: 'How does it grow?', passage: 'Read, then answer', explain: 'In your own words', design: 'Design it',
 };
-// The heading: the author's own title when there is one, else what he is to do, in two or three words.
-export function taskTitle(item) {
+// A task's own first sentence: what he is to make, in the author's words. A task to mend says that it is one.
+const SENTENCE = /(?:`[^`\n]*`|[^.!?`\n]|[.!?](?!["')*]*(?:\s|$)))+[.!?]?["')*]*/;
+export function firstWords(item) {
+  const prose = String(item.prompt_md || '').replace(/```[\s\S]*?(```|$)/g, ' ').replace(/^\s*[|>#].*$/gm, ' ').trim();
+  const said = SENTENCE.exec(prose)?.[0].trim() || '';
+  const mend = (item.kind === 'debug' || /\b(Mend|Fix)\b/.test(prose)) && !/^(mend|fix)\b/i.test(said) ? 'Mend: ' : '';
+  return { said, mend, words: said.replace(/\*\*/g, '').replace(/[.:]$/, '') };
+}
+// a line of so many signs at most, cut at a word and never inside a name in code
+const short = (text, max) => {
+  if (text.length <= max) return text;
+  const cut = text.slice(0, text.lastIndexOf(' ', max));
+  return `${(cut.match(/`/g) || []).length % 2 ? cut.slice(0, cut.lastIndexOf('`')).trimEnd() : cut} …`;
+};
+// The heading: the author's own title when there is one, else what he is to do: a task in its own first words.
+export function taskTitle(item, max = 64) {
   if (item.title) return item.title;
-  if (isProgram(item)) return `${item.kind === 'debug' ? 'Mend' : bare(item.code) ? 'Finish' : 'Write'} ${item.file || 'the script'}`;
+  if (isProgram(item)) {
+    const { mend, words } = firstWords(item);
+    return words ? short(`${mend}${words}`, max) : `${item.kind === 'debug' ? 'Mend' : bare(item.code) ? 'Finish' : 'Write'} ${item.file || 'the script'}`;
+  }
   if (item.kind === 'predict_output') return /print|output|show|display/i.test(item.prompt_md || '') ? 'What does it print?' : 'What comes out?';
   return ASK[item.kind] || 'Your turn';
+}
+// What stands under that heading: the task's words, without the sentence the heading already says whole.
+export function taskBody(item) {
+  const md = String(item.prompt_md || '');
+  const { said, words } = firstWords(item);
+  if (item.title || !said || !md.trimStart().startsWith(said) || taskTitle(item).endsWith('…') || !words) return md;
+  return md.trimStart().slice(said.length).trim();
 }
 // A short question is its own heading: nothing is said twice, and nothing stands over it that says less.
 export const asHeading = (md) => { const t = String(md || '').trim(); return t.length <= 130 && !/\n|```|^[-*|#>]/.test(t) ? t : null; };
@@ -31,8 +55,9 @@ export const asHeading = (md) => { const t = String(md || '').trim(); return t.l
 // { head, rest } (rest: the words left to stand under it). A short prompt is all heading. head null: the words keep their
 // order and no big heading is made up over them ("Which one?" says nothing).
 const TAIL = /(?:^|[.!?:]["')*]?\s+|\n\n)((?:`[^`\n]*`|[^.!?`\n]|[.](?=\S))+\?)[ \t]*$/;
+const ASKS = /(?:^|[.!?]["')*]?[ \t]+|\n\n)((?:`[^`\n]*`|[^.!?`\n]|[.](?=\S))+\?)(?=\s|$)/g;
 const LEANS = /\b(it|its|they|them|their|this|these|those|that|then|here|so|same|instead|either|neither|else|other|both|he|she|his|her|him)\b|\bthe (two|three|first|second|third|rest|step|one|last one)\b|\b(now|which can|one\?)/i;
-const EMPTY = new Set('which what who how why where when is are was were does do did will would should can could may the a an of in on to and or but now also one line answer right wrong true best correct happens happen print prints printed output show shows say says be you your has have had must if anything with choice reason fine helps happened added wrong worth more'.split(' '));
+const EMPTY = new Set('which what who how why where when is are was were does do did will would should can could may the a an of in on to and or but now also one answer right true best correct happens happen print prints printed output show shows say says be you your has have had must if anything with choice reason fine helps happened added worth more'.split(' '));
 export function standsAlone(q) {
   const t = String(q).replace(/`[^`]*`/g, ' code ').toLowerCase();
   return !LEANS.test(t) && !/^\s*(and|but|or|so|now|also)\b/.test(t) && (t.match(/[a-z_']+/g) || []).filter((w) => !EMPTY.has(w)).length > 1;
@@ -43,8 +68,15 @@ export function headingOf(md) {
   if (whole) return { head: whole, rest: '' };
   const m = TAIL.exec(t);
   const q = m?.[1].trim();
-  if (!q || q.length > 110 || /^([-*|#>]|\d+\.)/.test(q) || !standsAlone(q)) return { head: null, rest: t };
-  return { head: q, rest: t.slice(0, t.lastIndexOf(q)).trimEnd() };
+  const fits = (x) => x && x.length <= 110 && !/^([-*|#>]|\d+\.)/.test(x) && standsAlone(x);
+  if (fits(q)) return { head: q, rest: t.slice(0, t.lastIndexOf(q)).trimEnd() };
+  if (q) return { head: null, rest: t };
+  // the question may come first, the program or what it printed after it: the last question in the text outside them
+  const prose = t.replace(/```[\s\S]*?(```|$)/g, (f) => ' '.repeat(f.length));
+  const asked = [...prose.matchAll(ASKS)].at(-1);
+  if (!asked || !fits(asked[1].trim())) return { head: null, rest: t };
+  const at = asked.index + asked[0].indexOf(asked[1]);
+  return { head: asked[1].trim(), rest: `${t.slice(0, at)}${t.slice(at + asked[1].length).replace(/^[ \t]+/, '')}`.replace(/\n{3,}/g, '\n\n').trim() };
 }
 // the headings that name only the kind of question, which its choices show by themselves
 export const saysNothing = (item) => !item.title && ['single', 'multi', 'case', 'pattern_id', 'assert_reason', 'predict_output'].includes(item.kind);

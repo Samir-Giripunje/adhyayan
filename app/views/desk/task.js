@@ -16,7 +16,8 @@ import { litKey } from '../../core/move.js';
 import { promptShown } from '../../core/stops.js';
 import { pyLines } from '../../core/codehtml.js';
 import { unmark } from '../../core/util.js';
-import { isProgram, taskFile, taskTitle, askedIn, besideOf, taskMove, questionMove, solutionParts, sameProgram, headingOf, saysNothing } from '../../core/task.js';
+import { isProgram, taskFile, taskTitle, taskBody, askedIn, besideOf, taskMove, questionMove, solutionParts, sameProgram, headingOf, saysNothing } from '../../core/task.js';
+import { canRun } from '../../core/alone.js';
 import { useDesk, Frame } from './frame.js';
 import { useProgram } from './use-program.js';
 import { useRun } from './use-run.js';
@@ -215,7 +216,7 @@ function TaskProgram({ row, item, k, runRef, desk, words, prompt, topic, answere
   const canSee = !right && item.solution_md && (k.fails > 0 || (item.hints?.length && noHints)) && noHints;
   const ours = solutionParts(item);
   const sides = [{ id: 'problem', name: 'Problem', ic: 'box' }, ...(item.hints?.length || item.solution_md ? [{ id: 'hints', name: 'Hints', ic: 'hint' }] : []), { id: 'tries', name: 'Your tries', ic: 'undo', n: k.tries.length }];
-  const title = { problem: taskTitle(item), hints: 'Hints', tries: 'Your tries' }[side];
+  const title = { problem: html`<${Md} inline src=${taskTitle(item)} />`, hints: 'Hints', tries: 'Your tries' }[side];
 
   const plain = said({ play, stale: text.stale, idle: 'Each line lights up when Python comes to it.' });
   const show = res?.rows && (!play || end) ? res : !play && cases.first;
@@ -223,7 +224,7 @@ function TaskProgram({ row, item, k, runRef, desk, words, prompt, topic, answere
   const sentence = text.stale && res?.rows ? { is: 'idle', head: typeof plain.head === 'string' ? plain.head : 'You changed the program', more: typeof plain.more === 'string' ? plain.more : '' } : show?.head ? { is: res.is, head: res.head, more: res.lost || res.more } : { is: 'idle', head: 'Not run yet', more: idle };
 
   return html`<${Words} ...${words} title=${title} kicker=${side === 'problem' ? words.kicker : null} box=${box} lit=${lit === 'next'} top=${html`<${Sides} list=${sides} shown=${side} onShow=${setSide} />`}>
-      ${side === 'problem' && html`<${Md} class="d-block" src=${item.prompt_md} /><${Context} item=${item} />`}
+      ${side === 'problem' && html`<${Md} class="d-block" src=${taskBody(item)} /><${Context} item=${item} />`}
       ${side === 'hints' && html`<${Hints} item=${item} k=${k} onOpen=${(n) => { k.hints = n; again(); }}>
         ${canSee && !k.seen && html`<button type="button" class="d-quiet" data-testid="desk-solution" onClick=${() => { k.seen = true; again(); }}>Show me one way</button>`}</${Hints}>
         ${k.seen && !right && html`<h2 class="d-block-name">One way to write it</h2><${Md} class="d-block" src=${ours.says} />${ours.code && html`<${Block} block=${{ type: 'code', lang: 'python', kind: 'python', code: ours.code }} />`}<p class="d-block">Read it until you could say why each line is there. Then write it yourself, without looking.</p>`}`}
@@ -253,16 +254,18 @@ export function Script({ code, item, desk, open, move, waiting }) {
   const [stale, setStale] = useState(false);
   program.onOther((t) => { api.current?.set(t); setStale(!!play && t !== play.rec.code); });
   const start = async () => { if (!open || run.running) return; await program.save(); setStale(false); run.start({ file: cell.file, code: program.now(), mine: false, given: givenOf(item), starter: programOf(item) || undefined, steps: walk && !desk.plain, ended: () => {} }); };
-  useRunKeys(start, run, open);
+  // a part of a program, or one that asks for what is not there, is for reading: no Run, and no result to wait for
+  const runs = useMemo(() => canRun(code, item), [code, item]);
+  useRunKeys(start, run, open && runs);
   const end = play?.arrived ? play.rec.end : null;
   const waits = !!play?.rec.waiting && running && caughtUp(play);
   useFacts(desk, move, { 'data-running': running, 'data-end': end && !stale ? end.how : null, 'data-done': open, 'data-ready': program.ready }, waits ? 'type' : move);
   const tabs = [{ id: 'file', name: cell.file, is: 'example' }];
-  return html`<div class="d-desk" data-shows="file" data-reads>
-    ${program.ready && html`<${Program} api=${api} program=${program} cell=${open ? cell : { ...cell, readonly: true }} key=${open ? 'open' : 'closed'} mine=${false} sample play=${play} running=${running} stale=${stale} lit=${null} steps=${walk} onSteps=${() => setWalk(!walk)}
+  return html`<div class="d-desk" data-shows="file" data-reads data-no-run=${runs ? null : ''}>
+    ${program.ready && html`<${Program} api=${api} program=${program} cell=${open && runs ? cell : { ...cell, readonly: true }} key=${open ? 'open' : 'closed'} noRun=${!runs} mine=${false} sample play=${play} running=${running} stale=${stale} lit=${null} steps=${walk} onSteps=${() => setWalk(!walk)}
       onRun=${start} onStop=${run.stop} closed=${!open} onTyped=${(t) => { program.typed(t); setStale(!!play && t !== play.rec.code); }}><${Tabs} tabs=${tabs} shown="file" onShow=${() => {}} /></${Program}>`}
-    <${Result} play=${play} stale=${stale} file=${cell.file} idle=${open ? 'Now you can run it, and change it, and see for yourself.' : waiting} want=${null} cell=${cell} res=${null} onMore=${run.more} onSend=${run.send}
-      onPoint=${(n) => api.current?.point(n)} onLine=${(n, error) => { api.current?.show(n); api.current?.goTo(n, error?.col); }} />
+    ${runs && html`<${Result} play=${play} stale=${stale} file=${cell.file} idle=${open ? 'Now you can run it, and change it, and see for yourself.' : waiting} want=${null} cell=${cell} res=${null} onMore=${run.more} onSend=${run.send}
+      onPoint=${(n) => api.current?.point(n)} onLine=${(n, error) => { api.current?.show(n); api.current?.goTo(n, error?.col); }} />`}
   </div>`;
 }
 // Without one: what the question is about, or what the look has for such a place.

@@ -96,3 +96,31 @@ test('a test result or a revision opened before any course was chosen leads some
   assert.deepEqual(errors, []);
   await close();
 });
+
+const TRACE = 'Traceback (most recent call last):\n' + Array.from({ length: 14 }, (_, i) => `  File "share.py", line ${i + 1}, in <module>\n    print(shares({"North": 1200, "South": 800, "East": 0}, "a long word to the edge"))`).join('\n') + '\nZeroDivisionError: division by zero';
+const TRACED = { ...CHOICE, id: 'p-trace', prompt_md: 'On which line did Python stop?\n\nIt prints this:\n\n```error\n' + TRACE + '\n```' };
+const BLOCKS = { ...CHOICE, id: 'p-blocks', prompt_md: 'Which loop stops with `RuntimeError`?', options: [{ id: 'a', md: '```python\nfor n in d:\n    del d[n]\n```', correct: true }, { id: 'b', md: '```python\nfor n in list(d):\n    del d[n]\n```' }] };
+const PART = { ...CHOICE, id: 'p-part', prompt_md: 'Which line fills the gap?\n\n```python\ntotal = 0\nfor n in [1, 2]:\n    ???\n```' };
+
+for (const look of LOOKS) {
+  test(`a long traceback and blocks of code as choices, ${look}: nothing wraps, Check is in reach, no head on a choice`, async () => {
+    const { page, errors, close } = await practice(look, SIZES[0], [[TRACED], [BLOCKS]]);
+    const seen = () => page.evaluate(() => { const c = document.querySelector('[data-testid=runner-check]').getBoundingClientRect(), r = document.querySelector('.d-read').getBoundingClientRect(); return { in: c.bottom <= r.bottom + 1 && c.top >= r.top, wraps: [...document.querySelectorAll('.d-code[data-kind="error"] .d-l:first-child')].map((x) => getComputedStyle(x).whiteSpace) }; });
+    assert.deepEqual(await seen(), { in: true, wraps: ['pre'] });
+    await page.evaluate(() => window.__go(1));
+    await page.locator('.d-page[data-item="p-blocks"]').waitFor();
+    assert.equal(await page.locator('.d-option .code-bar').count(), 0);
+    assert.equal(await page.locator('.d-option code').count(), 2);
+    assert.equal(await page.locator('.d-page').evaluate((p) => p.querySelector('.d-scene')?.getClientRects().length || 0), look === 'code' ? 0 : 1, 'Code gives a question with nothing beside it the room');
+    assert.deepEqual(errors, []);
+    await close();
+  });
+
+  test(`a part of a program, ${look}: there to read, with no Run`, async () => {
+    const { page, errors, close } = await practice(look, SIZES[0], [[PART]]);
+    await page.locator('.d-desk[data-no-run] .CodeMirror').waitFor();
+    assert.equal(await page.getByTestId('desk-run').count(), 0);
+    assert.deepEqual(errors, []);
+    await close();
+  });
+}

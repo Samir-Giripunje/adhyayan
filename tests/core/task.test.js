@@ -2,7 +2,7 @@
 import { unopened, noteFor, gradeItem, answerRows } from '../../app/core/items.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { taskFile, forFile, taskTitle, asHeading, besideOf, taskMove, questionMove, solutionParts, sameProgram, askedIn, answerRow, taskWords, headingOf, saysNothing } from '../../app/core/task.js';
+import { taskFile, forFile, taskTitle, asHeading, besideOf, taskMove, questionMove, solutionParts, sameProgram, askedIn, answerRow, taskWords, headingOf, saysNothing, taskBody } from '../../app/core/task.js';
 import { unmark } from '../../app/core/util.js';
 import { stripMd } from '../../app/core/mapview.js';
 
@@ -121,4 +121,18 @@ test('the question a short text ends in is its heading; one that leans on the te
   }
   assert.ok(saysNothing({ kind: 'single' }));
   assert.ok(!saysNothing({ kind: 'single', title: 'Two tills' }));
+});
+
+test('a question may stand before the program or before what it printed, and is still the heading', () => {
+  const made = headingOf('A shop keeps a list of the orders it has seen, one line each, and reads it at night. Which line is wrong?\n\n```text\nTraceback\n```');
+  assert.equal(made.head, 'Which line is wrong?');
+  assert.ok(!made.rest.includes('Which line') && made.rest.includes('Traceback'));
+});
+
+test('a task is headed by its own first words, and one to mend says so', () => {
+  const make = { kind: 'code', prompt_md: 'Write `averager()`. It gives back a function.' };
+  assert.equal(taskTitle(make), 'Write `averager()`');
+  assert.equal(taskBody(make), 'It gives back a function.');
+  assert.equal(taskTitle({ kind: 'debug', prompt_md: 'The average comes out too big. Keep the first line.' }), 'Mend: The average comes out too big');
+  assert.equal(askedIn({ kind: 'code', prompt_md: 'Return the names. Then stop.' }, 64), 'Return the names');
 });

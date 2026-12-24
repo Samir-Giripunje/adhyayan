@@ -48,6 +48,8 @@ function choiceHtml(src) {
     span.append(...el.childNodes);
     el.replaceWith(span);
   }
+  // a block of code as a choice is the code alone: no head with its language and Copy
+  for (const bar of t.content.querySelectorAll('.code-block > .code-bar')) bar.remove();
   for (const code of t.content.querySelectorAll('code')) spacesFirst(code);
   const out = t.innerHTML;
   plainCache.set(key, out);
