@@ -607,6 +607,18 @@
   .d-graph[data-kind="queue"] ~ .d-worth { padding-block: 4px 10px; border-top: 1px solid var(--line); padding-top: 12px; }
   .d-tool-sum { padding: 2px 22px 8px; color: var(--ink-2); font-size: var(--fs-ui); font-variant-numeric: tabular-nums; }
   .d-tool-answer { gap: 14px; }
+  /* a queue with a bound: its line, and the stretch where the queue stands on it and turns jobs away */
+  .d-graph-roof .d-roof-line { fill: none; stroke: var(--bad); stroke-width: 1.5; stroke-dasharray: 7 6; }
+  .d-graph-roof .d-roof-full { fill: none; stroke: var(--bad); stroke-width: 5.5; stroke-linecap: round; }
+  .d-page .d-graph-roof text { fill: var(--bad); font-weight: 600; }
+  /* the workers one by one: a lit one works, a hollow one waits for the next step */
+  .d-crew { gap: 6px 14px; padding: 0 22px 8px; font-size: var(--fs-ui); color: var(--ink-2); }
+  .d-crew-row { gap: 3px; }
+  .d-crew-row i { border-radius: 3px; background: var(--key-2); }
+  .d-crew-row i[data-held] { background: none; box-shadow: var(--ring-bad); }
+  .d-crew-bar { border-radius: 6px; background: linear-gradient(var(--key-2) 0 0) left / var(--at) 100% no-repeat, var(--well); box-shadow: inset 0 0 0 1px var(--line-2); }
+  .d-crew-says b { color: var(--ink); font-variant-numeric: tabular-nums; }
+  .d-crew-says b[data-held] { color: var(--bad); }
   /* row by row: a lamp is lit behind the row that has just come, and a place is kept for the next */
   .d-page .d-tool-rows { margin-inline: 22px; }
   .d-page .d-tool-rows thead th { background: var(--panel); }

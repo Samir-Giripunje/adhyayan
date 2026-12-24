@@ -283,6 +283,7 @@
   .qs-lead { stroke: var(--text-3); stroke-width: 1; stroke-dasharray: 2 3; }
   .qs-mark-t { font-size: var(--fs-sm); font-weight: var(--fw-semibold); fill: var(--text); paint-order: stroke; stroke: var(--bg-2); stroke-width: 4; stroke-linejoin: round; }
   .qs-mark-t.warn { fill: var(--st-review); }
+  .qs-roof { stroke: var(--st-review); stroke-width: 1.5; stroke-dasharray: 7 5; }
   .qs-controls { display: grid; gap: var(--sp-2); }
   .qs-ctl { display: grid; grid-template-columns: minmax(10rem, auto) minmax(0, 1fr); align-items: center; gap: var(--sp-3); font-size: var(--fs-md); }
   .qs-ctl-l b { font-family: var(--mono); font-weight: 700; }

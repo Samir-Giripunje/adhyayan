@@ -1,4 +1,5 @@
 import { quorumWords } from './quorum.js';
+import { queueWords } from './queue.js';
 import { diagramSummary } from './diagram.js';
 import { gradeItem } from './items.js';
 import { isV2, isFlow, v2Parts, flowParts, mdText, V2_FIELDS, FLOW_FIELDS, V2_BEAT } from './lesson.js';
@@ -198,7 +199,7 @@ function questionText(q, answers) {
   return `${q.prompt_md}${(q.options || []).length ? `\n${q.options.map((o) => `- ${o.id}) ${o.md}${answers ? ` ${o.correct ? '(correct)' : ''} ${o.why_md || ''}` : ''}`).join('\n')}` : ''}`;
 }
 
-const toolWords = (v) => (v.widget === 'quorum-boxes' ? ` ${quorumWords(v.params)}` : '');
+const toolWords = (v) => { const w = v.widget === 'quorum-boxes' ? quorumWords(v.params) : v.widget === 'queue-sim' ? queueWords(v.params) : ''; return w ? ` ${w}` : ''; };
 const visualText = (v) => (v.type === 'diagram' ? diagramSummary(v) : v.type === 'compare' ? `**${v.title}** | ${(v.columns || []).join(' | ')}\n${(v.rows || []).map((r) => r.join(' | ')).join('\n')}` : `[visual: ${v.widget}] ${mdText(v.goal_md)} (${v.alt})${toolWords(v)}`);
 function v2Text(t, { answers }) {
   const v = t.how?.visual;

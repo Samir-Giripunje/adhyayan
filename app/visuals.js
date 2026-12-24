@@ -1,6 +1,6 @@
 import { html, useState, useEffect, useRef, useMemo, Md, cx, clamp } from './lib.js';
 import { evalOutputs, compileExpr } from './core/expr.js';
-import { queueModel, queueParams, queueControls, queueVars, queueReadouts, queueOrigin, fmtQ } from './core/queue.js';
+import { queueAt, queueParams, queueControls, queueVars, queueReadouts, queueOrigin, queueSays, fmtQ, fmtFine, sayRate } from './core/queue.js';
 import { ringParams, ringState, ringVars } from './core/ring.js';
 import { quorumParams, quorumHears, quorumSizes, quorumTry, quorumBoard, quorumVars } from './core/quorum.js';
 import { niceTicks, fmtNum } from './core/diagram-layout.js';
@@ -197,28 +197,28 @@ function Timeline({ params = {}, onState }) {
 // any of workers, seconds per job and the steady arrival rate the author opens up (min and max). The curve has two
 // markers: the last job of the peak starts, and no jobs are waiting again; a marker past the right edge becomes an
 // arrow with its time. Readouts below in the lesson's words, "never" included.
-const Q_LABEL = { workers: 'Workers', job_s: 'Seconds per job', arrivals: 'Arrivals a second' };
-const Q_UNIT = { workers: '', job_s: ' s', arrivals: '/s' };
+const Q_LABEL = { workers: 'Workers', job_s: 'Seconds per job', arrivals: 'Arrivals a second', cap: 'The next step takes', limit: 'Jobs that may wait' };
+const Q_UNIT = { workers: '', job_s: ' s', arrivals: '/s', cap: '/s', limit: '' };
 function QueueSim({ params = {}, onState }) {
   let P;
   try { P = queueParams(params); } catch (e) { return html`<p class="small warn-text">This queue cannot be drawn (${e.message}).</p>`; }
   return html`<${QueueSimBody} P=${P} params=${params} onState=${onState} />`;
 }
 function QueueSimBody({ P, params, onState }) {
-  const [v, setV] = useState({ workers: P.workers.value, job_s: P.jobS.value, arrivals: P.arrivals.value });
+  const [v, setV] = useState({ workers: P.workers.value, job_s: P.jobS.value, arrivals: P.arrivals.value, limit: P.limit?.value, cap: P.cap?.value });
   const [answered, setAnswered] = useState(0);
   const vars = queueVars(P, { ...v, answered });
-  const touch = useReport(onState, vars, [v.workers, v.job_s, v.arrivals, answered]);
+  const touch = useReport(onState, vars, [v.workers, v.job_s, v.arrivals, v.limit, v.cap, answered]);
   const set = (k, x, c) => { touch(); setV({ ...v, [k]: clamp(+(+x).toFixed(6), c.min, c.max) }); };
-  const m = queueModel({ profile: P.profile, after: v.arrivals, drain: v.workers / v.job_s });
+  const m = queueAt(P, v);
   const H0 = P.horizon;
   const peakWord = params.peak_word || 'the peak';
   // the y axis is fixed, so moving a control never rescales the picture: the worst the controls allow, or the author's
   const yTop = useMemo(() => {
     if (Number.isFinite(params.y_max)) return params.y_max;
     const lo = (c) => (Number.isFinite(c.min) ? c.min : c.value), hi = (c) => (Number.isFinite(c.max) ? c.max : c.value);
-    const worst = queueModel({ profile: P.profile, after: hi(P.arrivals), drain: lo(P.workers) / hi(P.jobS) });
-    return Math.max(1, ...worst.curve(H0).map(([, y]) => y));
+    const worst = queueAt(P, { arrivals: hi(P.arrivals), workers: lo(P.workers), job_s: hi(P.jobS), limit: P.limit ? hi(P.limit) : undefined, cap: P.cap ? lo(P.cap) : undefined });
+    return Math.max(1, P.limit && !(P.limit.max > P.limit.min) ? P.limit.value : 0, ...worst.curve(H0).map(([, y]) => y));
   }, [params]);
   const yT = niceTicks(0, yTop, 4);
   // one clock for the chart and the readouts: seconds from `origin` (the start, the end of the peak, or a time the author names)
@@ -237,11 +237,11 @@ function QueueSimBody({ P, params, onState }) {
   const lastWord = params.last_label || `last job of ${peakWord} starts`;
   if (m.peakEnd > 0 && m.waitLast > 0) marks.push(lastT <= H0 ? { id: 'last', t: lastT, y: m.backlogAt(lastT), text: `${lastWord} · ${tWord}${fmtQ(clock(lastT))} s`, row: 1 } : { id: 'last', off: true, text: `${lastWord} at ${tWord}${fmtQ(clock(lastT))} s →`, row: 1 });
   if (m.clear.kind === 'clears') { const t = m.peakEnd + m.clear.after; marks.push(t <= H0 ? { id: 'clear', t, y: 0, text: `no jobs waiting · ${tWord}${fmtQ(clock(t))} s`, row: 2 } : { id: 'clear', off: true, text: `no jobs waiting at ${tWord}${fmtQ(clock(t))} s →`, row: 2 }); }
-  if (m.clear.kind === 'stays' || m.clear.kind === 'grows') marks.push({ id: 'never', off: true, warn: true, text: m.clear.kind === 'stays' ? 'never empties: stays level →' : 'never empties: keeps growing →', row: 2 });
+  if (['stays', 'grows', 'full'].includes(m.clear.kind)) marks.push({ id: 'never', off: true, warn: true, text: m.clear.kind === 'stays' ? 'never empties: stays level →' : m.clear.kind === 'full' ? 'never empties: stays full →' : 'never empties: keeps growing →', row: 2 });
   const anchorAt = (x) => (x > W * 0.62 ? 'end' : 'start');
   const ctrls = queueControls(P);
-  const drainText = `${fmtQ(v.workers)} worker${v.workers === 1 ? '' : 's'} × 1 job per ${fmtQ(v.job_s)} s = ${fmtQ(m.drain)} jobs a second`;
-  const ro = queueReadouts(m, { peakWord, origin: queueOrigin(P.origin, m.peakEnd) });
+  const drainText = queueSays(v, m);
+  const ro = queueReadouts(m, { peakWord, origin: queueOrigin(P.origin, m.peakEnd), horizon: H0 });
   return html`<div class="gv gv-queue" data-testid="queue-sim" data-workers=${v.workers}>
     <svg class="qs-svg" viewBox=${`0 0 ${W} ${H}`} role="img" aria-label=${`Jobs waiting over ${fmtQ(H0)} seconds with ${drainText}. ${ro.map((r) => `${r.label}: ${r.value}`).join('. ')}.`}>
       ${yT.map((t) => html`<g class="qs-grid"><line x1=${L} x2=${W - R} y1=${py(t)} y2=${py(t)} /><text x=${L - 8} y=${py(t) + 4} text-anchor="end">${fmtQ(t)}</text></g>`)}
@@ -251,12 +251,14 @@ function QueueSimBody({ P, params, onState }) {
       ${m.peakEnd > 0 && html`<g class="qs-peak"><line x1=${px(m.peakEnd)} x2=${px(m.peakEnd)} y1=${row(0) + 4} y2=${py(0)} /><text x=${px(m.peakEnd) + 5} y=${row(0)}>${params.peak_label || `${peakWord} ends`}</text></g>`}
       <path class="qs-area" d=${area} /><path class="qs-line" d=${line} />
       <line class="qs-base" x1=${L} x2=${W - R} y1=${py(0)} y2=${py(0)} />
+      ${P.limit && m.limit <= yMax && html`<line class="qs-roof" x1=${L} x2=${W - R} y1=${py(m.limit)} y2=${py(m.limit)} />`}
+      ${P.limit && html`<text class="qs-mark-t" x=${W - R} y=${m.limit <= yMax ? py(m.limit) - 6 : T - 12} text-anchor="end">${`limit: ${fmtQ(m.limit)} may wait`}</text>`}
       ${marks.map((k) => (k.off
         ? html`<text class=${cx('qs-mark-t', k.warn && 'warn')} data-mark=${k.id} x=${W - R} y=${row(k.row)} text-anchor="end">${k.text}</text>`
         : html`<g class="qs-mark" data-mark=${k.id}><line class="qs-lead" x1=${px(k.t)} x2=${px(k.t)} y1=${row(k.row) + 4} y2=${py(k.y) - 6} /><circle cx=${px(k.t)} cy=${py(k.y)} r="5" /><text class="qs-mark-t" x=${px(k.t) + (anchorAt(px(k.t)) === 'end' ? -5 : 5)} y=${row(k.row)} text-anchor=${anchorAt(px(k.t))}>${k.text}</text></g>`))}
     </svg>
     <div class="qs-controls">${ctrls.map(([k, c]) => html`<label class="qs-ctl">
-      <span class="qs-ctl-l">${c.label || Q_LABEL[k]} <b class="tnum">${fmtQ(v[k])}${Q_UNIT[k]}</b></span>
+      <span class="qs-ctl-l">${c.label || Q_LABEL[k]} <b class="tnum">${k === 'arrivals' || k === 'cap' ? sayRate(v[k], Q_UNIT[k]) : `${(k === 'job_s' ? fmtFine : fmtQ)(v[k])}${Q_UNIT[k]}`}</b></span>
       <span class="qs-ctl-r">
         <button type="button" class="icon-btn" aria-label=${`fewer ${(c.label || Q_LABEL[k]).toLowerCase()}`} disabled=${v[k] <= c.min} onClick=${() => set(k, v[k] - (c.step || 1), c)}>−</button>
         <input type="range" min=${c.min} max=${c.max} step=${c.step || 1} value=${v[k]} aria-label=${c.label || Q_LABEL[k]} onInput=${(e) => set(k, e.target.value, c)} />
@@ -400,7 +402,7 @@ export const GENERIC = {
   matrix: { Component: Matrix, vars: { row: 'clicked row', col: 'clicked column', value: 'clicked value' }, params: 'rows, cols, values', generic: true },
   plot: { Component: Plot, vars: { '<slider>': 'each slider by name' }, params: 'x: {label, min, max}, y?: {min, max}, sliders, curves: [{label, expr}], points?: [{curve, x, label?}] (named points, shown with their value at the sliders\' current settings)', generic: true },
   timeline: { Component: Timeline, vars: { step: 'current event (0-based)' }, params: 'events: [{label, md?}]', generic: true },
-  'queue-sim': { Component: QueueSim, vars: { workers: 'workers', job_s: 'seconds per job', arrivals: 'arrivals a second after the peak', drain: 'jobs started a second', backlog_end: 'jobs waiting when the peak ends', wait_last: 'seconds the last job of the peak waits', clears_after: 'seconds after the peak until no job waits (0 never builds up, −1 never)', grows: '1 if the backlog grows for ever', stays: '1 if it never shrinks', answered: 'workers at the last “This is my answer” (0 before)' }, params: 'profile: [{until, rate}], arrivals, workers, job_s (each a number or {value, min, max, step, label}), horizon, origin? ("start", "peak_end" or seconds: the one time zero for the chart, its markers and the readouts), y_max?, peak_word?, peak_label?, last_label?, x_label?, y_label?, answer?', generic: true },
+  'queue-sim': { Component: QueueSim, vars: { workers: 'workers', job_s: 'seconds per job', arrivals: 'arrivals a second after the peak', drain: 'jobs started a second', backlog_end: 'jobs waiting when the peak ends', wait_last: 'seconds the last job of the peak waits', clears_after: 'seconds after the peak until no job waits (0 never builds up, −1 never)', grows: '1 if the backlog grows for ever', stays: '1 if it never shrinks', answered: 'workers at the last “This is my answer” (0 before)', refused: 'with a limit: jobs turned away', held: 'with a cap: jobs a second the workers could start and the cap stops' }, params: 'profile: [{until, rate}], arrivals, workers, job_s (each a number or {value, min, max, step, label}), horizon, origin? ("start", "peak_end" or seconds: the one time zero for the chart, its markers and the readouts), y_max?, peak_word?, peak_label?, last_label?, x_label?, y_label?, answer?, limit?, cap? (a number or {value, min, max, step, label})', generic: true },
   'hash-ring': { Component: HashRing, vars: { servers: 'servers on', moved: 'keys moved since the start', moved_pct: 'moved as % of keys', mod_moved: 'keys hash mod N would move', max_load: 'most keys on one server', added: 'spare servers switched on', removed: 'starting servers switched off' }, params: 'size, servers: [{id, label?, pos}], spare?: [...], keys: [{id, label?, pos}], compare_mod?', generic: true },
   'quorum-boxes': { Component: QuorumBoxes, vars: { saved: 'copies that got the save', asked: 'copies the read asks', hears_new: '1 if the read hears the new value', hears_old: '1 if the read hears the old value', tried: 'different choices tried at the present pair of sizes', missed: '1 if one of those heard only the old value' }, params: 'copies (3 to 5 names), old, new, saved?, asked?, save_label?, ask_label?, hears_label?', generic: true },
 };
