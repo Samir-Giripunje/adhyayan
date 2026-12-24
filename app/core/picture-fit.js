@@ -16,7 +16,10 @@ export function fit({ w, h, room, pad, line, lines, big }) {
   const wide = Math.min(big, (room.w - pad.x) / w);
   const need = h * Math.min(LEAST, wide) + pad.y;
   const under = room.h - need;
-  const beside = under < list(Math.min(lines, CODE_SHORT)) && room.w - CODE_WIDE - pad.x >= w * LEAST;
+  // beside: when too little of the program would stand under it, or when there is width to spare and under it the
+  // program would be cut short (a narrow tall drawing, as of calls inside calls)
+  const roomy = room.w - CODE_WANT - pad.x >= w * LEAST;
+  const beside = room.w - CODE_WIDE - pad.x >= w * LEAST && under < list(Math.min(lines, roomy ? CODE_ENOUGH : CODE_SHORT));
   if (beside) {
     const k = Math.max(LEAST, Math.min(big, (room.w - CODE_WANT - pad.x) / w, (room.h - pad.y) / h));
     return { beside, w: Math.ceil(w * k + pad.x), h: null };

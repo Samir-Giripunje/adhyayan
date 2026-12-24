@@ -19,3 +19,9 @@ test('a tall one keeps its words readable: the program gives way, and then stand
   assert.ok((q.w - 40) / 410 >= LEAST && 720 - q.w >= 240);
   assert.ok((500 - 36) / 494 >= LEAST);
 });
+
+test('a narrow tall drawing stands beside rather than leave a few lines of its program under it', () => {
+  const p = at(233, 438, { w: 800, h: 615 }, 14);
+  assert.equal(p.beside, true);
+  assert.ok((p.w - 40) / 233 >= LEAST && 800 - p.w >= 400);
+});

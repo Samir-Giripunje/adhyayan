@@ -701,7 +701,8 @@ export function layoutMemory(spec, { measure = approxMeasure, width = 680, tag =
     return ys.length ? ys.reduce((a, b) => a + b, 0) / ys.length - HEAD / 2 : null;
   };
   { let y = M + 20 + TAG; for (const { o, w } of cols[1].map((o, i) => ({ o, i, w: want(o) })).sort((a, b) => (named.length ? said(a.o.id) - said(b.o.id) : 0) || (a.w ?? Infinity) - (b.w ?? Infinity) || a.i - b.i)) { const at = Math.max(y, w ?? y); place[o.id] = { x: xc1, y: at, w: CW[1], h: objH(o) }; y = at + objH(o) + 16 + TAG; } }
-  const W = Math.ceil((CW[1] ? xc1 + CW[1] : xc0 + CW[0]) + M);
+  // (with no value boxes, the second column's heading still has to be inside the drawing)
+  const W = Math.ceil(Math.max(CW[1] ? xc1 + CW[1] : xc0 + CW[0], xc0 + measure(memoryLabels(spec).values, FONT.head) * 1.12) + M);
   const steps = snaps.map((s, si) => {
     const prev = snaps[si - 1];
     let y = M + 20;
