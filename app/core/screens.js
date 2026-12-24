@@ -7,7 +7,7 @@
 // topic: { format, screens: [screen], recall?: [turn] (1–3, no marks, before screen 1, skippable), recap?, deeper?,
 //          visual_fit, … }
 // screen: { id: "s-<slug>", title, md?, blocks?: [prose · code · code_cell · diagram · compare · callout · visual · systems ·
-//           carried · worked_example] (`prose`, { type, md }: body text placed between or after the other blocks), turn?, guess?: true (the turn is a guess: never marked), after_md? (shown once the
+//           carried · worked_example · steps (lesson desk: what to do, ticked by itself)] (`prose`, { type, md }: body text placed between or after the other blocks), turn?, guess?: true (the turn is a guess: never marked), after_md? (shown once the
 //           turn is answered: the reveal), then?: { turn, guess?: true, after_md? } (a second turn that opens once the
 //           first is answered, with its own reveal), introduces?: [term] (at most two), sitting?: { title, recap_md?,
 //           recap?: { ask, points: [1–3], pitfall } } (this screen starts a sitting; its recap is shown at the
@@ -86,7 +86,7 @@ export const SCREEN_CAPS = {
 export const SITTING_MINUTES = 25;
 // What a screen lesson may hold that a flow lesson may not (the topic schema and lint L10 read the same numbers).
 export const SCREEN_TOPIC = { kcs_max: 6, big_kcs: [4, 6], deeper_sections: 8, exit_level_max: 3 };
-export const SCREEN_BLOCKS = ['prose', 'code', 'code_cell', 'diagram', 'compare', 'callout', 'visual', 'systems', 'carried', 'worked_example'];
+export const SCREEN_BLOCKS = ['prose', 'code', 'code_cell', 'diagram', 'compare', 'callout', 'visual', 'systems', 'carried', 'worked_example', 'steps'];
 export const SCREEN_LAYOUTS = ['wide', 'columns'];
 // Systems a `systems` block's variants are labelled with. The learner picks theirs (mac, linux, windows-cmd or
 // windows-ps); `mac-linux` and `windows` serve both of theirs.
@@ -212,6 +212,7 @@ function blockWords(b) {
   if (b.type === 'callout') return words(`${b.title || ''} ${mdText(b.md)}`);
   if (b.type === 'code_cell') return cellWords(b);
   if (b.type === 'systems') return Math.max(0, ...(b.variants || []).map((v) => words(v.md) + (v.blocks || []).reduce((a, x) => a + blockWords(x), 0)));
+  if (b.type === 'steps') return words((b.items || []).map((x) => mdText(x?.md)).join(' '));
   if (b.type === 'worked_example') return words([b.title, b.problem_md, ...(b.steps || []).flatMap((x) => [x?.md, x?.why_md]), b.answer_md].filter((x) => x != null).map(mdText).join(' '));
   if (b.type === 'diagram') return (b.pauses || []).reduce((a, p) => a + (p?.turn ? turnWords(p.turn) : words(mdText(p?.note_md))), 0);
   return 0;
@@ -237,14 +238,16 @@ export const sittingMinutes = (t) => sittingsOf(t).map((x) => ({ n: x.n, title: 
 // ── the reveal rule: a screen never shows the answer to its own question ───────────────────────────────────────────
 // What the screen itself shows before the learner answers: its md and its blocks (code, cells, callouts, tables,
 // captions, worked examples, systems variants, and a playable picture's final state when it does not open at step 1).
-function shownBits(s) {
+function shownBits(s, { desk = false } = {}) {
   const out = [{ where: 'md', text: mdText(s?.md) }];
   const walk = (b, where) => {
     if (!b) return;
     if (b.type === 'prose') out.push({ where, text: mdText(b.md) });
     else if (b.type === 'code') out.push({ where, text: String(b.code ?? ''), code: true }, { where, text: mdText(b.caption_md) });
-    else if (b.type === 'code_cell') out.push({ where, text: String(b.code ?? ''), code: true, cell: b }, { where, text: mdText(b.goal_md) });
+    // the lesson desk shows what the program should print from the start, with its notes beside it
+    else if (b.type === 'code_cell') out.push({ where, text: String(b.code ?? ''), code: true, cell: b }, { where, text: mdText(b.goal_md) }, ...(desk && b.check?.output != null ? [{ where: `${where}'s “It should print”`, text: String(b.check.output), code: true }, { where: `${where}'s notes`, text: (b.check.notes || []).join('\n') }] : []));
     else if (b.type === 'callout') out.push({ where, text: `${b.title || ''} ${mdText(b.md)}` });
+    else if (b.type === 'steps') out.push({ where, text: (b.items || []).map((x) => mdText(x?.md)).join('\n') });
     else if (b.type === 'compare') out.push({ where, text: [b.title, ...(b.columns || []), ...(b.rows || []).flat()].map(mdText).join('\n') });
     else if (b.type === 'worked_example') out.push({ where, text: [b.title, b.problem_md, ...(b.steps || []).flatMap((x) => [x?.md, x?.why_md]), b.answer_md].map(mdText).join('\n') });
     else if (b.type === 'systems') (b.variants || []).forEach((v) => { out.push({ where, text: mdText(v.md) }); (v.blocks || []).forEach((x) => walk(x, `${where} (${v.system})`)); });
@@ -266,10 +269,10 @@ const hasNumber = (text, v) => {
 };
 // A screen's second turn (then) is checked the same way against everything shown before it: the screen, the first
 // turn's reveal (after_md) and the first turn's own explanation.
-export function revealIssues(s) {
-  const first = turnReveal(s?.turn, shownBits(s), 'after_md');
+export function revealIssues(s, opts = {}) {
+  const first = turnReveal(s?.turn, shownBits(s, opts), 'after_md');
   if (!s?.then?.turn) return first;
-  const before = [...shownBits(s), { where: 'after_md', text: mdText(s.after_md) }, { where: 'the first turn\'s explanation', text: mdText(s.turn?.explain_md) }].filter((x) => x.text && x.text.trim());
+  const before = [...shownBits(s, opts), { where: 'after_md', text: mdText(s.after_md) }, { where: 'the first turn\'s explanation', text: mdText(s.turn?.explain_md) }].filter((x) => x.text && x.text.trim());
   return [...first, ...turnReveal(s.then.turn, before, 'then.after_md').map((m) => `then: ${m}`)];
 }
 function turnReveal(t, bits, later) {
@@ -349,6 +352,7 @@ export function compactCarried(rows, { max = CARRIED_LINE, openLast = CARRIED_OP
 export function systemsText(b) {
   return [`Commands for each system (the learner sees theirs):`, ...(b.variants || []).map((v) => [`${SYSTEMS[v.system] || v.system}:`, mdText(v.md), ...(v.blocks || []).map((x) => (x.type === 'code' ? `\`\`\`${x.lang || ''}\n${x.code}\n\`\`\`${x.label ? ` (${x.label})` : ''}` : mdText(x.md)))].filter(Boolean).join('\n'))].join('\n');
 }
+export const stepsText = (b) => [`What to do:`, ...(b.items || []).map((x, i) => `${i + 1}. ${mdText(x.md)}`)].join('\n');
 export const carriedBlockText = (b) => `The learner's own earlier answers are shown here again${b.title ? ` (“${b.title}”)` : ''}.`;
 const rememberText = (r) => [r.ask && `Ask yourself: ${mdText(r.ask)}`, ...(r.points || []).map((p) => `- ${mdText(p)}`), r.pitfall && `Pitfall: ${mdText(r.pitfall)}`].filter(Boolean).join('\n');
 export function screensText(t, { answers = false, block = (b) => '', turn = (b, a, o) => turnText(b) } = {}) {

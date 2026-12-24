@@ -9,7 +9,7 @@ import { litKey } from '../../core/move.js';
 import { phaseOf } from '../../core/stops.js';
 import { screenFolders } from '../../core/files.js';
 import { stepNow } from '../../core/project-steps.js';
-import { workSteps, workLines, terminalsOf, tabFor, tabNames, workMove } from '../../core/work.js';
+import { isWorkScreen, workSteps, workLines, terminalsOf, tabFor, tabNames, workMove } from '../../core/work.js';
 import { blockKind, joinsAbove } from '../../core/codekind.js';
 import { hashOf } from '../turns.js';
 import { mySystem } from '../systems.js';
@@ -27,7 +27,7 @@ import { usePlace, useLines, thisSystem, mayHold } from './use-lines.js';
 
 const NONE = [];
 // Is this a screen of that kind? One with a program of its own is an ordinary screen: its check belongs to that program.
-export const isWork = (s) => !!(s.screen.files?.length || s.screen.terminal) && !s.blocks.some((x) => x.block.type === 'code_cell' || x.block.type === 'diagram');
+export const isWork = (s) => isWorkScreen(s.screen, s.blocks.map((x) => x.block));
 
 export function WorkScreen(props) {
   const place = usePlace(props.les.courseId, props.sample);

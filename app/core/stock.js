@@ -7,6 +7,7 @@ import { givenOf, givenIssues } from './given.js';
 import { mdBlocks } from './project-steps.js';
 import { lessonPath, screenFolders, fileKey } from './files.js';
 import { isScreens, screenShaped, SCREEN_TOPIC, sittingRecaps, FORMATS, FORMAT_IDS, SCREEN_CAPS, SCREEN_BLOCKS, SCREEN_LAYOUTS, SYSTEMS, LEARNER_SYSTEMS, covers, screenSlug, sittingsOf, sittingAt, formatAdvice, SCREEN_SANITY, screenParts, screenWords, revealIssues, carriedTurns, screenBlocks, screensText } from './screens.js';
+import { isWorkScreen, hasProgram, sendsLines } from './work.js';
 
 // exit: the exit ticket's size as a range [fewest, most], so a design's exit ticket is neither padded nor cut to fit.
 export const QUOTA = {
@@ -217,6 +218,7 @@ function flowBlockText(b) {
   if (b.type === 'code') return mdText(b.caption_md);
   if (b.type === 'systems') return (b.variants || []).flatMap((v) => [mdText(v.md), ...(v.blocks || []).map(flowBlockText)]).join(' ');
   if (b.type === 'carried') return mdText(b.title);
+  if (b.type === 'steps') return (b.items || []).map((x) => mdText(x.md)).join(' ');
   if (b.type === 'code_cell') return [b.goal_md, b.caption_md, ...(b.hints || []), b.success_md, ...givenOf(b).map((g) => g.note_md)].map(mdText).join(' ');
   return [b.title, b.md, b.caption_md, b.alt, b.goal_md].map(mdText).join(' ');
 }
@@ -555,11 +557,30 @@ export function terminalIssues(screens) {
       const sent = [b, ...(b?.type === 'systems' ? (b.variants || []).flatMap((v) => v?.blocks || []) : [])].filter((x) => x?.after_guess);
       if (sent.some((x) => x.send !== true)) out.push(`${at}: after_guess says when lines may be sent: it needs send: true`);
       if (sent.length && s.guess !== true) out.push(`${at}: after_guess waits for a guess, and this screen has none (guess: true)`);
+      if (b?.type === 'systems') {
+        // the box that says send (usually Mac and Linux) has a box at the same place in every other system's variant,
+        // and its lines are sent too (core/work.js)
+        const says = (b.variants || []).find((v) => (v.blocks || []).some((x) => x?.send === true));
+        if (!says) continue;
+        (says.blocks || []).forEach((x, k) => {
+          if (x?.send !== true) return;
+          for (const v of b.variants) {
+            const y = v.blocks?.[k];
+            if (y?.type !== 'code') out.push(`${at}: the commands for ${v.system} have no box where the ${says.system} ones have send: put one box there for that line (box ${k + 1} of each variant). Without it that computer gets no button for the line, or the line goes to the wrong tab`);
+            else lineIssues(y, y.terminal || x.terminal);
+          }
+        });
+        continue;
+      }
       if (b?.send !== true) continue;
       tab(b.terminal);
       if (b.type !== 'code' || b.lang !== 'bash') { out.push(`${at}: send is only for a bash code block`); continue; }
-      if (!b.terminal && !s.terminal) out.push(`${at}: a send block needs a terminal, on the screen or on the block`);
-      const lines = String(b.code ?? '').split('\n').map((l) => l.replace(/\s+$/, '')).filter(Boolean);
+      lineIssues(b, b.terminal);
+    }
+    function lineIssues(box, own) {
+      tab(own);
+      if (!own && !s.terminal) out.push(`${at}: a send block needs a terminal, on the screen or on the block`);
+      const lines = String(box.code ?? '').split('\n').map((l) => l.replace(/\s+$/, '')).filter(Boolean);
       if (!lines.length) out.push(`${at}: the send block has no line`);
       for (const l of lines) {
         const why = /^\s*#/.test(l) ? 'is a comment' : /[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/u.test(l) ? 'holds a tab or another character that presses a key' : l.length > 500 ? 'is over 500 characters' : /\\$/.test(l) ? 'goes on into the next line (each line is sent on its own)' : null;
@@ -588,7 +609,72 @@ export function projectIssues(capstone) {
   return out.map((m) => m.replace(/^screen 1[^:]*: /, ''));
 }
 
-export function screenChecks(topic, { bench = [], caseStudy = false } = {}) {
+// ── what the lesson desk draws ──
+const WAITS = ['ran', 'failed', 'stopped', 'mended'];
+const allBlocks = (blocks) => (blocks || []).flatMap((b) => (b?.type === 'systems' ? [b, ...(b.variants || []).flatMap((v) => v?.blocks || [])] : [b]));
+// The fields only the lesson desk draws (CONTENT-CONTRACT.md): the page they always had ignores them, or breaks on them.
+export function deskFields(screen) {
+  const out = new Set();
+  if (screen?.files != null) out.add('files');
+  if (screen?.terminal != null) out.add('terminal');
+  for (const b of allBlocks(screen?.blocks)) {
+    if (b?.type === 'steps') out.add('the steps block');
+    if (b?.send != null) out.add('send');
+    for (const k of ['mine', 'prompt', 'endless']) if (b?.type === 'code_cell' && b[k] != null) out.add(k);
+    for (const k of ['notes', 'typed']) if (b?.type === 'code_cell' && b.check?.[k] != null) out.add(`check.${k}`);
+  }
+  return [...out];
+}
+// desk: true when the lesson's unit opens on the desk ("page": "desk"), false when it does not, undefined when the unit
+// is not known (then nothing about the page is said).
+export function deskIssues(screens, { desk } = {}) {
+  const out = [];
+  (screens || []).forEach((s, i) => {
+    const at = screenLabel(s, i);
+    const bad = (m) => out.push(`${at}: ${m}`);
+    const blocks = (s?.blocks || []).filter(Boolean);
+    const used = deskFields(s);
+    if (desk === false && used.length) bad(`${used.join(', ')} ${used.length === 1 ? 'is' : 'are'} drawn only by the lesson desk, and this lesson's unit does not open there: add "page": "desk" to the unit file (once all its lessons are written for it), or take ${used.length === 1 ? 'it' : 'them'} out`);
+
+    const cells = blocks.filter((b) => b.type === 'code_cell');
+    const program = cells.find((b) => b.prompt !== true);
+    const prompt = cells.find((b) => b.prompt === true);
+    const work = isWorkScreen(s || {}, blocks);
+    if (desk && cells.length > 1) bad(`has ${cells.length} code cells, and the desk shows one: keep one, or give each its own screen`);
+    if (!work && (s?.files != null || s?.terminal != null || blocks.some(sendsLines)) && hasProgram(blocks)) bad('its files, terminal and send buttons are not drawn, because a screen with a code cell or a picture shows that instead: move them to a screen of their own, or take out the code cell or picture');
+
+    const steps = blocks.filter((b) => b.type === 'steps');
+    if (steps.length > 1) bad('has two steps blocks, and the page reads only the first: join them into one');
+    for (const item of steps[0]?.items || []) {
+      const when = item?.when;
+      if (when == null) continue;
+      const name = `the step “${clip(mdText(item.md), 40)}” waits for “${when}”`;
+      if (work) bad(`${name}, but a screen worked on in files and a terminal ticks nothing by itself: remove when`);
+      else if (when === 'guessed') { if (!(s.guess && s.turn)) bad(`${name}, but the screen has no guess: add guess: true with its question, or remove when`); }
+      else if (prompt) bad(`${name}, but a >>> screen has no run to tick it: remove when (a step is ticked by the line it names, from check.typed)`);
+      else if (!program) bad(`${name}, but the screen has no program to run: add a code cell, or remove when`);
+      else if (!WAITS.includes(when) && !(program.check?.tests || []).some((t) => t?.id === when)) bad(`${name}, but the code cell ${program.id} has no test with that id (its tests: ${(program.check?.tests || []).map((t) => t.id).join(', ') || 'none'}): use one, or ran, stopped, failed, guessed or mended`);
+    }
+    for (const t of program?.check?.tests || []) if ([...WAITS, 'guessed'].includes(t?.id)) bad(`the test id “${t.id}” is a word steps use for something else: rename the test`);
+  });
+  return out;
+}
+
+// A unit file's own fields for the desk: its project's files, terminal and last sentence are drawn only there, and the
+// line under a lesson's title is plain words.
+export function unitIssues(unit) {
+  const out = [];
+  if (!unit) return out;
+  if (unit.page !== 'desk') for (const k of ['files', 'terminal', 'done_md']) if (unit.capstone?.[k] != null) out.push(`capstone.${k} is drawn only by the lesson desk, and this unit has no "page": "desk": add it, or take ${k} out`);
+  for (const t of unit.topics || []) {
+    if (t?.line == null) continue;
+    const bare = String(t.line).replace(/`[^`]*`/g, '');
+    if (/\n|\*\*|__|\[[^\]]*\]\(|^\s*[#>-]\s/.test(bare)) out.push(`the line of ${t.id} is one plain sentence with no markdown but code in backticks: “${String(t.line).slice(0, 60)}”`);
+  }
+  return out;
+}
+
+export function screenChecks(topic, { bench = [], caseStudy = false, desk } = {}) {
   const C = SCREEN_CAPS, F = FLOW_CAPS;
   const screens = Array.isArray(topic.screens) ? topic.screens : [];
   const fmt = FORMATS[topic.format];
@@ -607,7 +693,7 @@ export function screenChecks(topic, { bench = [], caseStudy = false } = {}) {
   const ids = screens.map((s) => s?.id);
   const dupId = ids.find((x, i) => x && ids.indexOf(x) !== i);
   if (dupId) screenIssues.push(`screen id ${dupId} is used twice`);
-  screenIssues.push(...terminalIssues(screens), ...fileIssues(screens));
+  screenIssues.push(...terminalIssues(screens), ...fileIssues(screens), ...deskIssues(screens, { desk }));
   screens.forEach((s, i) => {
     const at = screenLabel(s, i);
     const bad = (m) => screenIssues.push(`${at}: ${m}`);
@@ -666,7 +752,7 @@ export function screenChecks(topic, { bench = [], caseStudy = false } = {}) {
     });
     if (s.turn && s.turn.type !== 'turn') bad('turn must be a block of type "turn"');
     if (s.turn?.form === 'pick') for (const o of s.turn.spec?.options || []) if (words(o.md) > C.option) bad(`option ${o.id} is ${words(o.md)} words (at most ${C.option})`);
-    reveal.push(...revealIssues(s).map((m) => `${at}: ${m}`));
+    reveal.push(...revealIssues(s, { desk }).map((m) => `${at}: ${m}`));
     if (s.skip != null) {
       const k = s.skip;
       const to = screens.findIndex((x) => x?.id === k.to);

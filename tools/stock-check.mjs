@@ -130,7 +130,8 @@ const cellsOf = (topic) => [
 export function lessonCellJobs(topic) {
   const jobs = [];
   for (const c of cellsOf(topic)) {
-    if (c.lang !== 'python' || typeof c.code !== 'string') continue;
+    // a >>> cell has no program, and an endless one is never finished: there is nothing to run
+    if (c.lang !== 'python' || typeof c.code !== 'string' || c.prompt === true || c.endless === true) continue;
     const job = (id, run) => jobs.push({ kind: 'cell', id, item: c, code: run.code, prelude: run.prelude || '', tests: run.tests, file: cellFile(c), given: givenOf(c), run: programOf(c) });
     if (!c.readonly && hasCheck(c)) {
       const sol = typeof c.solution === 'string' ? c.solution : null;

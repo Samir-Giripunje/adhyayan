@@ -3,7 +3,7 @@ import { gradeItem, leftRows } from './items.js';
 import { isV2, isFlow, v2Parts, flowParts, mdText, V2_FIELDS, FLOW_FIELDS, V2_BEAT } from './lesson.js';
 import { turnText, answerOfTurn } from './turn.js';
 import { cellText } from './cell.js';
-import { isScreens, screenParts, screensText, systemsText, carriedBlockText, SCREEN_FIELDS } from './screens.js';
+import { isScreens, screenParts, screensText, systemsText, carriedBlockText, stepsText, SCREEN_FIELDS } from './screens.js';
 
 const KEY_FIELDS = ['answer', 'solution_md', 'hints', 'derivation', 'common_wrong', 'rubric', 'mutants'];
 export const PREFIX = { set: 'set', exit: 'exit', transfer: 'transfer', placement: 'placement', forge: 'forge', check: 'check' };
@@ -235,6 +235,7 @@ function screenBlockText(b) {
   if (b?.type === 'prose') return mdText(b.md);
   if (b?.type === 'systems') return systemsText(b);
   if (b?.type === 'carried') return carriedBlockText(b);
+  if (b?.type === 'steps') return stepsText(b);
   const pauses = b?.type === 'diagram' ? (b.pauses || []).filter((p) => p?.turn).map((p) => `(The picture stops before its step ${p.before}.) ${turnBlock(p.turn, false, { guess: p.guess === true })}`) : [];
   return [stepBlockText(b), ...pauses].filter(Boolean).join('\n');
 }

@@ -167,6 +167,21 @@ export function cellRun(block, code, variant = null) {
   };
 }
 
+// A cell that works at >>> (prompt: true): there is no program, so nothing of a program's can stand on it.
+function promptIssues(block, bad) {
+  if (String(block.code ?? '') !== '') bad('a >>> cell has no program: its code is empty ("")');
+  for (const k of ['mine', 'endless', 'readonly', 'raises', 'locked', 'hints', 'solution', 'success_md', 'given', 'run']) if (block[k] != null) bad(`a >>> cell has no program, so ${k} does nothing: remove it`);
+  const ck = block.check;
+  if (ck == null) return;
+  for (const k of Object.keys(ck)) if (k !== 'typed') bad(`a >>> cell is checked only by what is typed (check.typed): remove check.${k}`);
+  const typed = ck.typed;
+  if (typed != null && (!Array.isArray(typed) || !typed.length || typed.length > 6)) return bad('check.typed is a list of 1 to 6 lines the learner types');
+  for (const l of typed || []) {
+    if (typeof l !== 'string' || !l.trim()) bad('check.typed: an entry is empty');
+    else if (/[\p{Cc}\p{Zl}\p{Zp}]/u.test(l)) bad(`check.typed: “${l.slice(0, 40)}” cannot be typed as one line (it holds a line break, a tab or a control character)`);
+  }
+}
+
 // ── the gate ────────────────────────────────────────────────────────────────────────────────────────────────────────
 export function cellIssues(block) {
   const C = FLOW_CAPS;
@@ -177,6 +192,23 @@ export function cellIssues(block) {
   if (!CELL_ID.test(String(block.id || ''))) bad('id must look like cc-<slug>');
   if (block.lang !== 'python') bad(`lang "${block.lang}" (only python runs in the app)`);
   if (block.file != null && !CELL_FILE.test(String(block.file))) bad(`file "${block.file}" is not a plain Python file name (report.py, totals.py)`);
+  if (block.prompt === true) { promptIssues(block, bad); return out; }
+  if (block.check?.typed != null) bad('check.typed is for a cell that works at >>> (prompt: true): remove it, or add prompt: true and empty the code');
+  if (block.mine === true) {
+    if (!block.file) bad('mine is the learner\'s own file: say which with file (report.py)');
+    if (block.readonly) bad('a readonly cell is an example to look at, so it cannot be mine: remove readonly or mine');
+  }
+  if (block.endless === true) {
+    if (block.check != null) bad('an endless program is never finished, so it cannot be checked: remove check (Stop is the success)');
+    if (block.raises != null) bad('endless and raises say two different ends: keep one');
+    if (block.solution != null) bad('an endless program has no solution: remove it');
+  }
+  const notes = block.check?.notes;
+  if (notes != null) {
+    const n = block.check.output == null ? 0 : lines(normOutput(block.check.output)).length;
+    if (!n) bad('check.notes stand beside the expected output: add check.output, or remove the notes');
+    else if (notes.length > n) bad(`check.notes has ${notes.length} notes, but check.output has only ${n} line${n === 1 ? '' : 's'}`);
+  }
   const code = String(block.code ?? '');
   if (!code.trim()) bad('no code: the starter the learner sees');
   else if (lines(code).length > C.cell_lines) bad(`code is ${lines(code).length} lines (at most ${C.cell_lines}): a cell is one small idea`);
@@ -429,6 +461,7 @@ export function cellText(b) {
   const out = [`${b.readonly ? 'Code to run' : 'Code to edit and run'}${has(b.goal_md) ? `: ${mdText(b.goal_md)}` : ''}`, ...givenText(b), `\`\`\`python\n${b.code ?? ''}\n\`\`\``];
   if (b.check?.output != null) out.push(`A right answer prints:\n\`\`\`\n${normOutput(b.check.output)}\n\`\`\``);
   for (const t of b.check?.tests || []) out.push(`Check: ${t.name}`);
+  if (b.check?.typed) out.push(`At >>> the learner types: ${b.check.typed.join(' · ')}`);
   for (const e of b.check?.errors || []) out.push(`If Python stops with ${e.error}${e.has ? ` (${e.has})` : ''}, the learner is told: ${mdText(e.md)}`);
   if (variantsOf(b).length) out.push(`The check also runs it with ${variantsOf(b).length} other sets of values in the locked lines${valuesOnly(b) ? ', and compares the values its names hold with the solution\'s, not the printed text' : ''}.`);
   if (lockedLines(b).length) out.push(`Lines ${lockedLines(b).join(', ')} are locked (shaded): the learner cannot edit them.`);

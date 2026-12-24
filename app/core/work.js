@@ -45,6 +45,13 @@ export function workSteps(parts) {
   return { lead, steps };
 }
 
+// ── which page ──
+// Is a screen drawn as one worked on in files and a terminal (views/desk/work-screen.js)? One with a program or a picture
+// is an ordinary screen: its check belongs to that program, and its files, terminal and send buttons are not drawn.
+export const sendsLines = (b) => (b?.type === 'code' && b.send === true) || (b?.type === 'systems' && (b.variants || []).some((v) => (v.blocks || []).some((x) => x.send === true)));
+export const hasProgram = (blocks) => (blocks || []).some((b) => b?.type === 'code_cell' || b?.type === 'diagram');
+export const isWorkScreen = (screen, blocks) => !!(screen.files?.length || screen.terminal || (blocks || []).some(sendsLines)) && !hasProgram(blocks);
+
 // ── the lines ──
 const nameOf = (t) => t.name || t.folder.split('/').pop();
 const place = (t, shell) => ({ name: nameOf(t), folder: t.folder, ...(t.shell || shell ? { shell: t.shell || shell } : {}) });
