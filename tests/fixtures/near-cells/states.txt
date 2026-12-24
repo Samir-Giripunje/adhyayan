@@ -1,0 +1,11 @@
+start, own square                          at (2.45, 4.55) size 1 around 0 split 0: {'cells_asked': 1, 'looked': 25, 'near': 80, 'found': 25, 'missed': 55, 'nearest_lost': 0, 'own_side': 1, 'nearest_m': 61, 'given_m': 61}
+lost the nearest                           at (2.1, 4.6) size 1 around 0 split 0: {'cells_asked': 1, 'looked': 25, 'near': 76, 'found': 25, 'missed': 51, 'nearest_lost': 1, 'own_side': 1, 'nearest_m': 114, 'given_m': 121}
+lost, far (the lesson's second screen)     at (3.0, 3.8) size 1 around 0 split 0: {'cells_asked': 1, 'looked': 11, 'near': 53, 'found': 11, 'missed': 42, 'nearest_lost': 1, 'own_side': 1, 'nearest_m': 32, 'given_m': 420}
+same, around on                            at (3.0, 3.8) size 1 around 1 split 0: {'cells_asked': 9, 'looked': 99, 'near': 53, 'found': 53, 'missed': 0, 'nearest_lost': 0, 'own_side': 1, 'nearest_m': 32, 'given_m': 32}
+around on, 250 m                           at (2.45, 4.55) size 0.25 around 1 split 0: {'cells_asked': 81, 'looked': 112, 'near': 80, 'found': 80, 'missed': 0, 'nearest_lost': 0, 'own_side': 0.25, 'nearest_m': 61, 'given_m': 61}
+around on, 4 km                            at (2.45, 4.55) size 4 around 1 split 0: {'cells_asked': 9, 'looked': 400, 'near': 80, 'found': 80, 'missed': 0, 'nearest_lost': 0, 'own_side': 4, 'nearest_m': 61, 'given_m': 61}
+split on, town                             at (2.45, 4.55) size 1 around 1 split 1: {'cells_asked': 20, 'looked': 123, 'near': 80, 'found': 80, 'missed': 0, 'nearest_lost': 0, 'own_side': 0.5, 'nearest_m': 61, 'given_m': 61}
+split on, fields                           at (6.5, 6.8) size 1 around 1 split 1: {'cells_asked': 5, 'looked': 27, 'near': 6, 'found': 6, 'missed': 0, 'nearest_lost': 0, 'own_side': 2.0, 'nearest_m': 331, 'given_m': 331}
+corner of the map                          at (0.02, 0.02) size 1 around 1 split 0: {'cells_asked': 9, 'looked': 8, 'near': 4, 'found': 4, 'missed': 0, 'nearest_lost': 0, 'own_side': 1, 'nearest_m': 571, 'given_m': 571}
+on a line x = 2                            at (2.0, 4.55) size 1 around 0 split 0: {'cells_asked': 1, 'looked': 25, 'near': 67, 'found': 24, 'missed': 43, 'nearest_lost': 1, 'own_side': 1, 'nearest_m': 22, 'given_m': 210}
+quadtree squares 82 fullest 12

@@ -2,9 +2,10 @@ import { evalOutputs, compileExpr } from './expr.js';
 import { evalPredicate } from './predicate.js';
 import { queueParams, queueControls, queueVars } from './queue.js';
 import { ringParams, ringVars, ringLayouts } from './ring.js';
+import { nearParams, nearStart, nearReach } from './near.js';
 import { quorumParams, quorumReach, quorumVars, quorumTry } from './quorum.js';
 
-export const GENERIC_KINDS = ['calc', 'flow', 'trace-table', 'array', 'tree', 'compare', 'graph', 'matrix', 'plot', 'timeline', 'queue-sim', 'hash-ring', 'quorum-boxes'];
+export const GENERIC_KINDS = ['calc', 'flow', 'trace-table', 'array', 'tree', 'compare', 'graph', 'matrix', 'plot', 'timeline', 'queue-sim', 'hash-ring', 'quorum-boxes', 'near-cells'];
 export const BESPOKE = ['cosine-dial', 'embedding-map', 'onehot-dense', 'contrastive', 'chunker', 'ivf', 'hnsw', 'rrf', 'memory-calc', 'search-pipeline'];
 const LIMIT = 4000;
 
@@ -103,6 +104,10 @@ export function visualStates(widget, params = {}) {
     case 'hash-ring': {
       const P = ringParams(params);
       return { initial: ringVars(P, P.servers.map((x) => x.id)), reachable: ringLayouts(P).map((on) => ringVars(P, on)) };
+    }
+    case 'near-cells': {
+      const P = nearParams(params);
+      return { initial: nearStart(P), reachable: nearReach(P) };
     }
     case 'quorum-boxes': {
       const P = quorumParams(params);

@@ -715,3 +715,8 @@
 @keyframes house-tall { 0%, 100% { scale: 1 1; } 45% { scale: 1.06 1.3; } }
 @keyframes house-settle { 0% { scale: 1 1.12; rotate: 5deg; } 35% { rotate: -4deg; } 70% { rotate: 2deg; } 100% { scale: 1 1; rotate: 0deg; } }
 }
+
+@layer looks {
+  /* near cells: the dot draws its own focus ring, round */
+  :root[data-look="house"] .d-page .nc-you:focus-visible { outline: none; }
+}

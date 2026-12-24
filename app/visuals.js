@@ -2,6 +2,7 @@ import { html, useState, useEffect, useRef, useMemo, Md, cx, clamp } from './lib
 import { evalOutputs, compileExpr } from './core/expr.js';
 import { queueAt, queueParams, queueControls, queueVars, queueReadouts, queueOrigin, queueSays, fmtQ, fmtFine, sayRate } from './core/queue.js';
 import { ringParams, ringState, ringVars } from './core/ring.js';
+import { nearParams, nearState, nearVars, clampDot, sideText, distText } from './core/near.js';
 import { quorumParams, quorumHears, quorumSizes, quorumTry, quorumBoard, quorumVars } from './core/quorum.js';
 import { niceTicks, fmtNum } from './core/diagram-layout.js';
 import { plotLabelled, plotMarkers } from './core/vstate.js';
@@ -117,7 +118,7 @@ function Graph({ params = {}, onState }) {
   return html`<div class="gv gv-graph"><svg class="w-svg" viewBox="0 0 400 252" role="img" aria-label="graph">
     ${params.directed && html`<defs><marker id="gv-arrow" viewBox="0 0 10 10" refX="16" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" class="gv-arrow" /></marker></defs>`}
     ${edges.map((e) => { const a = nodes[idx[e[0]]], b = nodes[idx[e[1]]]; if (!a || !b) return null; const [x1, y1] = P(a), [x2, y2] = P(b); const hot = idx[e[0]] === sel || idx[e[1]] === sel; return html`<line class=${cx('gv-edge', hot && 'hot')} x1=${x1} y1=${y1} x2=${x2} y2=${y2} marker-end=${params.directed ? 'url(#gv-arrow)' : undefined} />`; })}
-    ${nodes.map((n, i) => { const [x, y] = P(n); return html`<g class=${cx('gv-node', i === sel && 'sel', near.has(i) && 'near', seen.has(i) && 'seen')} onClick=${() => { touch(); setSel(i); setSeen(new Set([...seen, i])); }} tabindex="0" role="button" aria-label=${n.label}><circle cx=${x} cy=${y} r="13" /><text x=${x} y=${y + 27}>${n.label}</text></g>`; })}
+    ${nodes.map((n, i) => { const [x, y] = P(n); return html`<g class=${cx('gv-node', i === sel && 'sel', near.has(i) && 'near', seen.has(i) && 'seen')} onClick=${() => { touch(); setSel(i); setSeen(new Set([...seen, i])); }} tabindex="0" role="button" aria-label=${n.label}><circle cx=${x} cy=${y} r="12" /><text x=${x} y=${y + 27}>${n.label}</text></g>`; })}
   </svg><p class="small muted">${sel >= 0 ? `${nodes[sel].label}: ${near.size} neighbour${near.size === 1 ? '' : 's'}` : 'Click a node to see its neighbours.'} · ${seen.size}/${nodes.length} visited</p></div>`;
 }
 
@@ -331,6 +332,202 @@ function HashRingBody({ P, onState }) {
   </div>`;
 }
 
+// ── near cells ─────────────────────────────────────────────────────────────────────────────────────────────────────
+// A small map of places (app/core/near.js): a dot the learner drags, the squares a search asks, and what it finds and
+// misses. It states no rule. A place's state is told by its shape as well as its colour: given (large, solid), missed
+// (a ring in the warning colour), looked at but too far (small, solid), not looked at (a faint speck).
+const NC_U = 100;                                      // drawing units in a km
+const NC_DOT = { given: 6.5, far: 5.5, out: 3, missed: 7.5 };
+// A nearest place this close (km) is under the dot, so a glass shows it large: under 100 m always, and under 200 m when
+// it is missed, which is the moment the lesson is about.
+const NC_CLOSE = 0.1, NC_CLOSE_MISSED = 0.2;
+const ncSizeName = (km) => (km < 1 ? `${Math.round(km * 1000)} m` : `${km} km`);
+
+function NearCells({ params = {}, onState }) {
+  const [P, wrong] = useMemo(() => { try { return [nearParams(params), null]; } catch (e) { return [null, e.message]; } }, [params]);
+  if (!P) return html`<p class="small warn-text">This map cannot be drawn (${wrong}).</p>`;
+  return html`<${NearCellsBody} P=${P} onState=${onState} />`;
+}
+
+function NearCellsBody({ P, onState }) {
+  const fresh = () => ({ at: P.start, around: P.around, split: P.split, size: P.size, seen: [P.size], moved: false });
+  const [s, setS] = useState(fresh);
+  const st = useMemo(() => nearState(P, s), [P, s]);
+  const vars = nearVars(P, { ...s, sizesTried: s.seen.length }, st);
+  const touch = useReport(onState, vars, [JSON.stringify(vars)]);
+  const [said, setSaid] = useState('');                // for a screen reader: after a drag or a step, not at every pixel
+  const [tell, setTell] = useState(0);
+  const svg = useRef();
+  const grab = useRef(null);                           // while dragging: where on the dot the pointer took hold
+  const id = useMemo(() => `nc-${Math.random().toString(36).slice(2, 8)}`, []);
+  const has = (c) => P.controls.includes(c);
+  const W = P.width * NC_U, H = P.height * NC_U;
+  const X = (x) => x * NC_U, Y = (y) => (P.height - y) * NC_U;
+  const [dx, dy] = [X(s.at[0]), Y(s.at[1])];
+
+  const near = st.nearest;
+  const nearP = P.places[near.i];
+  const fate = !near.inside ? (near.asked ? 'too far' : 'not looked at') : near.asked ? 'given' : 'missed';
+  const other = fate === 'missed' ? (st.given ? `nearest you are given: ${distText(st.given.d)}` : 'you are given none') : null;
+  const ownSide = s.split ? sideText(st.own) : null;
+  const sentence = `Dot ${s.at[0]} km across, ${s.at[1]} km up. ${st.cells} ${st.cells === 1 ? 'square' : 'squares'} asked, ${st.looked} places looked at. Within ${sideText(P.radius)}: given ${st.found} of ${st.near}. Nearest of all: ${distText(near.d)}, ${fate}.${other ? ` ${other}.` : ''}${ownSide ? ` Your square is ${ownSide} wide.` : ''}`;
+  useEffect(() => { if (tell) setSaid(sentence); }, [tell]);
+  const announce = () => setTell((n) => n + 1);
+
+  const change = (next) => { touch(); setS((old) => ({ ...old, ...next(old) })); };
+  const moveTo = (to) => change((old) => { const at = clampDot(P, to); return at[0] === old.at[0] && at[1] === old.at[1] ? {} : { at, moved: true }; });
+
+  const kmAt = (e) => {
+    const p = svg.current.createSVGPoint(); p.x = e.clientX; p.y = e.clientY;
+    const q = p.matrixTransform(svg.current.getScreenCTM().inverse());
+    return [q.x / NC_U, P.height - q.y / NC_U];
+  };
+  const down = (e) => {
+    if (e.button || e.target.closest('.nc-glass')) return;
+    const at = kmAt(e);
+    const onDot = !!e.target.closest('.nc-you');
+    if (!onDot && (at[0] < 0 || at[1] < 0 || at[0] > P.width || at[1] > P.height)) return;
+    e.preventDefault();
+    grab.current = onDot ? [s.at[0] - at[0], s.at[1] - at[1]] : [0, 0];
+    try { svg.current.setPointerCapture(e.pointerId); } catch {}
+    svg.current.querySelector('.nc-you').focus({ preventScroll: true, focusVisible: false });
+    svg.current.dataset.dragging = '';
+    if (!onDot) moveTo(at);
+  };
+  const move = (e) => { if (!grab.current) return; const at = kmAt(e); moveTo([at[0] + grab.current[0], at[1] + grab.current[1]]); };
+  const up = () => { if (!grab.current) return; grab.current = null; delete svg.current.dataset.dragging; announce(); };
+
+  const STEP = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] };
+  const key = (e) => {
+    const d = STEP[e.key];
+    if ((!d && e.key !== 'Home') || e.metaKey || e.ctrlKey || e.altKey) return;
+    e.preventDefault(); e.stopPropagation();
+    if (!d) moveTo(P.start);
+    else { const by = e.shiftKey ? 0.5 : 0.1; change((old) => ({ at: clampDot(P, [old.at[0] + d[0] * by, old.at[1] + d[1] * by]), moved: true })); }
+    announce();
+  };
+
+  const flip = (k) => { change((old) => ({ [k]: !old[k] })); announce(); };
+  const pick = (size) => { change((old) => ({ size, seen: old.seen.includes(size) ? old.seen : [...old.seen, size] })); announce(); };
+  const sizeKey = (e) => {
+    const d = { ArrowLeft: -1, ArrowUp: -1, ArrowRight: 1, ArrowDown: 1 }[e.key];
+    if (!d) return;
+    e.preventDefault(); e.stopPropagation();
+    const i = (P.sizes.indexOf(s.size) + d + P.sizes.length) % P.sizes.length;
+    pick(P.sizes[i]);
+    e.currentTarget.parentNode.children[i].focus();
+  };
+  const reset = () => { change(fresh); announce(); };
+  const atStart = s.at === P.start && s.around === P.around && s.split === P.split && s.size === P.size;
+
+  // the lines of the squares: every square of one size, or the leaves of the split
+  const grid = s.split
+    ? P.leaves.map((l) => `M${X(l.x0)} ${Y(l.y0)}H${X(l.x1)}V${Y(l.y1)}H${X(l.x0)}Z`).join('')
+    : [...Array(Math.ceil(P.width / s.size - 1e-9) - 1)].map((_, i) => `M${X((i + 1) * s.size)} 0V${H}`).join('')
+      + [...Array(Math.ceil(P.height / s.size - 1e-9) - 1)].map((_, j) => `M0 ${Y((j + 1) * s.size)}H${W}`).join('');
+
+  // The number at the nearest place stands on a diagonal beyond it, clear of the dot and its arrows, and on the map.
+  const [px, py] = [X(nearP[0]), Y(nearP[1])];
+  const [vx, vy] = [px > dx + 0.5 ? 0.707 : -0.707, py > dy + 0.5 ? 0.707 : -0.707];
+  const word = distText(near.d);
+  const tw = word.length * 12 + 18;
+  const reach = Math.max(Math.hypot(px - dx, py - dy) + 42, 80);
+  const tx = clamp(dx + vx * reach, tw / 2 + 2, W - tw / 2 - 2), ty = clamp(dy + vy * reach, 18, H - 18);
+
+  // A place a few metres off lies under you at this scale. A round glass in the far corner shows the ground round you
+  // large: the lines of the squares, which side is asked, and the nearest place beside you.
+  const glass = near.d < (fate === 'missed' ? NC_CLOSE_MISSED : NC_CLOSE) ? (() => {
+    const R = Math.round(Math.min(W, H) * 0.17), span = Math.max(0.06, near.d * 1.7), k = R / (span * NC_U);
+    const cx = dx < W / 2 ? W - R - 10 : R + 10, cy = dy < H / 2 ? H - R - 10 : R + 10;
+    const gx = (x) => cx + (X(x) - dx) * k, gy = (y) => cy + (Y(y) - dy) * k;
+    const seen = P.places.map((p, i) => [p, st.states[i], i]).filter(([p]) => Math.hypot(p[0] - s.at[0], p[1] - s.at[1]) < span * 1.15);
+    const lines = s.split ? P.leaves.map((l) => `M${gx(l.x0)} ${gy(l.y0)}H${gx(l.x1)}V${gy(l.y1)}H${gx(l.x0)}Z`).join('')
+      : [...Array(Math.ceil(P.width / s.size - 1e-9) + 1)].map((_, i) => `M${gx(Math.min(i * s.size, P.width))} ${gy(0)}V${gy(P.height)}`).join('')
+        + [...Array(Math.ceil(P.height / s.size - 1e-9) + 1)].map((_, j) => `M${gx(0)} ${gy(Math.min(j * s.size, P.height))}H${gx(P.width)}`).join('');
+    const [qx, qy] = [gx(nearP[0]), gy(nearP[1])];
+    const far = Math.hypot(cx - dx, cy - dy), [ex, ey] = [(cx - dx) / far, (cy - dy) / far];
+    // the distance, above or below the place so that it stays in the glass
+    const wy = qy > cy + 6 ? qy + 38 : qy - 22;
+    return { R, cx, cy, gx, gy, k, seen, lines, qx, qy, wy, stem: `M${dx + ex * 24} ${dy + ey * 24}L${cx - ex * R} ${cy - ey * R}` };
+  })() : null;
+
+  const order = { out: 0, far: 1, given: 2, missed: 3 };
+  const shown = P.places.map((p, i) => [p, st.states[i], i]).sort((a, b) => order[a[1]] - order[b[1]]);
+
+  return html`<div class="gv nc" data-testid="near-cells" data-x=${s.at[0]} data-y=${s.at[1]} data-moved=${s.moved ? '' : undefined}>
+    <div class="nc-lay">
+      <div class="nc-map">
+        <div class="nc-plot"><svg ref=${svg} class="nc-svg" viewBox=${`-12 -12 ${W + 24} ${H + 56}`} preserveAspectRatio="xMidYMid meet" role="group"
+          aria-label=${`A map ${P.width} km wide and ${P.height} km high with ${P.places.length} places. Your dot is ${s.at[0]} km across and ${s.at[1]} km up, with a circle of ${sideText(P.radius)} round it.`}
+          onPointerDown=${down} onPointerMove=${move} onPointerUp=${up} onPointerCancel=${up}>
+          <rect class="nc-ground" x="0" y="0" width=${W} height=${H} />
+          <g aria-hidden="true">
+            ${st.rects.map((r) => html`<rect class="nc-asked" x=${X(r.x0)} y=${Y(r.y1)} width=${X(r.x1 - r.x0)} height=${(r.y1 - r.y0) * NC_U} />`)}
+            <path class="nc-grid" d=${grid} />
+            ${st.rects.map((r) => html`<rect class="nc-asked-edge" x=${X(r.x0)} y=${Y(r.y1)} width=${X(r.x1 - r.x0)} height=${(r.y1 - r.y0) * NC_U} />`)}
+            <clipPath id=${id}><rect x="0" y="0" width=${W} height=${H} /></clipPath>
+            <circle class="nc-circle" clip-path=${`url(#${id})`} cx=${dx} cy=${dy} r=${P.radius * NC_U} />
+            <circle class="nc-you-disc" cx=${dx} cy=${dy} r="17" />
+            ${shown.map(([p, state, i]) => html`<circle key=${i} class="nc-place" data-state=${state} cx=${X(p[0])} cy=${Y(p[1])} r=${NC_DOT[state]} />`)}
+            ${st.given && st.given.i !== near.i && html`<path class="nc-to-given" d=${`M${dx} ${dy}L${X(P.places[st.given.i][0])} ${Y(P.places[st.given.i][1])}`} />`}
+          </g>
+          <g class="nc-you" data-testid="nc-you" tabindex="0" role="application" aria-label="Your dot. Arrow keys move it 100 metres, with Shift 500 metres. Home puts it back." transform=${`translate(${dx} ${dy})`} onKeyDown=${key}>
+            <circle class="nc-you-hit" r="34" />
+            <circle class="nc-you-halo" r="29" />
+            <circle class="nc-you-casing" r="17" />
+            <circle class="nc-you-edge" r="17" />
+            <circle class="nc-you-core" r="2.5" />
+            ${!s.moved && html`<g class="nc-arrows" aria-hidden="true">${['nc-arrows-under', 'nc-arrows-over'].map((c) => html`<path class=${c} d="M-11 -44L0 -57L11 -44M-11 44L0 57L11 44M-44 -11L-57 0L-44 11M44 -11L57 0L44 11" />`)}</g>`}
+          </g>
+            <g class="nc-nearest" aria-hidden="true" data-fate=${fate === 'missed' ? 'missed' : undefined}>
+            <path class="nc-to-near" d=${`M${dx} ${dy}L${X(nearP[0])} ${Y(nearP[1])}`} />
+            ${!glass && html`<circle class="nc-ring" cx=${X(nearP[0])} cy=${Y(nearP[1])} r="12" />
+              <path class="nc-lead" d=${`M${px + vx * 12} ${py + vy * 12}L${tx} ${ty}`} />
+              <rect class="nc-tag" x=${tx - tw / 2} y=${ty - 15} width=${tw} height="30" rx="8" />
+              <text class="nc-tag-word" x=${tx} y=${ty + 7} text-anchor="middle">${word}</text>`}
+          </g>
+          ${glass && html`<g class="nc-glass" data-testid="nc-glass" aria-hidden="true" data-fate=${fate === 'missed' ? 'missed' : undefined}>
+            <path class="nc-glass-stem" d=${glass.stem} />
+            <clipPath id=${`${id}-g`}><circle cx=${glass.cx} cy=${glass.cy} r=${glass.R} /></clipPath>
+            <circle class="nc-glass-ground" cx=${glass.cx} cy=${glass.cy} r=${glass.R} />
+            <g clip-path=${`url(#${id}-g)`}>
+              ${st.rects.map((r) => html`<rect class="nc-asked nc-glass-asked" x=${glass.gx(r.x0)} y=${glass.gy(r.y1)} width=${(r.x1 - r.x0) * NC_U * glass.k} height=${(r.y1 - r.y0) * NC_U * glass.k} />`)}
+              <path class="nc-glass-lines" d=${glass.lines} />
+              <path class="nc-to-near" d=${`M${glass.cx} ${glass.cy}L${glass.qx} ${glass.qy}`} />
+              ${glass.seen.map(([p, state, i]) => html`<circle key=${i} class="nc-glass-place" data-state=${state} cx=${glass.gx(p[0])} cy=${glass.gy(p[1])} r=${NC_DOT[state] * 1.7} />`)}
+              <circle class="nc-glass-you" cx=${glass.cx} cy=${glass.cy} r="13" />
+              <circle class="nc-you-core" cx=${glass.cx} cy=${glass.cy} r="4" />
+              <text class="nc-glass-word" x=${glass.cx} y=${glass.cy + (glass.qy > glass.cy + 6 ? -22 : 36)} text-anchor="middle">you</text>
+              <text class="nc-glass-word nc-glass-dist" x=${glass.qx} y=${glass.wy} text-anchor="middle">${word}</text>
+            </g>
+            <circle class="nc-glass-rim" cx=${glass.cx} cy=${glass.cy} r=${glass.R} />
+          </g>`}
+          <g class="nc-scale" aria-hidden="true" transform=${`translate(${W - NC_U - 60} ${H + 24})`}><path d=${`M0 -7V7M0 0H${NC_U}M${NC_U} -7V7`} /><text x=${NC_U + 12} y="6">1 km</text></g>
+        </svg></div>
+        <ul class="nc-key" aria-label="What the places look like">${[['given', 'given'], ['missed', 'missed'], ['far', 'looked at, too far'], ['out', 'not looked at']].map(([state, name]) => html`<li key=${state}><svg viewBox="-9 -9 18 18" aria-hidden="true"><circle class="nc-place" data-state=${state} r=${NC_DOT[state] * (state === 'out' ? 1 : 0.9)} /></svg>${name}</li>`)}</ul>
+      </div>
+      <div class="nc-side">
+        <p class="nc-hint" data-testid="nc-hint" data-gone=${s.moved ? '' : undefined}>Drag the dot, or use the arrow keys</p>
+        ${P.controls.length > 0 && html`<div class="nc-controls">
+          ${has('around') && html`<button type="button" class="nc-switch" aria-pressed=${s.around} data-testid="nc-around" onClick=${() => flip('around')}><i aria-hidden="true"></i>the squares around</button>`}
+          ${has('split') && html`<button type="button" class="nc-switch" aria-pressed=${s.split} data-testid="nc-split" onClick=${() => flip('split')}><i aria-hidden="true"></i>split crowded squares</button>`}
+          ${has('size') && !s.split && html`<div class="nc-sizes"><span class="nc-name" id=${`${id}-size`}>Side of a square</span>
+            <div class="nc-steps" role="radiogroup" aria-labelledby=${`${id}-size`}>${P.sizes.map((z) => html`<button type="button" role="radio" aria-checked=${z === s.size} tabindex=${z === s.size ? 0 : -1} data-testid="nc-size" data-size=${z} onClick=${() => pick(z)} onKeyDown=${sizeKey}>${ncSizeName(z)}</button>`)}</div></div>`}
+        </div>`}
+        <dl class="nc-read" data-testid="nc-read">
+          <div data-read="cells"><dt>Squares asked</dt><dd>${st.cells}</dd></div>
+          <div data-read="looked"><dt>Places looked at</dt><dd>${st.looked}</dd></div>
+          <div data-read="found" data-short=${st.found < st.near ? '' : undefined}><dt>Within ${sideText(P.radius)}: given</dt><dd>${st.found} <small>of ${st.near}</small></dd></div>
+          <div data-read="nearest" data-short=${fate === 'missed' ? '' : undefined}><dt>Nearest of all</dt><dd>${distText(near.d)}, ${fate}</dd>${other && html`<dd class="nc-other">${other.replace(/ (k?m)$/, '\u00a0$1')}</dd>`}</div>
+          ${s.split && html`<div data-read="own"><dt>Your square is</dt><dd>${ownSide} wide</dd></div>`}
+        </dl>
+        <button type="button" class="nc-again" data-testid="nc-again" disabled=${atStart && !s.moved} onClick=${reset}>Start again</button>
+        <p class="sr-only" aria-live="polite" data-testid="nc-said">${said}</p>
+      </div>
+    </div>
+  </div>`;
+}
+
 // ── quorum boxes ───────────────────────────────────────────────────────────────────────────────────────────────────
 // Copies of one value side by side (app/core/quorum.js). The learner taps which of them got a save and which a read
 // asks, sees at once what the read hears, and a board keeps count of what they have tried. It states no rule: the
@@ -404,5 +601,6 @@ export const GENERIC = {
   timeline: { Component: Timeline, vars: { step: 'current event (0-based)' }, params: 'events: [{label, md?}]', generic: true },
   'queue-sim': { Component: QueueSim, vars: { workers: 'workers', job_s: 'seconds per job', arrivals: 'arrivals a second after the peak', drain: 'jobs started a second', backlog_end: 'jobs waiting when the peak ends', wait_last: 'seconds the last job of the peak waits', clears_after: 'seconds after the peak until no job waits (0 never builds up, −1 never)', grows: '1 if the backlog grows for ever', stays: '1 if it never shrinks', answered: 'workers at the last “This is my answer” (0 before)', refused: 'with a limit: jobs turned away', held: 'with a cap: jobs a second the workers could start and the cap stops' }, params: 'profile: [{until, rate}], arrivals, workers, job_s (each a number or {value, min, max, step, label}), horizon, origin? ("start", "peak_end" or seconds: the one time zero for the chart, its markers and the readouts), y_max?, peak_word?, peak_label?, last_label?, x_label?, y_label?, answer?, limit?, cap? (a number or {value, min, max, step, label})', generic: true },
   'hash-ring': { Component: HashRing, vars: { servers: 'servers on', moved: 'keys moved since the start', moved_pct: 'moved as % of keys', mod_moved: 'keys hash mod N would move', max_load: 'most keys on one server', added: 'spare servers switched on', removed: 'starting servers switched off' }, params: 'size, servers: [{id, label?, pos}], spare?: [...], keys: [{id, label?, pos}], compare_mod?', generic: true },
+  'near-cells': { Component: NearCells, vars: { around: '1 if the squares around are asked', split: '1 if crowded squares are split', size: 'side of a square in km', cells_asked: 'squares asked', looked: 'places looked at', near: 'places within the radius', found: 'places within the radius that you are given', missed: 'near minus found', nearest_lost: '1 if the nearest place of all is not in an asked square', own_side: 'side in km of the square the dot is in', sizes_tried: 'how many sizes have been shown', moved: '1 once the dot has moved' }, params: 'width, height (km), radius, sizes, size, capacity, around?, split?, controls: [around|size|split], start: [x, y], places: [[x, y], …]', generic: true },
   'quorum-boxes': { Component: QuorumBoxes, vars: { saved: 'copies that got the save', asked: 'copies the read asks', hears_new: '1 if the read hears the new value', hears_old: '1 if the read hears the old value', tried: 'different choices tried at the present pair of sizes', missed: '1 if one of those heard only the old value' }, params: 'copies (3 to 5 names), old, new, saved?, asked?, save_label?, ask_label?, hears_label?', generic: true },
 };

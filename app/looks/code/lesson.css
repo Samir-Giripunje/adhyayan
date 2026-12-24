@@ -788,3 +788,8 @@
 @keyframes code-way { from { transform: scaleX(0); } }
 @keyframes code-bead { 0% { left: 0; opacity: 1; } 85% { opacity: 1; } 100% { left: 100%; opacity: 0; } }
 }
+
+@layer looks {
+  /* near cells: the dot draws its own focus ring, round */
+  :root[data-look="code"] .d-page .nc-you:focus-visible { outline: none; }
+}

@@ -1,0 +1,224 @@
+[
+ {
+  "screen": "A chemist across the street",
+  "id": "s-own",
+  "block": {
+   "type": "visual",
+   "id": "v-own",
+   "widget": "near-cells",
+   "title": "Ask your own square",
+   "goal_md": "Where does the nearest place fall outside your square?",
+   "alt": "A small map of a town and fields in squares of 1 km, with a dot and a circle of 1 km around it. Places found are dark, places within the circle that were not asked are red outlines. The readout shows squares asked, places looked at, found and missed.",
+   "params": {
+    "width": 8.0,
+    "height": 8.0,
+    "radius": 1.0,
+    "sizes": [
+     0.25,
+     0.5,
+     1,
+     2,
+     4
+    ],
+    "capacity": 12,
+    "start": [
+     2.45,
+     4.55
+    ],
+    "size": 1,
+    "around": false,
+    "split": false,
+    "controls": []
+   },
+   "tasks": [
+    {
+     "id": "t1",
+     "prompt": "Walk until the **nearest place of all** is one you were not given.",
+     "when": {
+      "all": [
+       {
+        "var": "nearest_lost",
+        "op": "==",
+        "value": 1
+       },
+       {
+        "var": "near",
+        "op": ">=",
+        "value": 10
+       }
+      ]
+     },
+     "aha_md": "The line between two squares ran between you and it. The program asked for your square, and the nearest place stood a few steps away, in the next one."
+    }
+   ]
+  }
+ },
+ {
+  "screen": "Ask the squares around",
+  "id": "s-nine",
+  "block": {
+   "type": "visual",
+   "id": "v-nine",
+   "widget": "near-cells",
+   "title": "Ask the nine",
+   "goal_md": "Switch on the squares around.",
+   "alt": "The same small map, with a switch for the squares around. When it is on, the nine squares are shaded and nothing within the circle is left out.",
+   "params": {
+    "width": 8.0,
+    "height": 8.0,
+    "radius": 1.0,
+    "sizes": [
+     0.25,
+     0.5,
+     1,
+     2,
+     4
+    ],
+    "capacity": 12,
+    "start": [
+     3.0,
+     3.8
+    ],
+    "size": 1,
+    "around": false,
+    "split": false,
+    "controls": [
+     "around"
+    ]
+   },
+   "tasks": [
+    {
+     "id": "t1",
+     "prompt": "Switch on **the squares around** and watch the red outlines.",
+     "when": {
+      "all": [
+       {
+        "var": "around",
+        "op": "==",
+        "value": 1
+       },
+       {
+        "var": "nearest_lost",
+        "op": "==",
+        "value": 0
+       },
+       {
+        "var": "missed",
+        "op": "==",
+        "value": 0
+       }
+      ]
+     },
+     "aha_md": "Nine squares cover the circle, wherever you stand inside the middle one. Nothing within 1 km can be missed now."
+    }
+   ]
+  }
+ },
+ {
+  "screen": "How large is a square?",
+  "id": "s-size",
+  "block": {
+   "type": "visual",
+   "id": "v-size",
+   "widget": "near-cells",
+   "title": "Choose a size",
+   "goal_md": "Try all five sizes of square and watch the two numbers.",
+   "alt": "The same small map with a control for the size of a square, from 250 m to 4 km. The readout shows squares asked and places looked at.",
+   "params": {
+    "width": 8.0,
+    "height": 8.0,
+    "radius": 1.0,
+    "sizes": [
+     0.25,
+     0.5,
+     1,
+     2,
+     4
+    ],
+    "capacity": 12,
+    "start": [
+     2.45,
+     4.55
+    ],
+    "size": 1,
+    "around": true,
+    "split": false,
+    "controls": [
+     "size"
+    ]
+   },
+   "tasks": [
+    {
+     "id": "t1",
+     "prompt": "Try **all five** sizes where you stand, and find the two that hurt in opposite ways.",
+     "when": {
+      "all": [
+       {
+        "var": "sizes_tried",
+        "op": ">=",
+        "value": 5
+       }
+      ]
+     },
+     "aha_md": "Tiny squares ask for many, 81 of them at 250 m. Large squares ask for few, but at 4 km your nine hold the whole town. A square about as large as your radius asks nine and looks at a fraction of the map."
+    }
+   ]
+  }
+ },
+ {
+  "screen": "The sea and the city",
+  "id": "s-tree",
+  "block": {
+   "type": "visual",
+   "id": "v-tree",
+   "widget": "near-cells",
+   "title": "Split when crowded",
+   "goal_md": "Switch the splitting on, and walk out of town until your own square is large.",
+   "alt": "The same small map with a switch for splitting. In the town the squares are small; in the fields they are large. The readout shows the side of your own square.",
+   "params": {
+    "width": 8.0,
+    "height": 8.0,
+    "radius": 1.0,
+    "sizes": [
+     0.25,
+     0.5,
+     1,
+     2,
+     4
+    ],
+    "capacity": 12,
+    "start": [
+     2.45,
+     4.55
+    ],
+    "size": 1,
+    "around": true,
+    "split": false,
+    "controls": [
+     "split"
+    ]
+   },
+   "tasks": [
+    {
+     "id": "t1",
+     "prompt": "Switch **split** on, then walk into the open until your own square is **2 km** wide.",
+     "when": {
+      "all": [
+       {
+        "var": "split",
+        "op": "==",
+        "value": 1
+       },
+       {
+        "var": "own_side",
+        "op": ">=",
+        "value": 2
+       }
+      ]
+     },
+     "aha_md": "The crowd got small squares and the fields large ones, although nobody chose a size for either. Each square holds at most 12 places."
+    }
+   ]
+  }
+ }
+]
