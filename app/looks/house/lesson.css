@@ -582,6 +582,18 @@
   .d-tool .d-picture-more { padding-top: 8px; border-top: 1px solid var(--line); }
   .d-tool-stage { padding: 6px 22px 16px; }
   .d-by-row { gap: 6px; }
+  /* copies: a box that got the save is a lit window; asking one puts a ring round it */
+  .d-tool .gv-quorum { --qb-got: var(--mark); --qb-ask: var(--syn-call); --qb-miss: var(--bad); }
+  .d-tool .qb-copy { background: var(--well); }
+  .d-tool .qb-copy[data-got] { background: linear-gradient(180deg, var(--trace-wash), var(--well)); border-color: var(--mark-line); }
+  .d-tool .qb-tap { border-radius: var(--r-key); background: var(--raise); color: var(--ink-2); }
+  .d-tool .qb-tap:focus-visible { outline: 2.5px solid var(--mark-line); }
+  .d-tool .qb-tap[data-row="saved"][aria-pressed="true"] { background: var(--warm); border-color: var(--key-2); color: var(--key-ink); box-shadow: var(--key-edge); }
+  .d-tool .qb-tap[data-row="asked"][aria-pressed="true"] { color: var(--ink); background: color-mix(in oklab, var(--qb-ask) 22%, var(--well)); border-color: var(--qb-ask); }
+  @media (hover: hover) { .d-tool .qb-tap:hover { filter: brightness(1.08); } }
+  .d-tool .qb-answer { background: var(--well); }
+  .d-tool .qb-board { padding-top: 4px; border-top: 1px solid var(--line); }
+  @media (max-height: 859px) { .d-page .d-tool[data-kind="quorum-boxes"] > .d-tool-stage { padding-block: 6px 8px; } .d-tool[data-kind="quorum-boxes"] .d-tool-goal { padding-bottom: 6px; } }
   .d-by { width: 30px; height: 30px; border-radius: 50%; background: var(--raise); box-shadow: inset 0 0 0 1px var(--line-2); color: var(--ink); font: 600 17px/1 var(--font-text); }
   .d-by:hover { background: var(--raise-2); }
   .d-by:focus-visible { outline: 2.5px solid var(--mark-line); outline-offset: 2px; }
@@ -595,6 +607,18 @@
   .d-graph[data-kind="queue"] ~ .d-worth { padding-block: 4px 10px; border-top: 1px solid var(--line); padding-top: 12px; }
   .d-tool-sum { padding: 2px 22px 8px; color: var(--ink-2); font-size: var(--fs-ui); font-variant-numeric: tabular-nums; }
   .d-tool-answer { gap: 14px; }
+  /* a queue with a bound: its line, and the stretch where the queue stands on it and turns jobs away */
+  .d-graph-roof .d-roof-line { fill: none; stroke: var(--bad); stroke-width: 1.5; stroke-dasharray: 7 6; }
+  .d-graph-roof .d-roof-full { fill: none; stroke: var(--bad); stroke-width: 5.5; stroke-linecap: round; }
+  .d-page .d-graph-roof text { fill: var(--bad); font-weight: 600; }
+  /* the workers one by one: a lit one works, a hollow one waits for the next step */
+  .d-crew { gap: 6px 14px; padding: 0 22px 8px; font-size: var(--fs-ui); color: var(--ink-2); }
+  .d-crew-row { gap: 3px; }
+  .d-crew-row i { border-radius: 3px; background: var(--key-2); }
+  .d-crew-row i[data-held] { background: none; box-shadow: var(--ring-bad); }
+  .d-crew-bar { border-radius: 6px; background: linear-gradient(var(--key-2) 0 0) left / var(--at) 100% no-repeat, var(--well); box-shadow: inset 0 0 0 1px var(--line-2); }
+  .d-crew-says b { color: var(--ink); font-variant-numeric: tabular-nums; }
+  .d-crew-says b[data-held] { color: var(--bad); }
   /* row by row: a lamp is lit behind the row that has just come, and a place is kept for the next */
   .d-page .d-tool-rows { margin-inline: 22px; }
   .d-page .d-tool-rows thead th { background: var(--panel); }

@@ -3,8 +3,9 @@ import { evalPredicate } from './predicate.js';
 import { queueParams, queueControls, queueVars } from './queue.js';
 import { ringParams, ringVars, ringLayouts } from './ring.js';
 import { nearParams, nearStart, nearReach } from './near.js';
+import { quorumParams, quorumReach, quorumVars, quorumTry } from './quorum.js';
 
-export const GENERIC_KINDS = ['calc', 'flow', 'trace-table', 'array', 'tree', 'compare', 'graph', 'matrix', 'plot', 'timeline', 'queue-sim', 'hash-ring', 'near-cells'];
+export const GENERIC_KINDS = ['calc', 'flow', 'trace-table', 'array', 'tree', 'compare', 'graph', 'matrix', 'plot', 'timeline', 'queue-sim', 'hash-ring', 'quorum-boxes', 'near-cells'];
 export const BESPOKE = ['cosine-dial', 'embedding-map', 'onehot-dense', 'contrastive', 'chunker', 'ivf', 'hnsw', 'rrf', 'memory-calc', 'search-pipeline'];
 const LIMIT = 4000;
 
@@ -89,12 +90,14 @@ export function visualStates(widget, params = {}) {
       const ctrls = queueControls(P);
       for (const [k, c] of ctrls) {
         if (!(c.value >= c.min && c.value <= c.max)) throw new Error(`${k} starts at ${c.value}, outside ${c.min} to ${c.max}`);
-        if (k !== 'arrivals' && c.min <= 0) throw new Error(`${k} must stay above 0 (min ${c.min})`);
+        if (!['arrivals', 'limit'].includes(k) && c.min <= 0) throw new Error(`${k} must stay above 0 (min ${c.min})`);
       }
       if (!(P.workers.value > 0)) throw new Error('workers must be above 0');
       const axes = ctrls.map(([k, c]) => [k, range(c.min, c.max, c.step || 1)]);
       let combos = [{ workers: P.workers.value, job_s: P.jobS.value, arrivals: P.arrivals.value }];
-      for (const [k, vals] of axes) { const next = []; for (const x of combos) for (const v of vals) if (next.length < LIMIT) next.push({ ...x, [k]: v }); combos = next; }
+      // a queue with a limit or a cap has up to five controls: room for all of their settings
+      const room = P.limit || P.cap ? 100 * LIMIT : LIMIT;
+      for (const [k, vals] of axes) { const next = []; for (const x of combos) for (const v of vals) if (next.length < room) next.push({ ...x, [k]: v }); combos = next; }
       const at = (c, answered = 0) => queueVars(P, { ...c, answered });
       return { initial: at({ workers: P.workers.value, job_s: P.jobS.value, arrivals: P.arrivals.value }), reachable: combos.flatMap((c) => [at(c), at(c, c.workers)]) };
     }
@@ -105,6 +108,10 @@ export function visualStates(widget, params = {}) {
     case 'near-cells': {
       const P = nearParams(params);
       return { initial: nearStart(P), reachable: nearReach(P) };
+    }
+    case 'quorum-boxes': {
+      const P = quorumParams(params);
+      return { initial: quorumVars(P.saved, P.asked, quorumTry({}, P.saved, P.asked)), reachable: quorumReach(P) };
     }
     default: return null;
   }

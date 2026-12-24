@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { queueModel, queueChart, fmtQ, queueParams, queueControls, queueVars, queueReadouts, queueOrigin } from '../../app/core/queue.js';
+import { queueModel, queueChart, fmtQ, queueParams, queueControls, queueVars, queueReadouts, queueOrigin, queueAt, queueCrew, queueSays, queueWords, fmtFine, sayRate } from '../../app/core/queue.js';
 
 // sd-message-queues v2, screen 6: 300 orders a second for the 60-second sale, then 20 a second; 2 jobs a second per
 // worker (0.5 s a job). The design's table of exact states (design/sd-message-queues.v2.md, "Widget").
@@ -109,4 +109,66 @@ test('the chart: its scale stays while he moves a handle, and each mark says its
   assert.match(at(9).marks.at(-1).text, /^never empties: keeps growing/);
   assert.match(at(12).marks.at(-1).text, /→$/, 'a time past the right edge points there');
   assert.ok(at(20, { w: 500, h: 200 }).yTicks.every((t) => t.y >= 0 && t.y <= 200));
+});
+
+// A bounded queue and a capped next step, against sums done by hand.
+const vars = (params, at = {}) => { const P = queueParams(params); return queueVars(P, { workers: P.workers.value, job_s: P.jobS.value, arrivals: P.arrivals.value, ...at }); };
+
+test('a limit: one request every 5 s for ten minutes, two workers at 30 s a job', () => {
+  // by hand: 0.2 arrive and 2/30 start each second, so 0.1333 a second join the line: 80 after 600 s. It reaches 40 at
+  // 300 s, so the other 300 s turn 40 away. The last one let in has 40 ahead: 40 ÷ (1/15) = 600 s.
+  const params = { profile: [{ until: 600, rate: 0.2 }], arrivals: 0, workers: 2, job_s: 30, horizon: 2400, limit: { value: 120, min: 20, max: 120, step: 20 } };
+  const at40 = vars(params, { limit: 40 });
+  assert.deepEqual([at40.backlog_end, at40.wait_last, at40.refused, at40.limit], [40, 600, 40, 40]);
+  const at120 = vars(params);
+  assert.deepEqual([at120.backlog_end, at120.wait_last, at120.refused], [80, 1200, 0]);
+  const m = queueAt(queueParams(params), { workers: 2, job_s: 30, arrivals: 0, limit: 40 });
+  assert.deepEqual(m.full, [{ from: 300, to: 600, by: m.full[0].by }]);
+  assert.equal(m.backlogAt(450), 40);
+  const reads = Object.fromEntries(queueReadouts(m, { peakWord: 'the ten minutes', horizon: 2400 }).map((r) => [r.id, r]));
+  assert.equal(reads.wait.label, 'Wait of the last job let in during the ten minutes');
+  assert.deepEqual([reads.refused.value, reads.refused.warn], ['40 jobs', true]);
+});
+
+test('a cap: release night, the next step takes 30 a second', () => {
+  // by hand: 300 − 30 = 270 a second join for 60 s: 16,200. The last waits 16,200 ÷ 30 = 540 s. Then 30 − 8 = 22 a
+  // second leave: 736.36 s. 30 workers at 0.5 s could start 60, so 30 a second are held back and half of them wait.
+  const params = { profile: [{ until: 60, rate: 300 }], arrivals: 8, workers: { value: 15, min: 5, max: 40 }, job_s: 0.5, cap: 30 };
+  const few = vars(params), many = vars(params, { workers: 30 });
+  assert.deepEqual([few.drain, few.backlog_end, few.wait_last, few.held], [30, 16200, 540, 0]);
+  assert.deepEqual([many.drain, many.backlog_end, many.wait_last, many.held, many.cap], [30, 16200, 540, 30, 30]);
+  assert.ok(Math.abs(many.clears_after - 16200 / 22) < 1e-6);
+  assert.deepEqual(queueCrew({ workers: 30, job_s: 0.5, cap: 30 }), { busy: 15, waiting: 15 });
+  const P = queueParams(params);
+  assert.equal(queueSays({ workers: 30, job_s: 0.5 }, queueAt(P, { workers: 30, job_s: 0.5, arrivals: 8 })), '30 workers could start 60 a second; the next step takes 30');
+  const chart = (workers) => queueChart(P, params, { workers, job_s: 0.5, arrivals: 8 });
+  assert.equal(chart(30).line, chart(15).line, 'more workers than the cap leave the line as it was');
+});
+
+test('both bounds, and arrivals that stay above what is started', () => {
+  // by hand: 50 arrive and 10 start, so the line of 1,000 is full after 1,000 ÷ 40 = 25 s. From then 40 a second are
+  // refused: 40 × (200 − 25) = 7,000 by 200 s. The one let in last waits 1,000 ÷ 10 = 100 s.
+  const params = { profile: [{ until: 100, rate: 50 }], arrivals: 50, workers: 20, job_s: 1, cap: 10, limit: 1000, horizon: 200 };
+  const v = vars(params);
+  assert.deepEqual([v.drain, v.backlog_end, v.wait_last, v.refused, v.held, v.stays, v.clears_after], [10, 1000, 100, 7000, 10, 1, -1]);
+});
+
+test('without a limit or a cap the tool reports what it did before', () => {
+  const v = vars({ profile: SALE.profile, arrivals: 20, workers: 20, job_s: 0.5 });
+  assert.deepEqual(Object.keys(v).filter((k) => ['limit', 'refused', 'cap', 'held'].includes(k)), []);
+  assert.equal(queueWords({ workers: 20 }), '');
+  assert.match(queueWords({ limit: 40, cap: { value: 30, min: 10, max: 60 } }), /At most 40 jobs may wait.*30 at the start, from 10 to 60/);
+  assert.throws(() => queueParams({ workers: 1, arrivals: 1, cap: 0 }), /cap/);
+  assert.throws(() => queueParams({ workers: 1, arrivals: 1, limit: -1 }), /limit/);
+});
+
+test('rates are written with the digits they have, and very slow work the other way round', () => {
+  assert.deepEqual([8.75, 0.25, 0.2, 40, 16200].map(fmtFine), ['8.75', '0.25', '0.2', '40', '16,200']);
+  assert.equal(sayRate(1 / 15, ' jobs a second', ' job'), 'one job every 15 s');
+  assert.equal(sayRate(8.75), '8.75 a second');
+  assert.equal(sayRate(7 / 3), 'about 2.33 a second');
+  const say = (workers, job_s) => queueSays({ workers, job_s }, queueAt(queueParams({ workers, job_s, arrivals: 0 }), { workers, job_s, arrivals: 0 }));
+  assert.equal(say(2, 30), '2 workers × 1 job per 30 s = one job every 15 s');
+  assert.equal(say(7, 0.8), '7 workers × 1 job per 0.8 s = 8.75 jobs a second');
+  assert.equal(say(1, 0.25), '1 worker × 1 job per 0.25 s = 4 jobs a second');
 });

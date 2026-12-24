@@ -4,7 +4,7 @@
 import { html, Md, useRef, useState, useMemo } from '../../lib.js';
 import { Key, on } from '../../looks/kit.js';
 import { evalOutputs } from '../../core/expr.js';
-import { queueParams, queueControls, queueVars, queueChart, fmtQ } from '../../core/queue.js';
+import { queueParams, queueControls, queueVars, queueChart, fmtQ, fmtFine, sayRate } from '../../core/queue.js';
 import { useRoom } from './small.js';
 
 const clean = (v) => +(+v).toFixed(6);
@@ -22,11 +22,21 @@ export function Handle({ name, says, s, value, onValue, place, by = false, at = 
 }
 
 // ── a queue ── jobs waiting, second by second; a wall of work that grows while the peak lasts and is worked off after it
-const Q = { workers: ['Workers', ''], job_s: ['Seconds per job', ' s'], arrivals: ['Arrivals a second', ' a second'] };
+const Q = { workers: ['Workers', ''], job_s: ['Seconds per job', ' s'], arrivals: ['Arrivals a second', ' a second'], cap: ['The next step takes', ' a second'], limit: ['Jobs that may wait', ''] };
+// The workers one by one when the next step takes only so many: who can work, who is held back. Too many to count
+// become two lengths of one bar.
+const CREW_DOTS = 120;
+function Crew({ crew, most }) {
+  const all = crew.busy + crew.waiting;
+  return html`<div class="d-crew" data-testid="desk-crew">
+    ${most <= CREW_DOTS ? html`<span class="d-crew-row" aria-hidden="true">${Array.from({ length: all }, (_, i) => html`<i key=${i} data-held=${on(i >= crew.busy)}></i>`)}</span>`
+    : html`<span class="d-crew-bar" aria-hidden="true" style=${`--at:${(crew.busy / all) * 100}%`}></span>`}
+    <span class="d-crew-says"><b>${fmtQ(crew.busy)}</b> worker${crew.busy === 1 ? '' : 's'} can work${crew.waiting > 0 && html` · <b data-held>${fmtQ(crew.waiting)}</b> held back by the next step`}</span></div>`;
+}
 export function Queue({ block, onState, place }) {
   const { params } = block;
   const P = useMemo(() => queueParams(params), [params]);
-  const [v, setV] = useState({ workers: P.workers.value, job_s: P.jobS.value, arrivals: P.arrivals.value });
+  const [v, setV] = useState({ workers: P.workers.value, job_s: P.jobS.value, arrivals: P.arrivals.value, limit: P.limit?.value, cap: P.cap?.value });
   const [answered, setAnswered] = useState(0);
   const box = useRef();
   const room = useRoom(box);
@@ -39,12 +49,15 @@ export function Queue({ block, onState, place }) {
       <text class="d-graph-axis" x="0" y=${m.t - 12}>${m.yName}</text><text class="d-graph-axis" x=${m.r} y=${m.h - 3} text-anchor="end">${m.xName}</text>
       <g class="d-curve" data-series="1" data-moved=${on(m.moved)}><path data-under d=${m.area} />${m.moved && html`<path data-was d=${m.was} />`}<path d=${m.line} /></g>
       <path class="d-graph-base" d=${`M${m.l} ${m.b}H${m.r}`} />
+      ${m.roof && html`<g class="d-graph-roof">${m.roof.y != null && html`<path class="d-roof-line" d=${`M${m.l} ${m.roof.y}H${m.r}`} />`}${m.roof.full && html`<path class="d-roof-full" d=${m.roof.full} />`}
+        <text x=${m.r} y=${m.roof.y == null ? m.t - 12 : m.roof.y - 7} text-anchor="end">${m.roof.says}</text></g>`}
       ${m.marks.map((k) => html`<g class="d-graph-mark" key=${k.id} data-mark=${k.id} data-warn=${on(k.warn)}>${k.to != null && html`<path d=${`M${k.x} ${k.y - 12}V${k.to}`} />`}<text x=${k.tx} y=${k.y} text-anchor=${k.anchor}>${k.text}</text></g>`)}
       ${m.marks.filter((k) => k.to != null && k.id !== 'peak').map((k) => html`<g class="d-graph-point d-curve" data-series="1" key=${`${k.id}.`}><circle cx=${k.x} cy=${k.to} r="5" /></g>`)}
     </svg>`}</div>
     <p class="d-tool-sum">${m.says}</p>
+    ${m.crew && html`<${Crew} crew=${m.crew} most=${Number.isFinite(P.workers.max) ? P.workers.max : v.workers} />`}
     <dl class="d-worth" data-testid="desk-worth">${m.reads.filter((r) => r.value).map((r) => html`<div key=${r.id} data-warn=${on(r.warn)} data-readout=${r.id}><dt>${r.label}</dt><dd>${r.value}</dd></div>`)}</dl>
-    <div class="d-handles">${queueControls(P).map(([k, c], i) => html`<${Handle} key=${k} name=${c.label || Q[k][0]} says=${`${fmtQ(v[k])}${Q[k][1]}`} s=${c} value=${v[k]} onValue=${(x) => set(k, x)} by place=${i ? undefined : place} />`)}
+    <div class="d-handles">${queueControls(P).map(([k, c], i) => html`<${Handle} key=${k} name=${c.label || Q[k][0]} says=${k === 'arrivals' || k === 'cap' ? sayRate(v[k], Q[k][1]) : `${(k === 'job_s' ? fmtFine : fmtQ)(v[k])}${Q[k][1]}`} s=${c} value=${v[k]} onValue=${(x) => set(k, x)} by place=${i ? undefined : place} />`)}
       ${params.answer && html`<div class="d-tool-answer"><${Key} name="hand" data-testid="desk-tool-answer" onClick=${() => { setAnswered(v.workers); tell(v, v.workers); }}>${typeof params.answer === 'string' ? params.answer : 'This is my answer'}</${Key}>
         ${answered > 0 && html`<span class="d-soft">Your answer: ${fmtQ(answered)} worker${answered === 1 ? '' : 's'}</span>`}</div>`}</div>`;
 }

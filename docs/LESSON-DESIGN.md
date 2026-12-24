@@ -422,7 +422,8 @@ collapsed Go deeper sections), `glossary`, `misconceptions`, `anticipated_doubts
 - **Faults on a sequence** (`spec.faults`): the learner places a crash, a slow step or a cut link, predicts the
   outcome, then sees it play.
 - **Widgets** (`visual`): the generic set (`calc`, `plot`, `flow`, `trace-table`, `array`, `tree`, `compare`,
-  `graph`, `matrix`, `timeline`) plus `queue-sim` (arrivals, workers, backlog over time), `hash-ring` and `near-cells` (a map where a search by squares finds or misses places). Each has
+  `graph`, `matrix`, `timeline`) plus `queue-sim` (arrivals, workers, backlog over time, with an optional bound on the queue and on what the next step takes), `hash-ring`, `quorum-boxes` (which copies got a
+  save and which a read asks) and `near-cells` (a map where a search by squares finds or misses places). Each has
   tasks that start false and can be reached.
 - `compare` (a table of at most 4 columns and 8 rows), `callout` (tip, note, warning), `worked_example` (steps the
   learner finishes), `systems` (tabs per operating system: Mac, Linux, Command Prompt, PowerShell; opens on the
