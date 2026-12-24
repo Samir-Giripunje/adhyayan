@@ -165,7 +165,7 @@ export function Told({ block, rec, came = 'The answer' }) {
 
 // block, rec, onChange: as app/views/turns.js. guess: it is a guess. byRun: a program beside it gives the answer.
 // closed: that run has happened. asked: it is his next move. lit: its key is the lit one. next: the words after a guess.
-export function Question({ block, rec: saved, onChange, guess = false, byRun = false, closed = false, asked = false, lit = false, next = '', tutor = null, name }) {
+export function Question({ block, rec: saved, onChange, guess = false, byRun = false, closed = false, asked = false, lit = false, next = '', tutor = null, name, children }) {
   if (block.form === 'open') return html`<${Written} block=${block} rec=${saved} onChange=${onChange} asked=${asked} lit=${lit} tutor=${tutor} />`;
   const rec = guess ? cleanGuess(block, saved) || { v: initialTurn(block), s: 'idle' } : cleanTurn(block, saved) || freshTurn(block);
   const g = gradeTurn(block, rec.v);
@@ -173,7 +173,7 @@ export function Question({ block, rec: saved, onChange, guess = false, byRun = f
   const over = guess ? s !== 'idle' || closed : s === 'right' || s === 'shown';
   const head = (extra) => html`<h2 data-place=${over ? undefined : 'guess'}>${extra}<${Md} inline src=${block.prompt_md} /></h2>`;
   if (guess && over) {
-    return html`<div class="d-block d-question" data-is="guess" data-closed data-form=${block.form} data-turn=${block.id} data-state=${s} data-testid="desk-guess">${head()}
+    return html`<div class="d-block d-question" data-is="guess" data-closed data-form=${block.form} data-turn=${block.id} data-state=${s} data-testid="desk-guess">${head()}${children}
       ${byRun ? html`<p>${s === 'locked' || (s === 'idle' && g.complete) ? html`<span class="d-soft">You guessed:</span> <${Md} inline src=${guessWords(block, rec.v)} />` : 'You ran it without a guess.'}</p>` : html`<${Told} block=${block} rec=${rec} />`}
     </div>`;
   }
@@ -182,7 +182,7 @@ export function Question({ block, rec: saved, onChange, guess = false, byRun = f
   const marks = s === 'wrong' || over ? g.marks || {} : null;
   const mine = block.form === 'pick' && !S(block).multi ? S(block).options.find((o) => o.id === rec.v)?.why_md : null;
   const why = s === 'wrong' ? (mine ? null : g.wrong?.why_md || (['number', 'order'].includes(block.form) ? block.explain_md : null)) : null;
-  return html`<div class="d-block d-question" data-is=${guess ? 'guess' : 'turn'} data-form=${block.form} data-turn=${block.id} data-state=${s} data-asked=${on(asked)} data-closed=${on(over)} data-testid=${guess ? 'desk-guess' : 'desk-turn'}>${head()}
+  return html`<div class="d-block d-question" data-is=${guess ? 'guess' : 'turn'} data-form=${block.form} data-turn=${block.id} data-state=${s} data-asked=${on(asked)} data-closed=${on(over)} data-testid=${guess ? 'desk-guess' : 'desk-turn'}>${head()}${children}
     <${Answer} block=${block} v=${rec.v} set=${change} marks=${marks} label=${plain(block.prompt_md)} onEnter=${guess ? undefined : check} />
     <div class="d-reply" aria-live="polite">
       ${guess && g.complete && byRun && next && html`<p class="d-guess-said"><${Md} inline src=${next} /></p>`}

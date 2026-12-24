@@ -38,12 +38,14 @@ export function phaseOf(block, guess, rec) {
 }
 
 // ── what a screen puts beside its words ──
-// The parts of the desk, in the order of the lesson's own blocks: its program, the prompt (>>>), its pictures.
+// The parts of the desk, in the order of the lesson's own blocks: its program, the prompt (>>>), its pictures, and the
+// tools he tries something with (sliders beside a graph, a table he opens row by row).
 export function deskOf(screen) {
   const out = [];
   for (const b of screen?.blocks || []) {
     if (b.type === 'code_cell') out.push(b.prompt ? { id: 'prompt', kind: 'prompt', block: b } : { id: 'file', kind: 'file', block: b });
     if (b.type === 'diagram') out.push({ id: b.id || `picture-${out.length}`, kind: 'picture', block: b });
+    if (b.type === 'visual') out.push({ id: b.id || `tool-${out.length}`, kind: 'tool', block: b });
   }
   return out;
 }

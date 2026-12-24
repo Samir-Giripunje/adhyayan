@@ -140,7 +140,7 @@ export function ScreenBlocks({ blocks, beside, ctx, more }) {
 
 // A key among the words that becomes his next move (he has chosen, he has written) comes into view, no further than it
 // must. Going from one lit key to the next moves nothing: there is something to read before it.
-function useKeyInView(box) {
+export function useKeyInView(box) {
   const had = useRef({});
   useEffect(() => {
     const el = box.current?.querySelector('.d-key[data-lit]');

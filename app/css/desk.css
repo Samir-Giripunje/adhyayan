@@ -15,7 +15,7 @@
   .d-page button:disabled { cursor: default; }
   .d-page :is(input, select, textarea) { font: inherit; color: inherit; }
   .d-page fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
-  .d-page :is(.d-read, .d-said, .d-printed, .d-talk, .d-pieces, .d-given pre, .d-other .d-listing) { overflow: auto; min-height: 0; min-width: 0; }
+  .d-page :is(.d-read, .d-said, .d-printed, .d-talk, .d-pieces, .d-asks-box, .d-given pre, .d-other .d-listing) { overflow: auto; min-height: 0; min-width: 0; }
   .d-page :is(.d-read, .d-said):focus { outline: none; }
   /* what a screen without a program is about (app/views/desk/board.js): code there has its lines numbered, as a program has */
   .d-board { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
@@ -77,8 +77,8 @@
   .d-goes-on { position: absolute; translate: -100% 0; padding-right: .3ch; font-style: normal; line-height: var(--lh-code); }
 
   /* what can stand on the desk instead of the program: its tabs at the top, its foot at the bottom, the rest between */
-  .d-page :is(.d-prompt, .d-picture, .d-other, .d-given) { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
-  .d-page :is(.d-prompt, .d-picture, .d-other, .d-given) > * { flex: none; }
+  .d-page :is(.d-prompt, .d-picture, .d-tool, .d-other, .d-given) { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+  .d-page :is(.d-prompt, .d-picture, .d-tool, .d-other, .d-given) > * { flex: none; }
   .d-page :is(.d-talk, .d-drawing, .d-other .d-listing, .d-given .d-code) { flex: 1 1 0; min-height: 0; }
   .d-page .code-block.in-md pre code { white-space: pre-wrap; overflow-wrap: anywhere; }
   /* a line of code in the words: too long for its box, it goes on two characters further in than it began */
@@ -86,6 +86,34 @@
   .d-l::before { content: "↳"; position: absolute; left: calc(var(--in) * 1ch); top: 1lh; text-indent: 0; opacity: .5; }
   .d-drawing { display: grid; place-items: safe center; overflow: auto; }
   .d-drawing > * { max-width: 100%; }
+  /* a tool: the curves' names with their worth, the graph, the handles, and one thing to try */
+  .d-page .d-graph { overflow: hidden; }
+  .d-graph svg { display: block; cursor: ew-resize; touch-action: none; user-select: none; }
+  .d-graph path { fill: none; }
+  .d-graph :is(.d-graph-point, .d-graph-mark) text { paint-order: stroke; stroke: var(--under); stroke-width: 5px; stroke-linejoin: round; }
+  .d-curve { --c: var(--series-1); }
+  .d-curve[data-series="2"] { --c: var(--series-2); }
+  .d-curve[data-series="3"] { --c: var(--series-3); }
+  .d-curve[data-series="4"] { --c: var(--series-4); }
+  .d-worth, .d-handles { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+  .d-handle { position: relative; display: grid; grid-template-columns: 1fr auto; align-items: baseline; }
+  .d-handle-name { justify-self: start; }
+  .d-handle > :is(input, .d-handle-stops) { grid-column: 1 / -1; }
+  .d-page .d-handle input { appearance: none; width: 100%; margin: 0; background: none; cursor: pointer; }
+  .d-handle-stops { display: flex; justify-content: space-between; }
+  .d-handle-stops i { width: 0; display: grid; justify-content: center; font-style: normal; font-variant-numeric: tabular-nums; }
+  .d-try { display: grid; grid-template-columns: auto 1fr; align-items: start; }
+  .d-tool-stage { overflow: auto; }
+  .d-page .d-tool-stage { flex: 1 1 0; min-height: 0; }
+  /* a question that has the desk, and the pad under it: a sum on each line, and what it comes to at the same height */
+  .d-asks { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+  .d-asks-box { flex: 1 1 auto; }
+  .d-pad-name { display: flex; justify-content: space-between; gap: 16px; }
+  .d-pad { position: relative; --row: 32px; }
+  .d-pad textarea { display: block; width: 100%; height: calc(var(--rows) * var(--row) + 16px); padding: 8px 40% 8px 16px; border: 0; resize: none; overflow: hidden; background: none; color: inherit; line-height: var(--row); white-space: pre; }
+  .d-pad ol { position: absolute; right: 0; top: 8px; width: 40%; text-align: right; pointer-events: none; }
+  .d-pad li { height: var(--row); display: flex; align-items: center; justify-content: flex-end; }
+  .d-pad-sum { pointer-events: auto; font-variant-numeric: tabular-nums; }
   .d-page .d-picture[data-large] { inset: 0; z-index: var(--z-popover); }
   .d-drawing .dg-heads { top: 0; }
   .d-drawing .tb { width: 100%; align-self: start; }

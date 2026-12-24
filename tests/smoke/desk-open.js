@@ -34,7 +34,7 @@ export async function openDesk({ app, topic: TOPIC, look, theme, size = SIZES[0]
     await page.evaluate((h) => { location.hash = h; }, `#/dev/desk/${at}/${trial}`);
     await page.waitForFunction((t) => document.querySelector('.d-read h1')?.textContent === t, TOPIC.screens[at - 1].title, { timeout: 6000 })
       .catch(() => { throw new Error(`screen ${at} does not open: ${got.errors.join(' | ') || 'no fault said'}`); });
-    await page.waitForFunction((cell) => document.querySelector('.d-page[data-ready]') && (!cell || document.querySelector('.d-page .CodeMirror')), TOPIC.screens[at - 1].blocks.some((b) => b.type === 'code_cell'));
+    await page.waitForFunction((cell) => document.querySelector('.d-page[data-ready]') && (!cell || document.querySelector('.d-page .CodeMirror')), (TOPIC.screens[at - 1].blocks || []).some((b) => b.type === 'code_cell'));
   };
   got.run = async (end = 'error') => {
     await page.keyboard.press('Meta+Enter');

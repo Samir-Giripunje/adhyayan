@@ -78,6 +78,7 @@ export default {
       line: (r) => ({ x: r.right + 14, y: r.top + r.height / 2 - 21, s: 0.76 }),
       answer: (r) => ({ x: r.right + 12, y: r.top + r.height / 2 - 21, s: 0.95 }),
       step: (r) => ({ x: r.left - 56, y: r.top + r.height / 2 - 20, s: 0.95 }),
+      try: (r) => ({ x: r.right + 6, y: r.top + r.height / 2 - 24, s: 0.85 }),
       tab: (r) => ({ x: r.right + 6, y: r.top + r.height / 2 - 21, s: 0.85 }),
       type: (r) => ({ x: r.right - 56, y: r.top + r.height / 2 - 22, s: 0.9 }),
     },

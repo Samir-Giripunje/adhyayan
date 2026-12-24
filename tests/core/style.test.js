@@ -154,7 +154,7 @@ test('the two looks: each sheet stands in its own layer under its own name, and 
     assert.equal(css.split('{').length, css.split('}').length, `${f} is balanced`);
   }
   // a token both desks use must exist in both looks, or one of them would silently draw nothing
-  const own = (l) => new Set([...`${read(`look-${l}.css`)}${readLook(`${l}/desk.css`)}${readLook(`${l}/lesson.css`)}${readLook(`${l}/task.css`)}${read('tokens.css')}`.matchAll(/(--[a-z0-9-]+)\s*:/g)].map((m) => m[1]));
+  const own = (l) => new Set([...`${read(`look-${l}.css`)}${readLook(`${l}/desk.css`)}${readLook(`${l}/lesson.css`)}${readLook(`${l}/task.css`)}${read('desk.css')}${read('tokens.css')}`.matchAll(/(--[a-z0-9-]+)\s*:/g)].map((m) => m[1]));
   for (const l of ['house', 'code']) {
     const has = own(l);
     const used = [...new Set([...`${read('desk.css')}${readLook(`${l}/desk.css`)}${readLook(`${l}/lesson.css`)}${readLook(`${l}/task.css`)}`.matchAll(/var\((--[a-z0-9-]+)\)/g)].map((m) => m[1]))];

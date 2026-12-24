@@ -19,6 +19,7 @@
 //   question  the question that follows, or stands alone: 'open' | 'ready' | 'wrong' | 'done' | null
 //   picture   a picture has steps left ('step'), or its own question is open ('open' | 'ready' | 'wrong') | null
 //   reading   the program is only carried along: nothing on the screen asks for a run, an answer or a change
+//   tries     a tool beside the words (sliders and a graph) still has something for him to try
 //   first     'picture' when the picture stands before the program
 //   finished  everything this screen asked for has been done once. That stays: he may try more, and Next goes on waiting
 //   fresh     Python stopped a moment ago, and he has not touched anything since: the broken line comes first
@@ -84,7 +85,7 @@ const asking = (phase) => ASK[phase] || null;
 const looking = (phase) => (phase === 'step' ? 'step' : asking(phase));
 
 // → 'run' | 'next' | 'line' (the line Python stopped at) | 'guess' (choose) | 'answer' (hand it in) | 'step' (a picture)
-//   | 'edit' (his program) | 'type' (input() waits, or >>>) | 'wait' (nothing to do for a moment)
+//   | 'try' (a tool's handle) | 'edit' (his program) | 'type' (input() waits, or >>>) | 'wait' (nothing to do for a moment)
 export function move(steps, f) {
   if (f.waiting) return 'type';
   if (f.running) return 'run';                                 // the key says Stop now
@@ -92,7 +93,7 @@ export function move(steps, f) {
   // what went wrong is looked at before anything goes on, also when the lesson asked for it
   if (f.how === 'error' && f.fresh && !f.stale) return 'line';
   if (f.first === 'picture' && !f.how && looking(f.picture)) return looking(f.picture);
-  const after = () => looking(f.picture) || asking(f.question) || 'next';
+  const after = () => looking(f.picture) || (f.tries ? 'try' : null) || asking(f.question) || 'next';
   if (!f.program || f.reading || f.finished) return after();
   if (done(steps, f)) return after();                          // also after an error the screen asked for
   if (f.prompt) return f.asks ? 'guess' : 'type';

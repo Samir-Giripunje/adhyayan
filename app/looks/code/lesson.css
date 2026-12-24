@@ -381,6 +381,71 @@
   .d-over .d-ic { width: 14px; height: 14px; color: var(--mark); }
 
   /* ── >>> ── the same dark ground as his program: what he types and what comes back are one text */
+  /* ── something to try ── the graph is an output like any other; amber is what he sets, lime what comes of it */
+  .d-page .d-tool { grid-area: 1 / 1 / -1 / -1; }
+  .d-tool > .d-niche, .d-asks > .d-niche { display: none; }
+  /* (captions of the lessons name these: the first curve is blue, the second orange) */
+  .d-page :is(.d-tool, .d-graph) { --series-1: var(--syn-name); --series-2: var(--syn-number); --series-3: var(--syn-text); --series-4: var(--syn-keyword); }
+  .d-worth { gap: 1px; margin: 0 20px; border-radius: var(--r-box) var(--r-box) 0 0; overflow: hidden; }
+  .d-worth div { display: flex; flex-direction: column-reverse; padding: 12px 18px 10px; background: var(--print); box-shadow: inset 0 3px 0 var(--c); }
+  .d-worth dt { color: var(--ink-2); font-size: 14px; }
+  .d-worth dd { color: var(--c); font: 600 1.75rem/1.25 var(--font-code); letter-spacing: -.02em; }
+  .d-page .d-graph { margin: 1px 20px 0; padding: 12px 18px 8px; border-radius: 0 0 var(--r-box) var(--r-box); background: var(--print); }
+  .d-graph text { fill: var(--ink-2); font: 500 12.5px var(--font-code); }
+  .d-page .d-graph-axis { font: 400 13px var(--font-text); }
+  .d-graph-grid path { stroke: var(--hair); }
+  .d-graph-base { stroke: var(--line-2); stroke-width: 1.5; }
+  .d-graph .d-curve path { stroke: var(--c); stroke-width: 2.6; stroke-linejoin: round; }
+  .d-graph .d-curve path[data-was] { stroke-width: 1.5; stroke-dasharray: 4 5; opacity: .6; }
+  .d-graph-mark path { stroke: var(--ink-3); stroke-dasharray: 3 5; }
+  .d-graph-at path { stroke: var(--ink-3); stroke-width: 1.4; }
+  .d-graph-at circle { fill: var(--print); stroke: var(--c); stroke-width: 3; }
+  .d-graph-at rect { fill: var(--raise-2); stroke: var(--line-2); }
+  .d-page .d-graph-at text { fill: var(--ink); font-weight: 650; }
+  .d-handles { gap: 10px 32px; padding: 16px 22px 14px; }
+  .d-handle-name { color: var(--ink-2); font-size: 14.5px; }
+  .d-handle output { color: var(--own-ink); font: 600 1.125rem/1.3 var(--font-code); }
+  .d-page .d-handle input { height: 28px; outline: 0; }
+  .d-handle input:focus-visible::-webkit-slider-thumb { outline: 2px solid var(--own); outline-offset: 5px; }
+  .d-handle input::-webkit-slider-runnable-track { height: 6px; border-radius: 3px; background: linear-gradient(var(--own) 0 0) left / var(--at) 100% no-repeat, var(--raise-2); }
+  .d-handle input::-webkit-slider-thumb { appearance: none; width: 14px; height: 24px; margin-top: -9px; border-radius: 5px; background: var(--own); box-shadow: 0 0 0 3px var(--panel); }
+  .d-handle[data-is="at"] output { color: var(--ink-2); }
+  .d-handle[data-is="at"] input::-webkit-slider-runnable-track { background: var(--raise-2); }
+  .d-handle[data-is="at"] input::-webkit-slider-thumb { background: var(--ink-3); }
+  .d-handle-stops { margin: 0 7px; color: var(--ink-3); font: 500 12.5px/1.2 var(--font-code); }
+  .d-graph { --under: var(--print); }
+  .d-graph-point circle { fill: var(--print); stroke: var(--c); stroke-width: 2; }
+  .d-tool-goal { padding: 0 20px 12px; margin-top: -6px; color: var(--ink-2); font-size: 15px; }
+  .d-tries { padding: 4px 8px; background: var(--raise); }
+  .d-try { gap: 12px; padding: 11px 12px; font-size: var(--fs-ui); line-height: 1.5; }
+  .d-try:not([data-done]) { box-shadow: inset 3px 0 0 var(--own); }
+  .d-try > .d-ic { width: 17px; height: 17px; margin: 3px 2px 0 4px; color: var(--own-ink); }
+  .d-try b { color: var(--own-ink); font: 600 14px var(--font-code); }
+  .d-tool .d-picture-more { padding-top: 10px; }
+  .d-page .d-tool-stage { margin: 0 20px 14px; padding: 14px 18px; border-radius: var(--r-box); background: var(--print); }
+
+  /* ── a question that has the desk ── */
+  .d-asks { grid-area: 1 / 1 / -1 / -1; }
+  .d-desk[data-shows="asks"] { background: radial-gradient(circle at 1px 1px, var(--line) 1px, transparent 1.5px) 0 0 / 24px 24px, var(--panel); }
+  .d-desk[data-shows="asks"][data-spare] .d-asks { justify-content: center; }
+  .d-desk[data-shows="asks"][data-spare] .d-asks-box { flex: 0 1 auto; padding: 30px 44px 56px; }
+  .d-asks-box { padding: 28px 32px; }
+  .d-page .d-asks .block-wrap { margin: 0; }
+  .d-page .d-asks .block-wrap + .block-wrap { margin-top: 22px; }
+  .d-page .d-asks .d-question { margin: 0; padding: 22px 24px 24px; background: var(--ground); }
+  .d-page .d-asks .d-question h2 { font: 650 1.25rem/1.4 var(--font-title); }
+  .d-page .d-asks .d-typed { margin-top: 18px; }
+  .d-page .d-asks .d-typed .d-blank { width: 9ch; padding: 8px 14px; background: var(--panel); font: 600 1.5rem/1.3 var(--font-code); }
+  .d-page .d-asks .d-typed label > span { color: var(--ink-2); font: 500 1rem var(--font-code); }
+  .d-page .d-asks .d-after { margin: 0; padding: 18px 24px; border-radius: 14px; background: var(--panel); box-shadow: inset 0 0 0 1px var(--line); }
+  .d-page .d-asks .d-slider { margin-top: 20px; }
+  .d-pad-name { margin-top: 16px; margin-bottom: 7px; color: var(--ink-2); font-size: 14px; }
+  .d-pad { border-radius: var(--r-box); background: linear-gradient(90deg, transparent 60%, var(--deep-line) 60%), var(--deep); color: var(--deep-ink); overflow: hidden; }
+  .d-page .d-pad:focus-within { box-shadow: 0 0 0 2px var(--own); }
+  .d-page .d-pad textarea { outline: 0; font-family: var(--font-code); font-size: 1rem; caret-color: var(--deep-own); }
+  .d-page .d-pad-sum { margin-right: 6px; padding: 1px 10px; border-radius: 6px; color: var(--deep-run); font: 600 1rem/1.6 var(--font-code); }
+  .d-page .d-pad-sum:not(:disabled):hover { background: var(--deep-run-wash); }
+
   .d-page :is(.d-prompt, .d-picture, .d-given) { grid-area: 1 / 1 / -1 / -1; }
   .d-page :is(.d-prompt, .d-picture, .d-given, .d-other) > .d-niche { display: none; }
   .d-talk { padding: 16px 20px; background: var(--deep); color: var(--deep-ink); font: 400 var(--fs-code)/1.7 var(--font-code); box-shadow: inset 0 10px 14px -12px rgb(0 0 0 / .8); scrollbar-color: var(--deep-ink-3) transparent; }
@@ -538,6 +603,13 @@
     .d-page .d-picture-name { padding: 11px 18px 8px; }
     .d-picture .d-drawing { margin-top: 10px; padding: 10px 14px; }
     .d-question { padding: 12px 16px 14px; }
+    .d-tool-goal { padding-bottom: 6px; font-size: 15px; }
+    .d-worth div { flex-direction: row-reverse; align-items: baseline; justify-content: space-between; gap: 12px; padding-block: 8px 4px; }
+    .d-worth dd { font-size: 1.375rem; }
+    .d-page .d-graph { padding-top: 4px; }
+    .d-handles { padding-block: 10px 8px; }
+    .d-try { padding-block: 7px; }
+    .d-tool .d-picture-more { padding-block: 6px 8px; line-height: 1.4; }
     .d-page .d-option { padding-block: 8px; margin-top: 5px; }
     .d-page .d-ready { min-height: 90px; }
   }

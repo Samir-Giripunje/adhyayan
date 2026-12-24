@@ -1,0 +1,50 @@
+// A graph with sliders (a `visual` block of the kind "plot"), worked out for a box of a given size: where its curves,
+// ticks and marks go, and what a curve is worth at a point. Pure; it is drawn by app/views/desk/tool.js.
+import { compileExpr } from './expr.js';
+import { niceTicks } from './diagram-layout.js';
+import { plotMarkers, plotLabelled } from './vstate.js';
+
+const N = 120;
+export const amount = (v) => (!Number.isFinite(v) ? '–' : Math.abs(v) >= 100 ? Math.round(v).toLocaleString('en-US') : String(+v.toPrecision(3)));
+
+const stepOf = (x) => { const raw = (x.max - x.min) / 100; const p = 10 ** Math.floor(Math.log10(raw)); return [1, 2, 5, 10].map((k) => k * p).find((s) => s >= raw * 0.999); };
+
+export function plotModel(params = {}, vals = {}, { w = 800, h = 400 } = {}) {
+  const X = params.x || { min: 0, max: 1 };
+  const first = Object.fromEntries((params.sliders || []).map((s) => [s.name, s.value]));
+  const worth = (expr) => { let f; try { f = compileExpr(expr); } catch { return () => NaN; } return (v, x) => { try { return f({ ...v, x }); } catch { return NaN; } }; };
+  const made = (params.curves || []).map((c, k) => ({ k, label: c.label, of: worth(c.expr) }));
+  const xs = Array.from({ length: N + 1 }, (_, i) => X.min + ((X.max - X.min) * i) / N);
+  const now = made.map((c) => xs.map((x) => c.of(vals, x)));
+  const was = made.map((c) => xs.map((x) => c.of(first, x)));
+  const flat = now.flat().filter(Number.isFinite);
+  const lo = params.y?.min ?? Math.min(0, ...flat), hi = params.y?.max ?? Math.max(1, ...flat);
+  const say = (t) => (Math.abs(t) >= 1000 ? t.toLocaleString('en-US') : String(+t.toPrecision(6)));
+  const pct = /\(%\)\s*$/.test(params.y?.label || '') ? '%' : '';
+  const inside = (a, b) => (t) => t >= a - 1e-9 && t <= b + 1e-9;
+  const yv = niceTicks(lo, hi, h > 150 ? 5 : 3).filter(inside(lo, hi)), xv = niceTicks(X.min, X.max, 8).filter(inside(X.min, X.max));
+  const l = Math.max(...yv.map((t) => (say(t) + pct).length)) * 8 + 16, r = w - 14, t = 34, b = h - 58;
+  const xOf = (x) => l + ((x - X.min) / (X.max - X.min || 1)) * (r - l);
+  const yOf = (y) => (Number.isFinite(y) ? b - ((Math.max(lo, Math.min(hi, y)) - lo) / (hi - lo || 1)) * (b - t) : null);
+  const path = (ys) => ys.map((y, i) => (Number.isFinite(y) ? `${i && Number.isFinite(ys[i - 1]) ? 'L' : 'M'}${xOf(xs[i]).toFixed(1)} ${yOf(y).toFixed(1)}` : '')).join('');
+  const step = stepOf(X);
+  const snap = (x) => +Math.max(X.min, Math.min(X.max, X.min + Math.round((x - X.min) / step) * step)).toFixed(6);
+  const marks = plotMarkers(params).map((m) => (m.axis === 'x'
+    ? { d: `M${xOf(m.at)} ${t}V${b}`, x: xOf(m.at) + (xOf(m.at) > w / 2 ? -7 : 7), y: t + 12, anchor: xOf(m.at) > w / 2 ? 'end' : 'start', label: m.label }
+    : { d: `M${l} ${yOf(m.at)}H${r}`, x: l + 10, y: yOf(m.at) - 7, anchor: 'start', label: m.label }));
+  // the points an author named: a ring on the curve, its name on the side with more room
+  const points = plotLabelled(params, vals, () => '').map((q) => {
+    const x = xOf(q.x), y = yOf(q.y), left = x > (l + r) / 2;
+    return { k: q.k, x, y, label: q.label.replace(/:\s*$/, ''), tx: x + (left ? -9 : 9), ty: y - 12, anchor: left ? 'end' : 'start' };
+  });
+  return {
+    points,
+    w, h, l, r, t, b, xOf, yOf, marks,
+    xAt: (px) => snap(X.min + ((px - l) / (r - l)) * (X.max - X.min)),
+    start: snap(X.min + (X.max - X.min) * 0.4),
+    xName: X.label || 'x', yName: params.y?.label || '',
+    xTicks: xv.map((v) => ({ v, x: xOf(v), say: say(v) })), yTicks: yv.map((v) => ({ v, y: yOf(v), say: say(v) + pct })),
+    curves: made.map((c, i) => ({ k: c.k, label: c.label, f: (x) => c.of(vals, x), d: path(now[i]), was: path(was[i]), moved: now[i].some((y, j) => Math.abs(y - was[i][j]) > 1e-9) })),
+  };
+}
+plotModel.step = stepOf;

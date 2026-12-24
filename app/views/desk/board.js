@@ -26,6 +26,19 @@ export const Told = ({ board, ctx, more }) => board.words.map((x, i) => (x.piece
   ? html`<p key=${`p${i}`} class="d-block d-way-over"><button type="button" class="d-over" data-no=${x.piece.n || 1} data-testid="desk-over" aria-label=${`${x.piece.name}, on the right`} onClick=${() => show(x.piece.n)}>${x.piece.n && html`<b>${x.piece.n}</b>`}<span>${x.piece.name}</span><${Ic} n="right" /></button></p>`
   : html`<${Held} key=${`${x.id}/${x.part ?? ''}`} x=${x} ctx=${ctx}>${drawn(x, more)}</${Held}>`));
 
+// Room left under a short board, or a short question, is a look's to use (data-spare, as under a short result: stage.js).
+export function useShort(desk, box, deps) {
+  useLayoutEffect(() => {
+    // (a look may draw a short one larger: it stays short until the room is really gone)
+    const look = () => { const el = desk.current; el.toggleAttribute('data-spare', el.clientHeight - box.current.firstElementChild.getBoundingClientRect().height > (el.hasAttribute('data-spare') ? 70 : 220)); };
+    const sized = new ResizeObserver(look);
+    sized.observe(desk.current);
+    sized.observe(box.current.firstElementChild);
+    look();
+    return () => sized.disconnect();
+  }, deps);
+}
+
 // The pieces, one under the other. beat, askable: as the words have them, so that what is marked here can be asked about.
 // scene: what a look draws in the room that is left under a short board
 export function Board({ board, ctx, more, askable, scene }) {
@@ -47,17 +60,8 @@ export function Board({ board, ctx, more, askable, scene }) {
     words.addEventListener('scroll', look, { passive: true });
     return () => words.removeEventListener('scroll', look);
   }, [board]);
-  // room left under a short board is a look's to use (data-spare, as under a short result: stage.js)
   const desk = useRef();
-  useLayoutEffect(() => {
-    // (a look may draw a short board larger: it stays short until the room is really gone)
-    const look = () => { const el = desk.current; el.toggleAttribute('data-spare', el.clientHeight - box.current.firstElementChild.getBoundingClientRect().height > (el.hasAttribute('data-spare') ? 70 : 220)); };
-    const sized = new ResizeObserver(look);
-    sized.observe(desk.current);
-    sized.observe(box.current.firstElementChild);
-    look();
-    return () => sized.disconnect();
-  }, [board]);
+  useShort(desk, box, [board]);
   return html`<div class="d-desk" data-shows="board" ref=${desk}>
     <${Surface} name="board" aria-label=${pieces.map((p) => p.name).join(', ')}>
       <div class="d-pieces" ref=${box} tabindex="0" data-testid="desk-board" data-askable=${on(askable)} data-beat=${ctx?.beat?.id} data-beat-title=${ctx?.beat?.title}><div>

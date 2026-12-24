@@ -23,7 +23,8 @@ export function useLesson({ courseId, topicId, L, finished = false, keep = true,
     // a finished lesson is opened to look back at it: from its beginning, not at its last page
     // what he did on a screen that is worked on in files and a terminal (work-screen.js)
     const work = isObj(raw?.work) ? raw.work : {};
-    return { ...restoreScreens(raw, L, finished, carried), done, work, stop: finished && raw?.stop === 'end' ? '1' : raw?.stop ?? (finished ? '1' : null) };
+    const pads = isObj(raw?.pads) ? raw.pads : {};         // what he worked out beside an estimate (asks.js)
+    return { ...restoreScreens(raw, L, finished, carried), done, work, pads, stop: finished && raw?.stop === 'end' ? '1' : raw?.stop ?? (finished ? '1' : null) };
   };
   const [st, setSt] = useState(read);
   const now = useRef(st);
@@ -62,6 +63,8 @@ export function useLesson({ courseId, topicId, L, finished = false, keep = true,
     // sig: what the screen's steps and lines are; another text of the screen begins anew
     work: (s, sig) => { const w = now.current.work[s.key]; return w?.sig === sig ? w : { sig, steps: {}, ran: {} }; },
     setWork: (s, rec) => put('work', s.key, rec),
+    pad: (s) => String(now.current.pads[s.key] ?? ''),
+    setPad: (s, text) => put('pads', s.key, text),
     shown: (name) => now.current.sitRecaps?.[name] === true,
     show: (name) => put('sitRecaps', name, true),
   };

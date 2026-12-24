@@ -90,7 +90,8 @@ function Listing({ code, line, ran }) {
   return html`<ol class="d-listing cm-s-dark cm-s-desk">${lines.map((l, i) => html`<li key=${i} data-now=${on(line === i + 1)} data-ran=${on(ran.has(i + 1))}><code dangerouslySetInnerHTML=${{ __html: l || ' ' }}></code></li>`)}</ol>`;
 }
 
-function useRoom(ref) {
+// The room a drawing has, inside its box's padding.
+export function useRoom(ref) {
   const [room, set] = useState({ w: 0, h: 0 });
   useLayoutEffect(() => {
     const el = ref.current;
