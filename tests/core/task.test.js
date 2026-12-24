@@ -1,7 +1,9 @@
 // The practice page's own decisions: what stands as the heading, which program goes to the desk, what his next move is.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { taskFile, forFile, taskTitle, asHeading, besideOf, taskMove, questionMove, solutionParts, sameProgram, afterVerdict, askedIn, answerRow } from '../../app/core/task.js';
+import { taskFile, forFile, taskTitle, asHeading, besideOf, taskMove, questionMove, solutionParts, sameProgram, afterVerdict, askedIn, answerRow, taskWords } from '../../app/core/task.js';
+import { unmark } from '../../app/core/util.js';
+import { stripMd } from '../../app/core/mapview.js';
 
 test('a task without a file of its own runs as practice.py, and a check that reads the program looks there', () => {
   assert.equal(taskFile({}), 'practice.py');
@@ -62,4 +64,13 @@ test('the list at the end names what was asked, in one line', () => {
   assert.equal(askedIn({ prompt_md: 'One of the lines is slower. Why?' }), 'One of the lines is slower. Why?');
   assert.equal(askedIn({ title: 'Seconds on a clock', prompt_md: 'x?' }), 'Seconds on a clock');
   assert.deepEqual([answerRow({ id: 'a', prompt_md: 'Why?' }, { correct: true }).is, answerRow({ id: 'a', prompt_md: 'Why?' }, { correct: false }).is, answerRow({ id: 'a', kind: 'code', prompt_md: 'Do.' }, null).say], ['ok', 'ne', 'Left for later. It comes back in a later practice.']);
+});
+
+test('a title keeps every sign of its code; only the marks go', () => {
+  assert.equal(taskWords({ prompt_md: 'What does `print(10 - 2 * 3)` show?' }), 'What does print(10 - 2 * 3) show?');
+  assert.equal(taskWords({ prompt_md: 'Is `a > b` **true** when `# note` stands there?' }), 'Is a > b true when # note stands there?');
+  assert.equal(askedIn({ prompt_md: 'What is **shown** by `2 ** 3`?' }), 'What is shown by `2 ** 3`?');
+  assert.equal(unmark('10 - 2 * 3 * 4, `my_name_is`, _so_ **and *so* on**, snake_case_name'), '10 - 2 * 3 * 4, my_name_is, so and so on, snake_case_name');
+  assert.equal(unmark('`` a `b` c `` and $x + 1$, for $5 and $6'), 'a `b` c and x + 1, for $5 and $6');
+  assert.equal(stripMd('`a * b * c` is *one* sum. [Here](x)'), 'a * b * c is one sum. Here');
 });

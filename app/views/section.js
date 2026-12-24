@@ -1,3 +1,4 @@
+import { unmark } from '../core/util.js';
 import { html, useState, useEffect, useRef, Md, cx, Icon } from '../lib.js';
 import { useStore, emit, now, getDraft, setDraft, getState, getDerived } from '../store.js';
 import { gradeItem, isAnswered, emptyResponse } from '../core/items.js';
@@ -222,6 +223,7 @@ function BankResult({ courseId, sectionId, setId, paper }) {
     secondary=${wrong ? back : null} more=${more} />`;
 }
 
+const short = (t) => (t.length > 110 ? `${t.slice(0, 110)}…` : t);
 export function AskedBefore({ courseId, topicId }) {
   const { content, state } = useStore();
   const rows = topicQuestions(sectionsOf(content, courseId), topicId);
@@ -231,7 +233,7 @@ export function AskedBefore({ courseId, topicId }) {
   const label = (r) => r.set?.source?.year ? `${r.set.source.publisher || ''} ${r.set.source.year}`.trim() : r.set?.label || '';
   return html`<section class="asked-before" data-testid="asked-before">
     <h3 class="h-sm">Asked before</h3>
-    <ul>${rows.slice(0, 3).map((r) => html`<li><span data-content>${r.q.stem_md.replace(/[*_`]/g, '').slice(0, 110)}${r.q.stem_md.length > 110 ? '…' : ''}</span>${label(r) && html` <span class="small muted">· ${label(r)}</span>`}</li>`)}</ul>
+    <ul>${rows.slice(0, 3).map((r) => html`<li><span data-content>${short(unmark(r.q.stem_md))}</span>${label(r) && html` <span class="small muted">· ${label(r)}</span>`}</li>`)}</ul>
     <${Button} variant="quiet" data-testid="asked-practice" href=${`#/bank/${courseId}/topic/${topicId}/practice`}>Practise ${rows.length === 1 ? 'it' : `these ${rows.length}`}${fresh < rows.length ? ` · ${fresh} new` : ''}</${Button}>
   </section>`;
 }

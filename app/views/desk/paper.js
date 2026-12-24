@@ -13,6 +13,7 @@ import { said } from '../../core/said.js';
 import { pyLines } from '../../core/codehtml.js';
 import { litKey } from '../../core/move.js';
 import { taskFile, taskTitle, taskWords, askedIn, besideOf, taskMove } from '../../core/task.js';
+import { unmark } from '../../core/util.js';
 import { useDesk, Frame } from './frame.js';
 import { useProgram } from './use-program.js';
 import { useRun } from './use-run.js';
@@ -164,7 +165,7 @@ export function DeskPaper({ part, courseId, model }) {
     way: { label: 'The questions', words: it ? `${cur + 1} of ${items.length}` : 'The last look',
       ...(items.length <= 14 ? { numbers: items.map((x, i) => ({ n: i + 1, title: `Question ${i + 1}: ${model.info[x.topic]?.title}`, done: part.done(x), here: i === cur, onClick: () => stamp(i) })) } : {}),
       beads: items.map((x, i) => (i === cur ? 'here' : part.done(x) ? 'past' : 'ahead')),
-      list: items.map((x, i) => ({ key: x.id, title: `${i + 1}. ${askedIn(x, 58)}`, kind: 'screen', is: i === cur ? 'here' : i < cur ? 'past' : 'ahead', here: i === cur, done: part.done(x), onClick: () => stamp(i) })) },
+      list: items.map((x, i) => ({ key: x.id, title: `${i + 1}. ${unmark(askedIn(x, 58))}`, kind: 'screen', is: i === cur ? 'here' : i < cur ? 'past' : 'ahead', here: i === cur, done: part.done(x), onClick: () => stamp(i) })) },
   };
   const words = {
     label: 'The test', ways: 'Questions', askable: false, testid: 'desk-words', title: it ? `Question ${cur + 1}` : 'Look it over', kicker: it ? model.info[it.topic]?.title : null,

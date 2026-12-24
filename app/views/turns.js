@@ -9,6 +9,7 @@ import { OpenTurn, cleanOpen } from './open.js';
 import { Button, IconButton, Segmented, Select, Input, Textarea } from './kit.js';
 import { CodeBlock, CodeBox } from './code.js';
 import { pyTokens } from '../core/codehtml.js';
+import { unmark as plain } from '../core/util.js';
 import { Tick } from './ui.js';
 
 const S = (b) => b?.spec || {};
@@ -16,8 +17,6 @@ const decs = (x) => (String(x ?? '').split('.')[1] || '').length;
 export const fmtNum = (s, v) => (Number.isFinite(+v) ? (+v).toFixed(Math.max(decs(s.step), decs(s.min))) : '');
 const unitGap = (u) => (!u ? '' : /^[%°]/.test(u) ? u : ` ${u}`);
 export const withUnit = (s, v) => `${fmtNum(s, v)}${unitGap(s.unit)}`;
-// Markdown as words for a screen reader: code keeps every character (underscores too), emphasis marks go.
-const plain = (md) => String(md ?? '').split(/(`[^`]*`)/).map((x) => (x.startsWith('`') && x.endsWith('`') && x.length > 1 ? x.slice(1, -1) : x.replace(/\*/g, '').replace(/(?<![\w])_+(?=\S)|(?<=\S)_+(?![\w])/g, ''))).join('');
 
 // One state per turn, saved with the learner's place: v (the value), s (idle · wrong · right · shown), n (wrong checks).
 export const freshTurn = (block) => ({ v: initialTurn(block), s: 'idle', n: 0 });

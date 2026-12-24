@@ -2,6 +2,7 @@
 // beside it, and his next move. Pure; tests/core/task.test.js.
 import { shownCode } from './items.js';
 import { givenOf } from './given.js';
+import { unmark } from './util.js';
 
 export const isProgram = (item) => ['code', 'debug'].includes(item?.kind);
 export const TASK_FILE = 'practice.py';
@@ -28,7 +29,7 @@ export function taskTitle(item) {
 export const asHeading = (md) => { const t = String(md || '').trim(); return t.length <= 130 && !/\n|```|^[-*|#>]/.test(t) ? t : null; };
 // The first words of a task, for the list of them.
 export function taskWords(item, max = 58) {
-  const text = String(item.prompt_md || '').replace(/```[\s\S]*?(```|$)/g, ' ').replace(/[*_`#>]/g, '').replace(/\s+/g, ' ').trim();
+  const text = unmark(String(item.prompt_md || '').replace(/```[\s\S]*?(```|$)/g, ' ')).replace(/\s+/g, ' ').trim();
   if (text.length <= max) return text;
   return `${text.slice(0, text.lastIndexOf(' ', max))} …`;
 }
@@ -36,7 +37,7 @@ export function taskWords(item, max = 58) {
 // What a task asks, in one line: the sentence with the question in it, else its first one. Names in it stay code.
 export function askedIn(item, max = 110) {
   if (item.title) return item.title;
-  const text = String(item.prompt_md || '').replace(/```[\s\S]*?(```|$)/g, ' ').replace(/^\s*[|>#].*$/gm, ' ').replace(/\*\*/g, '').replace(/\s+/g, ' ').trim();
+  const text = String(item.prompt_md || '').replace(/```[\s\S]*?(```|$)/g, ' ').replace(/^\s*[|>#].*$/gm, ' ').replace(/`[^`]*`|\*\*/g, (m) => (m === '**' ? '' : m)).replace(/\s+/g, ' ').trim();
   const all = text.match(/(?:`[^`]*`|[^.!?`]|[.](?=\S))+[.!?]?/g)?.map((s) => s.trim()).filter(Boolean) || [];
   const q = all.findIndex((s) => s.endsWith('?'));
   const one = (q > 0 && all[q].length < 16 ? `${all[q - 1]} ${all[q]}` : all[q]) || all[0] || taskWords(item); // ("Why?" alone says nothing)

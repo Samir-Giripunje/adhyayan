@@ -87,6 +87,9 @@ function LessonOf({ view, topics }) {
 // The dark side of the card: the file the next thing works on, its last whole lines in colour, and, when he has run it as
 // it stands, the names it left with their values. Only what is real: no run, no names. (data.js peekOf says which file.)
 const PEEK_LINES = 6;
+// Why no names stand under it.
+const noNames = (ran) => (!ran ? 'Run it to see its names and their values here.' : ran.how !== 'done' ? 'It did not run to its end, so there are no names to show.'
+  : ran.names.length ? 'It ran to its end. What its names hold is too long to show here.' : 'It ran to its end. There are no names in it yet.');
 function Peek({ view, files, topics, runs }) {
   const p = peekOf(view, files, topics);
   if (!p) return null;
@@ -101,7 +104,7 @@ function Peek({ view, files, topics, runs }) {
     <ol class="pg-peek-code" start=${lines[0]?.n || 1}>${lines.map((l) => html`<li key=${l.n} value=${l.n}><code class="cm-s-read" dangerouslySetInnerHTML=${{ __html: lit[l.n - 1] || ' ' }}></code></li>`)}</ol>
     ${names.length > 0 ? html`<dl class="pg-names" aria-label=${`The names it left when you ran it ${when(ran.at)}`}>${names.map((x) => html`<div key=${x.name}><dt>${x.name}</dt><dd data-type=${x.type}>${x.repr}</dd></div>`)}</dl>
       <small class="pg-peek-note">Its names after your run ${when(ran.at)}</small>`
-      : p.from !== 'start' && html`<small class="pg-peek-note">${ran ? 'It did not run to its end, so there are no names to show.' : 'Run it to see its names and their values here.'}</small>`}
+      : p.from !== 'start' && html`<small class="pg-peek-note">${noNames(ran)}</small>`}
   </figure>`;
 }
 

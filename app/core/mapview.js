@@ -3,6 +3,7 @@
 // Pure: they read a coursePath() result and never decide what the learner should do next.
 import { tagOf, shapeOf, hrefOf, hoursOf } from './steps.js';
 import { lessonLayout } from './lesson.js';
+import { unmark } from './util.js';
 
 export const VIEW_KEY = 'adhy.ui.v1';
 export const PHONE_MAX = 760;
@@ -121,17 +122,13 @@ export function stateWords(node, ev = null) {
 
 // The lesson's one-line answer, as a teaser: the first sentence of its "answer first" paragraph, without markdown.
 export function stripMd(md) {
-  return String(md || '')
+  return unmark(String(md || '')
     .replace(/```[\s\S]*?```/g, ' ')
     .replace(/\$\$[\s\S]*?\$\$/g, ' ')
     .replace(/!\[[^\]]*\]\([^)]*\)/g, ' ')
     .replace(/\[\[([^\]|]+)\|([^\]]+)\]\]/g, '$2')
     .replace(/\[\[([^\]]+)\]\]/g, '$1')
-    .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
-    .replace(/`([^`]*)`/g, '$1')
-    .replace(/(\*\*|__|\*|_)(.+?)\1/g, '$2')
-    .replace(/^#+\s*/gm, '')
-    .replace(/^>\s?/gm, '')
+    .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1'))
     .replace(/\s+/g, ' ')
     .trim();
 }

@@ -11,6 +11,7 @@ import { ChoiceMd, cleanTurn, cleanGuess, freshTurn, fmtNum, withUnit } from '..
 import { cleanOpen, freshOpen } from '../open.js';
 import { gradeTurn, answerOfTurn, initialTurn, isTyped, moveItem, fmtAmount, snap, normOutput } from '../../core/turn.js';
 import { pyTokens } from '../../core/codehtml.js';
+import { unmark as plain } from '../../core/util.js';
 import { getState } from '../../store.js';
 import { tutorStatus } from '../../core/tutor.js';
 import { useTutorBridge, refreshTutor, judgeAnswer } from '../../tutor-client.js';
@@ -161,8 +162,6 @@ export function Told({ block, rec, came = 'The answer' }) {
     ${block.explain_md && html`<div class="d-told-why"><dd><${Md} inline src=${block.explain_md} /></dd></div>`}
   </dl>`;
 }
-
-const plain = (md) => String(md ?? '').replace(/[*_`]/g, '');
 
 // block, rec, onChange: as app/views/turns.js. guess: it is a guess. byRun: a program beside it gives the answer.
 // closed: that run has happened. asked: it is his next move. lit: its key is the lit one. next: the words after a guess.

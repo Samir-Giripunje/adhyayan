@@ -1,4 +1,4 @@
-import { rng, shuffle, gradeRubric } from './util.js';
+import { rng, shuffle, gradeRubric, unmark } from './util.js';
 
 export function grade(q, choice) {
   if (choice == null || choice === '' || (Array.isArray(choice) && !choice.length && q.kind !== 'order')) return null;
@@ -35,7 +35,7 @@ export function grade(q, choice) {
   }
 }
 
-export const stripMd = (m) => (Array.isArray(m) ? m.join(' ') : String(m)).replace(/[*_`]/g, '').slice(0, 120);
+export const stripMd = (m) => unmark(m).slice(0, 120);
 
 export function initialOrder(q) {
   const r = rng(q.id);

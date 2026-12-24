@@ -6,11 +6,11 @@ import { on } from '../../looks/kit.js';
 import { leftRows, rightChoices, optionVerdict, COMPLEXITY_CLASSES, normBigO, rendererFor } from '../../core/items.js';
 import { traceCells } from '../../core/stock.js';
 import { afterVerdict } from '../../core/task.js';
+import { unmark as plain } from '../../core/util.js';
 import { displayOptions, AR } from '../items.js';
 import { ChoiceMd } from '../turns.js';
 import { Order } from './question.js';
 
-const plain = (md) => String(md ?? '').replace(/[*_`$]/g, '');
 
 // v: the answer · set(v): null when it is closed · res: gradeItem's result, once it was looked at
 // facts: a test shows only that it is closed, never what is right (res without `told`)

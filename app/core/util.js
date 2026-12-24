@@ -30,6 +30,18 @@ export const roundHalfUp = (x) => Math.floor(x + 0.5);
 // "-u0" in its id, so sd-u0a-… and sd-u0b-… are Units 1 and 2 (app batch 7, item 5).
 export const unitNumbers = (course) => Object.fromEntries((course?.stages || []).flatMap((s) => s.units || []).map((u, i) => [u, i + 1]));
 
+// Markdown as plain words, for a place that cannot draw it: a title in a list, a name for a screen reader. Only marks
+// go. What stands in code keeps every sign (`10 - 2 * 3`, `a > b`), and so does a sum among the words (10 - 2 * 3).
+const pairs = (x) => {
+  const next = x.replace(/(\*{1,3})(?=[^\s*])([^*]*?[^\s*])\1/g, '$2').replace(/(?<![\w_])(_{1,2})(?=[^\s_])(.*?[^\s_])\1(?![\w_])/g, '$2').replace(/\$(?=\S)([^$\n]*?\S)\$(?!\d)/g, '$1');
+  return next === x ? x : pairs(next);
+};
+export function unmark(md) {
+  const code = [];
+  const out = String(Array.isArray(md) ? md.join(' ') : md ?? '').replace(/(`+)([\s\S]*?[^`])\1(?!`)/g, (_, t, x) => `\u0002${code.push(t.length > 1 ? x.trim() : x) - 1}\u0002`);
+  return pairs(out).replace(/^(?:#{1,6}|>)\s+/gm, '').replace(/\u0002(\d+)\u0002/g, (_, i) => code[i]);
+}
+
 export function plain(src) {
   if (Array.isArray(src)) src = src.join(' ');
   return String(src || '').replace(/\$\$?([^$]+)\$\$?/g, '$1').replace(/[*_`#>\[\]]/g, '').replace(/\s+/g, ' ').trim();
