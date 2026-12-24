@@ -151,6 +151,7 @@ describe('step 11 · the vertical slice through the v2 flow · light', () => {
       await page.getByTestId('result').waitFor();
       await page.getByTestId('result-next').click();
       await page.waitForFunction(() => JSON.parse(localStorage.getItem('adhy.progress.v1')).events.some((e) => e.type === 'analysis.done' && e.attempt.startsWith('unit-')));
+      await page.waitForFunction(() => !/^#\/(analysis|next)\//.test(location.hash)); // sent on, and arrived
       const proven = await page.evaluate(async (ids) => { const m = await import('./app/store.js'); return ids.filter((t) => m.getDerived().E.topics[t]?.fullProofDay != null); }, U0_ROUTE);
       assert.equal(proven.length, U0_ROUTE.length - 1, `proven: ${proven.join(', ')}`);
       assert.ok(!proven.includes(FAIL));
