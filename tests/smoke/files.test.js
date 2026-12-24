@@ -20,7 +20,7 @@ async function open(bridge) {
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await page.goto(`${app.base}/index.html#/`);
-  await page.locator('.topbar .brand').waitFor();
+  await page.locator('.topbar .brand').waitFor({ state: 'attached' });
   return { page, errors, close: () => context.close() };
 }
 
@@ -73,7 +73,7 @@ test('on the website: the same, kept in this browser, and it says so', async () 
     assert.match(r.where.note, /kept in this browser/);
     assert.deepEqual([r.saved, r.list, r.shown], [true, ['report.py'], false]);
     await b.page.reload();
-    await b.page.locator('.topbar .brand').waitFor();
+    await b.page.locator('.topbar .brand').waitFor({ state: 'attached' });
     assert.equal(await b.page.evaluate(async () => (await (await import('/app/files.js')).readFile('report.py')).text), 'b\n');
     assert.deepEqual(b.errors, []);
   } finally { await b.close(); }

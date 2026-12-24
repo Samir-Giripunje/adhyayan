@@ -25,7 +25,7 @@ test('the real engine: connect, run, input, flood, check, >>>, and nothing left 
   page.setDefaultTimeout(WAIT_MS);
   try {
     await page.goto(`${app.base}/index.html#/`);
-    await page.locator('.topbar .brand').waitFor();
+    await page.locator('.topbar .brand').waitFor({ state: 'attached' });
     const out = await page.evaluate(async () => {
       const real = await import('./app/py-real.js');
       const res = { other: await real.connect('by-file'), ok: await real.connect('python') };

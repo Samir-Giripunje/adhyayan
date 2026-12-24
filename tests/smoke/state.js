@@ -39,7 +39,7 @@ export async function openWith(app, theme, hash, progress, { viewport = { width:
   page.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`));
   page.on('console', (m) => { if (m.type() === 'error' || /save failed|load failed/.test(m.text())) errors.push(`console: ${m.text()}`); });
   await page.goto(`${app.base}/index.html${hash}`);
-  await page.locator('.topbar .brand').waitFor();
+  await page.locator('.topbar .brand').waitFor({ state: 'attached' });
   return { page, errors, close: () => context.close() };
 }
 

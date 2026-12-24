@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-// The README's pictures: docs/media/demo.gif and demo.mp4 (a short guided tour, light theme) and a set of screenshots,
-// each in light and dark (docs/media/<name>-light.png, <name>-dark.png).
+// The README's pictures: docs/media/demo.gif and demo.mp4 (a short guided tour, by night) and a set of screenshots, each
+// by day and by night (docs/media/<name>-light.png, <name>-dark.png), in the two looks.
 //
 //   npm run media                                  everything
 //   node tools/readme-media.mjs --only shots       screenshots only (or --only gif)
@@ -14,12 +14,11 @@
 //      --courses; only the published courses are ever shown (tools/publish.mjs leaves out every local-only section);
 //   2. builds a course catalogue from them with tools/publish.mjs and serves it on 127.0.0.1;
 //   3. starts the app (bridge/start.mjs) on free ports with ADHY_HOME set to a fresh folder inside the work folder,
-//      gets two courses from that catalogue the way Explore → Get does, and seeds believable progress through the
-//      app's own progress format (a learner a week into System design, with Python decorators started);
+//      gets its courses from that catalogue the way Explore → Get does, and seeds believable progress through the
+//      app's own progress format (a learner a few weeks into Python, with System Design begun);
 //   4. answers Ask Diya with a scripted reply streamed through a stand-in tutor: no AI provider is ever called;
 //   5. drives the app with Playwright for the screenshots and the recorded tour (a drawn cursor shows each click), then
-//      encodes the GIF and MP4 with ffmpeg and shrinks the PNGs (pngquant when installed). The lesson screens walk the
-//      flow lesson sd-http (guess, Continue, turns); what they click is read from its topic.json (lessonPlan).
+//      encodes the GIF and MP4 with ffmpeg and shrinks the PNGs (pngquant when installed).
 //
 // It never reads or writes ~/Adhyayan, never binds the ports other servers on this machine use, and removes its work
 // folder at the end (unless --work or --keep). It is not part of npm test.
@@ -35,7 +34,7 @@ import { listen } from '../bridge/server.mjs';
 import { planModel } from '../app/core/model.js';
 import { makeWalker } from '../app/core/walk.js';
 import { dayIndex } from '../app/core/cal.js';
-import { nextTopics } from '../app/core/planner.js';
+import { unitObligation } from '../app/core/obligations.js';
 
 const ROOT = fileURLToPath(new URL('../', import.meta.url));
 const OUT = join(ROOT, 'docs', 'media');
@@ -118,15 +117,15 @@ async function serveFolder(dir) {
 // ── 2. The scripted tutor ───────────────────────────────────────────────────────────────────────────────────────
 
 // The doubt asked in the tour and in the Ask Diya screenshot, and the answer the stand-in tutor streams back. It is
-// about the lesson on screen (HTTP: requests, methods and status codes).
-export const DOUBT = 'Why is PUT safe to retry but POST is not?';
+// about the screen it is asked on (LOOP below).
+export const DOUBT = 'Why does it stop at 1800 and not at 1500?';
 export const ANSWER = [
-  'Because **PUT is idempotent** and POST is not.\n\n',
-  '- `PUT /users/42` means *"make user 42 look exactly like this"*. Send it twice and the server ends up in the same state.\n',
-  '- `POST /orders` means *"create an order"*. Every copy that arrives creates another one.\n\n',
-  'So after a timeout, retrying a PUT is harmless, but retrying a POST can charge someone twice. ',
-  'That is why payment APIs ask for an **idempotency key** with each POST.',
-]
+  'Because the loop only looks at the total **between** passes.\n\n',
+  '- After three passes `logged` is 1350. That is under 1500, so a fourth pass starts.\n',
+  '- The fourth pass adds a **whole** 450, and `logged` becomes 1800.\n',
+  '- Now `1800 < 1500` is false, so the loop ends.\n\n',
+  'Nothing checks the total in the middle of a pass.',
+];
 
 function scriptedProviders() {
   const models = [{ id: 'opus', resolved: 'claude-opus-5-5', label: 'Opus 5.5', efforts: ['low', 'high'] }];
@@ -168,49 +167,49 @@ function loadCourse(root, id, budget = {}) {
   return { course, items, sealed, model };
 }
 
-// The budget a learner picks on the course page (app/views/preview.js start): `minutes` a day on the course's days.
+// The budget a learner picks on the course page (app/views/pages/preview.js start): `minutes` a day on the course's days.
 function budgetFor(root, id, minutes) {
   const b = readJson(join(root, 'courses', id, 'course.json')).budget;
   return { daily_min: minutes, days: b.days, test_share: b.test_share, weekly_slot: b.weekly_slot, review_min: Math.max(15, Math.round(0.25 * minutes)) };
 }
 
-// A learner who started `id` from its course page (the same events Start course writes), then studied with the app's
-// own planner and evidence rules, getting most answers right (every `miss`-th one wrong, so the recall cards have
-// something to bring back). Walks until the next lesson would be `until`, starting as many days back as it takes to
-// get there on the last study day up to `endsAgo` days before today.
+// A learner who started `id` from its course page (the same events Start course writes) and then did one lesson a day:
+// read it, practised it, and at the end of a unit its project and its test. Every `miss`-th answer in a test is wrong.
+// Stops when `until` has been read and not yet practised, `endsAgo` days ago.
 function walk(root, id, { until, minutes, dev, miss = 7, endsAgo = 1 }) {
   const budget = budgetFor(root, id, minutes);
-  const c = loadCourse(root, id, budget);
-  const diffsDir = join(root, 'courses', id, 'diffs');
-  const diffs = existsSync(diffsDir) ? readdirSync(diffsDir).filter((f) => f.endsWith('.json')).map((f) => readJson(join(diffsDir, f)).id).filter(Boolean) : [];
-  const today = dayIndex(Date.now());
-  for (let back = endsAgo + 1; back < 60; back++) {
-    let n = 0;
-    const learner = { answer: () => ({ correct: (n++ % miss) !== miss - 1, confidence: n % 3 ? 'sure' : 'think' }) };
-    const w = makeWalker({ model: c.model, items: c.items, sealed: c.sealed, learner, dev });
-    w.setDay(today - back);
-    for (const diff of diffs) w.emit('plan.diff', { diff, status: 'rejected' });
+  const c = loadCourse(root, id, budget), m = c.model;
+  const go = (first) => {
+    let n = 0, d = first;
+    const todo = [];
+    const learner = { execute: () => todo.splice(0), answer: ({ ctx }) => ({ correct: ctx !== 'paper' || (n++ % miss) !== miss - 1, confidence: 'sure' }) };
+    const w = makeWalker({ model: m, items: c.items, sealed: c.sealed, learner, dev });
+    const day = (...work) => { todo.push(...work.map((it) => ({ it: { min: 20, ...it }, min: it.min || 20 }))); for (let k = 0; k < 9 && !w.studyDay(d++); k++); todo.length = 0; };
+    w.setDay(d);
     w.emit('adopt', { course: id, depth: c.course.goal.depth, budget, sittings: 1, route_version: c.course.committed_route.version, diffs: [] });
-    let reached = null;
-    for (let d = today - back; d <= today - endsAgo; d++) {
-      w.studyDay(d);
-      if (nextTopics(c.model, w.E)[0] === until) { reached = d; break; }
+    for (const u of m.unitOrder) {
+      for (const t of m.units[u].route) {
+        const read = { kind: 'learn', topic: t, beats: m.info[t].beats.map((b) => b.id), exit: true };
+        if (t === until) { day(read); return { events: w.log, budget, last: d - 1 }; }
+        day(read, { kind: 'set', topics: [{ id: t, kcs: m.info[t].kcs }] });
+      }
+      if (m.units[u].project) { w.setDay(d); w.emit('project.finish', { course: id, unit: u, title: m.units[u].project }); }
+      const ob = unitObligation(m, w.E, u, d);
+      if (ob) day({ kind: 'paper', ob, part: ob.entries, ref: ob.id }, { kind: 'analysis', ref: ob.id, pending: true, min: 5 });
     }
-    if (reached != null && reached >= today - endsAgo - 2) return { events: w.log, budget, last: reached }; // weekends are not study days
-  }
-  throw new Error(`could not walk ${id} to ${until}`);
+    throw new Error(`could not walk ${id} to ${until}`);
+  };
+  const today = dayIndex(Date.now());
+  return go(today - endsAgo - (go(today - 60).last - (today - 60)));
 }
 
 function demoProgress(root) {
-  const sd = walk(root, 'system-design', { until: 'sd-http', minutes: 30, dev: 'demo' });
-  const pd = walk(root, 'python-decorators', { until: 'pd-what-is-a-decorator', minutes: 30, dev: 'demo-py', miss: 5, endsAgo: 3 });
-  const events = [...sd.events, ...pd.events].sort((a, b) => a.ts - b.ts);
-  // Run on a Monday, the learner's last study day is Friday and the weekend would show a broken streak: the app's own
-  // clock (the demo clock) is set back so that the last study day is yesterday.
-  const clock = Math.min(0, sd.last + 1 - dayIndex(Date.now()));
+  const py = walk(root, 'python', { until: LOOP.topic, minutes: 45, dev: 'demo' });
+  const sd = walk(root, 'system-design', { until: 'sd-dns', minutes: 30, dev: 'demo-sd', endsAgo: 4 });
+  const events = [...py.events, ...sd.events].sort((a, b) => a.ts - b.ts);
   return {
     format: 'adhy.progress/1', device: 'demo', seq: events.length, created: events[0].ts, updated: events.at(-1).ts, events, cards: {}, notes: {}, drafts: {},
-    settings: { theme: 'system', plain: false, clock_offset_days: clock, worker: 'off', weekly_target: 4, tutor: 'claude-code', reduced_motion: false, course: 'system-design', budgets: { 'system-design': sd.budget, 'python-decorators': pd.budget } },
+    settings: { theme: 'system', look: 'house', plain: false, clock_offset_days: 0, worker: 'off', weekly_target: 4, tutor: 'claude-code', reduced_motion: false, course: 'python', budgets: { python: py.budget, 'system-design': sd.budget } },
   };
 }
 
@@ -230,13 +229,13 @@ async function setUp() {
     builds: null, changes: null, lessons: null, opener: () => {}, allowLocalHttp: true, log: () => {},
   });
   // Explore → Get, as the page does it: download, check, install.
-  for (const id of ['system-design', 'python-decorators']) s.packs.apply((await s.packs.get(id, cat.now)).id);
+  for (const id of ['system-design', 'python']) s.packs.apply((await s.packs.get(id, cat.now)).id);
   const progress = demoProgress(library);
   progress.settings.catalog_url = cat.now;
   s.me.migrate({ device: 'demo', progress });
   // Every screen starts from this same progress (a screen that answers something must not change the next one).
-  const reset = () => s.me.replace({ device: 'demo', progress, reason: 'restore' });
-  // For the Library: Python decorators as it was got from the earlier catalogue, so the current one offers an update.
+  const reset = (look = 'house') => s.me.replace({ device: 'demo', progress: { ...progress, settings: { ...progress.settings, look } }, reason: 'restore' });
+  // For the Library: Python decorators, got from the earlier catalogue, so the current one offers an update.
   const olderPython = async () => s.packs.apply((await s.packs.get(LATER_LESSON.course, cat.earlier)).id);
   log(`app: ${s.url}`);
   return { s, cat, courses, progress, reset, olderPython };
@@ -275,10 +274,10 @@ function pageHelpers(page, base) {
     // Opens a screen and waits for it to settle: the content is drawn, the fonts are in, nothing is still moving.
     async open(hash) {
       await page.goto(`${base}index.html${hash}`);
-      await page.locator('.topbar .brand').waitFor();
+      await page.locator('.topbar').waitFor({ state: 'attached' });
       await h.settle();
     },
-    async settle(ms = 400) {
+    async settle(ms = 1900) { // Diya's flame takes her place last
       await page.evaluate(() => document.fonts.ready);
       await page.waitForFunction(() => !document.documentElement.hasAttribute('data-route-pending') && !document.querySelector('[aria-busy="true"], .skeleton'), null, { timeout: 15000 }).catch(() => {});
       await page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== 'running' || a.effect?.getComputedTiming().iterations === Infinity), null, { timeout: 8000 }).catch(() => {});
@@ -332,8 +331,8 @@ function pageHelpers(page, base) {
   return h;
 }
 
-async function newPage(browser, env, { theme, viewport, scale = 1, cursor = false }) {
-  await env.reset();
+async function newPage(browser, env, { theme, look, viewport, scale = 1, cursor = false }) {
+  await env.reset(look);
   const context = await browser.newContext({ colorScheme: theme, viewport, deviceScaleFactor: scale, reducedMotion: 'no-preference' });
   if (cursor) await context.addInitScript(CURSOR);
   const page = await context.newPage();
@@ -346,72 +345,27 @@ async function newPage(browser, env, { theme, viewport, scale = 1, cursor = fals
 
 // ── 6. Screenshots ──────────────────────────────────────────────────────────────────────────────────────────────
 
-const LESSON = '#/c/system-design/t/sd-http';
-// What the screens click in the flow lesson, read from the lesson itself (atlas/topics/sd-http/topic.json), so a
-// rewritten lesson changes the clicks rather than breaking them: the guess's right option, the first chips turn (its
-// step and its right options), the first sort turn and the step that explains idempotency.
-let PLAN = null;
-function lessonPlan(courses) {
-  const t = readJson(join(courses, 'atlas', 'topics', 'sd-http', 'topic.json'));
-  if (!Array.isArray(t.flow)) throw new Error('sd-http is not a flow lesson');
-  const opts = (turn) => turn.spec.options;
-  const guess = opts(t.hook.guess).find((o) => o.correct === true).id;
-  const at = (pred) => { const i = t.flow.findIndex(pred); if (i < 0) throw new Error('sd-http: a step the media needs is missing'); return i + 1; };
-  const chipsStep = at((s) => s.turn?.form === 'pick' && s.turn.spec.layout === 'chips' && s.turn.spec.multi);
-  const chips = t.flow[chipsStep - 1].turn;
-  const right = opts(chips).filter((o) => o.correct === true).map((o) => o.id);
-  const sortStep = at((s) => s.turn?.form === 'sort');
-  const sort = t.flow[sortStep - 1].turn;
-  const idem = t.flow.findIndex((s) => /idempotent/i.test(`${s.title} ${s.md || ''}`) && !s.turn) + 1 || sortStep;
-  return {
-    guess, chipsStep, chipsTurn: chips.id, right,
-    // the sort as one wrong try: every item in its group (by the group's label), except the first item that belongs in
-    // the second group, placed in the first
-    sortStep, sortTurn: sort.id,
-    sortTry: (() => {
-      const label = (id) => sort.spec.buckets.find((b) => b.id === id).label;
-      const miss = sort.spec.items.find((x) => x.bucket === sort.spec.buckets[1].id).id;
-      return sort.spec.items.map((x) => (x.id === miss ? sort.spec.buckets[0].label : label(x.bucket)));
-    })(),
-    idemStep: idem,
-  };
-}
+// The screen the pictures and the tour stand on: "Write the loop yourself" in Python's lesson on while loops.
+const LOOP = { topic: 'py-while-loops', stop: 6, lines: ['while logged < limit:', '    logged += 450', '    days += 1'] };
+const loopPage = `#/c/python/t/${LOOP.topic}/${LOOP.stop}`;
+const VIEW = { width: 1440, height: 900 };
 
-// Through the flow lesson the quick way (screenshots): the guess locked in, then Continue up to step `upTo`.
-async function lessonTo(page, h, upTo) {
-  await h.open(LESSON); await h.closeDiskNote();
-  const guess = page.getByTestId('flow-guess');
-  await guess.locator(`[data-option="${PLAN.guess}"]`).click();
-  await page.getByTestId('guess-lock').click();
-  await page.getByTestId('flow-answer').waitFor();
-  for (let k = 1; k <= upTo; k++) {
-    await page.getByTestId('flow-continue').click();
-    await page.locator(`[data-testid="flow-step"][data-step="${k}"]`).waitFor();
-  }
-  await h.settle();
+// Puts the loop where the comment stands (line 4), at once or typed as a learner would.
+async function writeLoop(page, { typing = false } = {}) {
+  await page.locator('.d-page .CodeMirror').waitFor();
+  await page.evaluate(() => { const cm = document.querySelector('.d-page .CodeMirror').CodeMirror; cm.focus(); cm.replaceRange('', { line: 3, ch: 0 }, { line: 3, ch: cm.getLine(3).length }, '+input'); cm.setCursor({ line: 3, ch: 0 }); });
+  const put = (text) => page.evaluate((t) => { const cm = document.querySelector('.d-page .CodeMirror').CodeMirror; cm.replaceSelection(t, 'end', '+input'); }, text);
+  if (!typing) return put(LOOP.lines.join('\n'));
+  for (const ch of LOOP.lines.join('\n')) { await put(ch); await sleep(ch === '\n' ? 160 : 34); }
 }
-const chipsTurn = (page) => page.locator(`[data-testid="turn"][data-turn="${PLAN.chipsTurn}"]`);
-async function pickChips(turn, ids) { for (const id of ids) await turn.locator(`[data-option="${id}"]`).click(); }
-// The practice item whose wording is on screen (the recall screen), from the courses the screens use.
-let COURSES = null;
-const plainMd = (md) => String(md).replace(/[*_`]/g, '').replace(/\s+/g, ' ').trim();
-function recallItem(text) {
-  const topics = join(COURSES, 'atlas', 'topics');
-  for (const t of readdirSync(topics)) {
-    for (const x of maybeJson(join(topics, t, 'items.json'), [])) if (x.prompt_md && text.includes(plainMd(x.prompt_md))) return x;
-  }
-  return null;
+async function runLoop(page, press = (at) => at.click()) {
+  await press(page.getByTestId('desk-run'));
+  await page.getByTestId('desk-result').waitFor({ timeout: 90000 });
+  await page.locator('[data-testid="desk-sentence"][data-is="ok"]').waitFor({ timeout: 90000 });
 }
-// No hover left on whatever was clicked last.
-const parkMouse = (page) => page.mouse.move(2, 790);
-
-const TRY_IT = '#/c/python-decorators/a/python-decorators-tryit-pd-decoration-time';
-// Half of the fix: the registration moved to decoration time, the call counter not added yet, so the checks show
-// both a pass and a helpful fail.
-const HALF_FIXED = 'registry = []\n\n\ndef tracked(func):\n    """Record func\'s name in registry once, when it is decorated,\n    and count every call in wrapper.calls."""\n    registry.append(func.__name__)\n\n    def wrapper(*args, **kwargs):\n        return func(*args, **kwargs)\n    wrapper.calls = 0\n    return wrapper\n';
 
 async function askDiya(page, h, { typing = false } = {}) {
-  const ask = page.getByTestId('stepbar').getByRole('button', { name: 'Ask Diya' });
+  const ask = page.getByTestId('ask-diya');
   await (typing ? h.click(ask) : ask.click());
   const panel = page.locator('aside.tutor');
   await panel.getByTestId('tutor-chip').filter({ hasText: 'live' }).waitFor();
@@ -421,131 +375,26 @@ async function askDiya(page, h, { typing = false } = {}) {
   await panel.getByTestId('live-tag').first().waitFor({ timeout: 20000 });
   return panel;
 }
+// No hover left on whatever was clicked last.
+const parkMouse = (page) => page.mouse.move(2, VIEW.height - 4);
 
-// name → how to get the screen ready. Each runs in a fresh page at 1280×800.
+// name → how to get the screen ready. Each runs in a fresh page; `look` is House unless it says Code.
+const lesson = { async run({ page, h }) { await h.open(loopPage); await h.closeDiskNote(); await writeLoop(page); await runLoop(page); await parkMouse(page); await h.settle(); } };
 const SHOTS = {
-  // Home in a taller window: its last row (courses to get) is half the point.
-  home: { what: 'Home: the course in progress, your other course, and courses to get', viewport: { width: 1280, height: 1280 }, async run({ h }) { await h.open('#/'); await h.closeDiskNote(); } },
-  explore: { what: 'Explore courses: the catalogue, with Get on the courses not on this computer yet', viewport: { width: 1280, height: 896 }, async run({ h }) { await h.open('#/explore'); await h.closeDiskNote(); } },
-  'course-map': {
-    what: 'The course map: what is done, what is due for recall, and where you are',
-    async run({ page, h }) {
-      await h.open('#/c/system-design'); await h.closeDiskNote();
-      // "Up next" at the top, then the map's controls, the first level and its unit (the next unit starts below).
-      await h.scrollTo(page.locator('.cmap-bar'), { offset: 196 });
-      await h.settle();
-    },
-  },
-  lesson: {
-    what: 'A flow lesson part-way: the progress rail, the question, the guess locked in beside the answer, and the first step',
-    viewport: { width: 1280, height: 1300 },
-    async run({ page, h }) {
-      await lessonTo(page, h, 1);
-      await parkMouse(page);
-      await page.evaluate(() => document.activeElement?.blur());
-      // the first step's end just above the step bar
-      await h.scrollBottomTo(page.locator('[data-testid="flow-step"][data-step="1"]'), 1300 - 96);
-      await h.settle();
-    },
-  },
-  'lesson-turn': {
-    what: 'A turn inside a lesson: sort the requests, and a wrong group gets its reason',
-    viewport: { width: 1280, height: 1000 },
-    async run({ page, h }) {
-      await lessonTo(page, h, PLAN.sortStep);
-      const turn = page.locator(`[data-testid="turn"][data-turn="${PLAN.sortTurn}"]`);
-      const rows = turn.locator('.fl-sort > li');
-      for (let i = 0; i < PLAN.sortTry.length; i++) await rows.nth(i).getByRole('radio', { name: PLAN.sortTry[i], exact: true }).click();
-      await turn.getByTestId('turn-check').click();
-      await turn.locator('.fl-fb.wrong').waitFor();
-      await parkMouse(page);
-      await page.evaluate(() => document.activeElement?.blur());
-      await h.settle();
-      await h.scrollTo(page.locator(`[data-testid="flow-step"][data-step="${PLAN.sortStep}"]`), { offset: 96 });
-      await h.settle();
-    },
-  },
-  recall: {
-    what: 'Spaced recall: a question from an earlier lesson comes back, with the reason for each answer',
-    async run({ page, h }) {
-      await h.open('#/review'); await h.closeDiskNote();
-      // Which question comes back first depends on the day and the courses: it is looked up in the course files by its
-      // wording and answered right (a choice question; or the private-ranges match, by its selects).
-      const shown = (await page.locator('.app-body').innerText()).replace(/\s+/g, ' ');
-      const item = recallItem(shown);
-      if (item?.kind === 'single' || item?.kind === 'multi') {
-        for (const o of item.options.filter((x) => x.correct === true)) {
-          await page.locator('.app-body .opt').filter({ hasText: plainMd(o.md) }).first().click();
-        }
-      } else {
-        const want = ['10.0.0.0 – 10.255.255.255', '172.16.0.0 – 172.31.255.255', '192.168.0.0 – 192.168.255.255'];
-        const sels = page.locator('.app-body select');
-        for (let k = 0; k < want.length; k++) await sels.nth(k).selectOption({ label: want[k] });
-      }
-      await parkMouse(page);
-      await page.getByRole('button', { name: 'Check', exact: true }).click();
-      await parkMouse(page);
-      await page.getByText('Correct', { exact: true }).waitFor();
-      // The "+5 XP" note comes a moment later and leaves by itself.
-      await page.getByTestId('xp-toast').waitFor({ timeout: 4000 }).catch(() => {});
-      await page.getByTestId('xp-toast').waitFor({ state: 'detached', timeout: 8000 }).catch(() => {});
-      await h.settle();
-    },
-  },
-  'ask-diya': {
-    what: 'Ask Diya: a doubt answered inside the lesson, about what is on screen',
-    async run({ page, h }) {
-      // at the step on idempotent methods, which the doubt is about (the turn before it answered)
-      await lessonTo(page, h, PLAN.chipsStep);
-      const turn = chipsTurn(page);
-      await pickChips(turn, PLAN.right);
-      await turn.getByTestId('turn-check').click();
-      for (let k = PLAN.chipsStep + 1; k <= PLAN.idemStep; k++) {
-        await page.getByTestId('flow-continue').click();
-        await page.locator(`[data-testid="flow-step"][data-step="${k}"]`).waitFor();
-      }
-      await h.settle();
-      await h.scrollTo(page.locator(`[data-testid="flow-step"][data-step="${PLAN.idemStep}"]`), { offset: 96 });
-      const panel = await askDiya(page, h);
-      await parkMouse(page);
-      // The doubt and the whole answer, from the top of the thread (it scrolls to its end by itself).
-      const fits = await panel.locator('.thread').evaluate((box) => {
-        box.scrollTop = 0;
-        const answer = box.querySelector('.msg.ai:not(.thinking)');
-        return !!answer && answer.getBoundingClientRect().bottom <= box.getBoundingClientRect().bottom;
-      });
-      if (!fits) log('ask-diya: the answer is taller than the thread; shorten ANSWER');
-      await h.settle();
-    },
-  },
-  python: {
-    what: 'A hands-on task: real Python runs in the app, and each check says what went wrong',
-    async run({ page, h }) {
-      await h.open(TRY_IT); await h.closeDiskNote();
-      await page.locator('.CodeMirror').waitFor();
-      await page.evaluate((code) => document.querySelector('.CodeMirror').CodeMirror.setValue(code), HALF_FIXED);
-      await page.getByRole('button', { name: 'Run visible checks' }).click();
-      await page.getByText(/3 of 4 pass/).waitFor({ timeout: 90000 });
-      // The checks take room from the editor: scroll it to the function, so both halves of the change show.
-      await page.evaluate(() => {
-        const cm = document.querySelector('.CodeMirror').CodeMirror;
-        const y = cm.heightAtLine(3, 'local') - 6;
-        for (let el = cm.getScrollerElement(); el && el !== document.body; el = el.parentElement) {
-          if (el.scrollHeight > el.clientHeight + 4 && /auto|scroll/.test(getComputedStyle(el).overflowY)) { el.scrollTop = y; break; }
-        }
-      });
-      await h.settle();
-    },
-  },
+  home: { async run({ h }) { await h.open('#/'); await h.closeDiskNote(); } },
+  'home-code': { look: 'code', async run({ h }) { await h.open('#/'); await h.closeDiskNote(); } },
+  unit: { async run({ h }) { await h.open('#/c/python/u/py-u3-control-flow'); await h.closeDiskNote(); } },
+  path: { look: 'code', async run({ h }) { await h.open('#/c/python'); await h.closeDiskNote(); } },
+  lesson,
+  'lesson-code': { ...lesson, look: 'code' },
+  recall: { async run({ h }) { await h.open('#/review'); await h.closeDiskNote(); } },
+  'ask-diya': { look: 'code', async run({ page, h }) { await lesson.run({ page, h }); await askDiya(page, h); await parkMouse(page); await h.settle(); } },
+  explore: { async run({ h }) { await h.open('#/explore'); await h.closeDiskNote(); } },
   library: {
-    what: 'Library: courses on this computer, with an update waiting and what it adds',
-    async before(env) { env.s.packs.remove(LATER_LESSON.course); await env.olderPython(); },
-    async after(env) { env.s.packs.apply((await env.s.packs.get(LATER_LESSON.course, env.cat.now)).id); },
-    async run({ page, h }) {
-      await h.open('#/library'); await h.closeDiskNote();
-      await page.getByText('Update available').first().waitFor();
-      await h.settle();
-    },
+    look: 'code',
+    before: (env) => env.olderPython(),
+    after: (env) => env.s.packs.remove(LATER_LESSON.course),
+    async run({ page, h }) { await h.open('#/library'); await h.closeDiskNote(); await page.getByText('Update available').first().waitFor(); await h.settle(); },
   },
 };
 
@@ -563,7 +412,7 @@ async function screenshots(browser, env) {
     if (pick && !pick.includes(name)) continue;
     if (shot.before) await shot.before(env);
     for (const theme of ['light', 'dark']) {
-      const p = await newPage(browser, env, { theme, viewport: shot.viewport || { width: 1280, height: 800 }, scale: 2 });
+      const p = await newPage(browser, env, { theme, look: shot.look, viewport: VIEW, scale: 2 });
       try {
         await shot.run(p);
         const file = join(raw, `${name}-${theme}.png`);
@@ -581,71 +430,52 @@ async function screenshots(browser, env) {
 
 // ── 7. The tour (demo.gif, demo.mp4) ────────────────────────────────────────────────────────────────────────────
 
-const TOUR_VIEW = { width: 1200, height: 750 };
+const TOUR_VIEW = { width: 1280, height: 800 };
 
 async function tour(page, h) {
   const at = [];
   const beat = (what) => at.push({ what, t: Date.now() });
   await h.open('#/');
   await h.closeDiskNote();
-  await page.evaluate(() => window.tourCursor?.move(860, 470, 0));
+  await page.evaluate(() => window.tourCursor?.move(560, 640, 0));
   await sleep(300);
   // ---- the take starts here ----
   const start = Date.now();
-  beat('Home');
-  await sleep(650);
-  await h.click(page.getByRole('link', { name: 'See all' }).first(), { after: 200 });
-  await h.settle(150);
-  beat('Explore courses');
-  await sleep(650);
-  await h.click(page.locator('[data-testid="cat-card"][data-course="system-design"] [data-testid="cat-continue"]'), { after: 200 });
-  await h.settle(150);
-  beat('Course map');
-  await sleep(300);
-  await h.scrollTo(page.locator('.cmap-bar'), { offset: 70, ms: 550 });
-  await sleep(250);
-  await h.click(page.getByTestId('course-map').getByText('HTTP: requests, methods and status codes').first(), { after: 200 });
-  beat('Lesson details');
-  await sleep(800);
-  await h.click(page.getByTestId('drawer-open'), { after: 200 });
-  await h.settle(150);
-  beat('Lesson: guess first');
-  await sleep(450);
-  await h.click(page.getByTestId('flow-guess').locator(`[data-option="${PLAN.guess}"]`), { glide: 420, after: 100 });
-  await h.click(page.getByTestId('guess-lock'), { glide: 380, after: 200 });
-  beat('Your guess beside the answer');
-  await h.scrollBottomTo(page.getByTestId('flow-continue'), TOUR_VIEW.height - 90, { ms: 450 });
-  await sleep(800);
-  beat('Steps, one at a time');
-  // The step bar covers the window's last 70 px: what is clicked next is scrolled up above it first, as a learner would.
-  const above = async (loc) => {
-    const b = await loc.boundingBox();
-    if (b.y + b.height > TOUR_VIEW.height - 96) await h.scrollBottomTo(loc, TOUR_VIEW.height - 100, { ms: 380 });
-  };
-  const cont = page.getByTestId('flow-continue');
-  for (let k = 1; k <= PLAN.chipsStep; k++) {
-    await above(cont);
-    await h.click(cont, { glide: k === 1 ? 380 : 260, after: k === PLAN.chipsStep ? 450 : 520 });
-  }
-  // One right try here (the lesson-turn screenshot shows a wrong one with its reason): the tour stays short.
-  beat('Your turn');
-  const turn = chipsTurn(page);
-  await above(turn);
-  for (const id of PLAN.right) await h.click(turn.locator(`[data-option="${id}"]`), { glide: 220, after: 40 });
-  await h.click(turn.getByTestId('turn-check'), { glide: 320, after: 80 });
-  await h.scrollBottomTo(cont, TOUR_VIEW.height - 90, { ms: 450 });
-  beat('Feedback: right, and why');
+  beat('Home: the house of the course');
   await sleep(1300);
+  await h.click(page.getByRole('link', { name: 'Look into the room' }), { after: 200 });
+  await page.getByTestId('room').waitFor();
+  await h.settle(150);
+  beat('The room of the unit');
+  await sleep(1000);
+  await h.click(page.locator('.lk-row[aria-current]').first(), { after: 200 });
+  await page.locator('.d-page[data-ready]').waitFor();
+  await h.settle(500);
+  beat('A lesson');
+  await sleep(1100);
+  await h.open(loopPage);
+  await page.evaluate(() => window.tourCursor?.move(700, 420, 0));
+  beat('Write the loop yourself');
+  await sleep(600);
+  await writeLoop(page, { typing: true });
+  await sleep(300);
+  await runLoop(page, (at) => h.click(at));
+  beat('Run: what it printed, and the check');
+  await sleep(1800);
+  await h.click(page.locator('[data-testid="look-code"]'), { after: 200 });
+  await h.settle(150);
+  beat('The same screen in the other look');
+  await sleep(1600);
   beat('Ask Diya');
   await askDiya(page, h, { typing: true });
-  beat('Answer streamed in');
-  await sleep(1700);
+  beat('The answer');
+  await sleep(2400);
   return { start, end: Date.now(), at: at.map((b) => ({ what: b.what, s: Math.max(0, (b.t - start) / 1000) })) };
 }
 
 // Records the tour with the browser's own frame stream (sharp frames, real timing), then encodes the MP4 and the GIF.
 async function recordTour(browser, env) {
-  const p = await newPage(browser, env, { theme: 'light', viewport: TOUR_VIEW, scale: 1, cursor: true });
+  const p = await newPage(browser, env, { theme: 'dark', viewport: TOUR_VIEW, scale: 1, cursor: true });
   const frames = [];
   const cdp = await p.context.newCDPSession(p.page);
   cdp.on('Page.screencastFrame', async ({ data, metadata, sessionId }) => {
@@ -682,7 +512,7 @@ async function recordTour(browser, env) {
 
   const mp4 = join(OUT, 'demo.mp4'), gif = join(OUT, 'demo.gif'), palette = join(dir, 'palette.png');
   run(FFMPEG, ['-y', '-loglevel', 'error', '-f', 'concat', '-safe', '0', '-i', join(dir, 'list.txt'), '-vf', 'fps=30,format=yuv420p', '-c:v', 'libx264', '-preset', 'slow', '-crf', '24', '-movflags', '+faststart', '-an', mp4]);
-  const vf = 'fps=12,scale=1200:-1:flags=lanczos'; // 12 a second keeps the GIF near 5.5 MB
+  const vf = 'fps=12,scale=1100:-1:flags=lanczos'; // 12 a second keeps the GIF small
   run(FFMPEG, ['-y', '-loglevel', 'error', '-i', mp4, '-vf', `${vf},palettegen=max_colors=128:stats_mode=diff`, palette]);
   run(FFMPEG, ['-y', '-loglevel', 'error', '-i', mp4, '-i', palette, '-lavfi', `${vf}[x];[x][1:v]paletteuse=dither=bayer:bayer_scale=5:diff_mode=rectangle`, gif]);
   log(`demo.mp4  ${Math.round(statSync(mp4).size / 1024)} KB · demo.gif  ${Math.round(statSync(gif).size / 1024)} KB · ${((took.end - took.start) / 1000).toFixed(1)} s`);
@@ -692,8 +522,6 @@ async function recordTour(browser, env) {
 
 async function main() {
   const env = await setUp();
-  PLAN = lessonPlan(env.courses);
-  COURSES = env.courses;
   if (flag('--serve')) {
     console.log(`\n  ${env.s.url}\n  catalogue ${env.cat.now}\n  Ctrl+C stops.\n`);
     const quit = async () => { await env.s.stop({ graceMs: 0 }); env.cat.server.close(); process.exit(0); };

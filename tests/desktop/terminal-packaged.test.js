@@ -29,7 +29,7 @@ async function launch(user) {
   const page = await app.firstWindow();
   page.setDefaultTimeout(90000);
   await page.waitForURL(/^http:\/\/127\.0\.0\.1:\d+\//);
-  await page.locator('.topbar .brand').waitFor();
+  await page.locator('.topbar .brand').waitFor({ state: 'attached' });
   await page.evaluate(async () => {
     const term = await import('./app/term.js');
     window.seen = {};
@@ -153,7 +153,7 @@ test('the built app asks before anything runs once it has shown a course that is
   assert.equal(await page.getByTestId('py-closed').count(), 1);
   assert.equal(await tryOpen(page), 'closed_by_you');
   await page.reload();
-  await page.locator('.topbar .brand').waitFor();
+  await page.locator('.topbar .brand').waitFor({ state: 'attached' });
   await ready(page);
   assert.deepEqual(await run(page, WHERE), ['emscripten', 'pyodide']);
   assert.equal(await tryOpen(page), 'closed_by_you', 'still closed after a reload');

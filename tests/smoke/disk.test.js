@@ -41,7 +41,7 @@ async function browser(theme, b, hash, { seed, clipboard = false } = {}) {
   // A stale write answers 409 by design (the page merges and sends again); the browser logs that response as an error.
   page.on('console', (m) => { if ((m.type() === 'error' && !/status of 409/.test(m.text())) || /saving progress .* failed/.test(m.text())) errors.push(`console: ${m.text()}`); });
   await page.goto(`${app.base}/index.html${hash}`);
-  await page.locator('.topbar .brand').waitFor();
+  await page.locator('.topbar .brand').waitFor({ state: 'attached' });
   return { page, errors, close: () => context.close() };
 }
 

@@ -110,8 +110,8 @@ export async function openScreen(app, theme, hash, { viewport = { width: 1280, h
   page.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`));
   page.on('console', (m) => { if (m.type() === 'error') errors.push(`console: ${m.text()}`); });
   await page.goto(`${app.base}/index.html${hash}`);
-  await page.locator('.topbar .brand').waitFor();
-  assert.match(await page.locator('.topbar .brand').innerText(), /Adhyayan/);
+  await page.locator('.topbar .brand').waitFor({ state: 'attached' });
+  assert.match(await page.locator('.topbar .brand').textContent(), /Adhyayan/);
   assert.equal(await page.evaluate(() => getComputedStyle(document.body).backgroundColor), BACKGROUND[look || 'house'][theme]);
   return { page, errors, close: () => context.close() };
 }

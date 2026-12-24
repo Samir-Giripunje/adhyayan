@@ -97,7 +97,7 @@ test('desktop app: loads sandboxed with no courses, Explore → Get → Start, a
     assert.ok(![5432, 8000, 8031, 8080, 8090, 8741, 8765].includes(port), `port ${port} is not a reserved one`);
 
     // The window loads the app; the first-run welcome says where the progress is and how the tutor is doing.
-    await page.locator('.topbar .brand').waitFor();
+    await page.locator('.topbar .brand').waitFor({ state: 'attached' });
     const welcome = page.getByTestId('desktop-welcome');
     await welcome.waitFor();
     assert.equal(await page.getByTestId('welcome-folder').textContent(), join(home, 'me'));

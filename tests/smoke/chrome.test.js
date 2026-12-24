@@ -50,6 +50,11 @@ for (const look of LOOKS) {
       assert.equal(await page.locator('.lk-key.lit').count(), 1);
       await nowhere.locator('.lk-key.lit').click();
       await nowhere.waitFor({ state: 'detached' });
+
+      // a lesson has its own bar: the app's lies behind it, out of the Tab key's reach
+      await page.evaluate(() => { location.hash = '#/c/embeddings-semantic-search/t/emb-features'; });
+      await page.locator('.d-page[data-ready]').waitFor();
+      assert.equal(await page.evaluate(() => { const brand = document.querySelector('.topbar .brand'); brand.focus(); return document.activeElement === brand; }), false);
       said[look] = { words, starters };
       assertNoErrors(s.errors);
     } finally { await s.close(); }

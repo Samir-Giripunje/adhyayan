@@ -31,7 +31,7 @@ test('the built app runs its own Python and leaves nothing behind', { skip: !BUI
     const page = await app.firstWindow();
     page.setDefaultTimeout(90000);
     await page.waitForURL(/^http:\/\/127\.0\.0\.1:\d+\//);
-    await page.locator('.topbar .brand').waitFor();
+    await page.locator('.topbar .brand').waitFor({ state: 'attached' });
     // the key is not served over HTTP in the desktop app
     assert.equal(await page.evaluate(async () => (await (await fetch('tutor-bridge.json')).json()).python), undefined);
     out = await page.evaluate(async () => {

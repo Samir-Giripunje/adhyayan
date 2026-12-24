@@ -28,7 +28,7 @@ test('the engine follows the course on screen, and the developer page runs on ei
   const visit = async (hash) => { await page.evaluate((h) => { location.hash = h; }, hash); await page.waitForTimeout(300); return kind(); };
   try {
     await page.goto(`${app.base}/index.html?dev=1#/`);
-    await page.locator('.topbar .brand').waitFor();
+    await page.locator('.topbar .brand').waitFor({ state: 'attached' });
     assert.equal(await visit('#/you/courses'), 'pyodide');
     assert.equal(await visit('#/c/aws-certified-cloud-practitioner-clf2'), 'pyodide', 'no programs');
     assert.equal(python.home.ready(), false, 'nothing unpacked yet');

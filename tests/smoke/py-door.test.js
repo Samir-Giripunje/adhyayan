@@ -17,7 +17,7 @@ async function open() {
   page.setDefaultTimeout(WAIT_MS * 2);
   page.on('pageerror', (e) => errors.push(e.message));
   await page.goto(`${app.base}/index.html#/`);
-  await page.locator('.topbar .brand').waitFor();
+  await page.locator('.topbar .brand').waitFor({ state: 'attached' });
   await page.evaluate(async () => {
     const py = await import('/app/py.js');
     window.py = py;

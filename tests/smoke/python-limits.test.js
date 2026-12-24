@@ -19,7 +19,7 @@ test('every endless recursion ends in RecursionError, and the next run works', a
     await isolateDesk(context);
     const page = await context.newPage();
     await page.goto(`${app.base}/index.html#/`);
-    await page.locator('.topbar .brand').waitFor();
+    await page.locator('.topbar .brand').waitFor({ state: 'attached' });
     const run = (code) => page.evaluate(async (c) => (await import('/app/runner.js')).runPython({ prelude: '', code: c, tests: [] }), code);
     const plain = await run(PLAIN);
     assert.equal(plain.error.type, 'RecursionError');

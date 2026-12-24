@@ -116,7 +116,7 @@ async function open(env, theme, hash, { desktop = false } = {}) {
   page.on('response', (r) => { if (r.status() === 404 && !/\/courses\/[^/]+\/(runs|findings|diffs)\//.test(new URL(r.url()).pathname)) errors.push(`404 ${new URL(r.url()).pathname}`); });
   page.on('console', (m) => { if (m.type() === 'error' && !/status of (404|409|422)/.test(m.text())) errors.push(`console: ${m.text()}`); });
   await page.goto(`${env.base}/index.html${hash}`);
-  await page.locator('.topbar .brand').waitFor();
+  await page.locator('.topbar .brand').waitFor({ state: 'attached' });
   return { page, errors, close: () => context.close() };
 }
 const card = (page, id) => page.locator(`[data-testid="cat-card"][data-course="${id}"]`);

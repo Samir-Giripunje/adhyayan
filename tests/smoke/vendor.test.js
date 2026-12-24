@@ -21,7 +21,7 @@ test('with app/vendor missing, the page falls back to the pinned CDN files, warn
   page.on('pageerror', (e) => errors.push(e.message));
   try {
     await page.goto(`${app.base}/index.html#/`);
-    await page.locator('.topbar .brand').waitFor();
+    await page.locator('.topbar .brand').waitFor({ state: 'attached' });
     await page.waitForFunction(() => window.katex && window.CodeMirror?.runMode && window.ajv2020 && document.querySelectorAll('style').length >= 2);
     assert.equal(warnings.filter((w) => /is missing from app\/vendor, so it loads from the CDN/.test(w)).length, 11, warnings.join('\n'));
     assert.ok([...cdn].some((u) => u.includes('katex.min.css')), 'the stylesheets fall back too');

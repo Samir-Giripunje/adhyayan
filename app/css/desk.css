@@ -211,7 +211,8 @@
   .d-long > .d-rows { content-visibility: auto; contain-intrinsic-size: auto calc(var(--n) * var(--lh-print)); }
 
   :root:has(.d-page) { overflow: hidden; } /* what lies behind this page does not scroll */
-  /* the app's own floating help: this page has its own key for it */
+  /* the app's own bar and floating help lie behind this page, out of the Tab key's reach: it has its own */
+  :root:has(.d-page) .topbar { visibility: hidden; }
   :root:has(.d-page) .fab { display: none; }
 
   .d-guide { position: fixed; left: 0; top: 0; pointer-events: none; transform-origin: 0 0; }

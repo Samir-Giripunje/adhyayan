@@ -43,7 +43,7 @@ async function open({ setup } = {}) {
   if (setup) await setup(context);
   const page = await context.newPage();
   await page.goto(`${app.base}/index.html#/`);
-  await page.locator('.topbar .brand').waitFor();
+  await page.locator('.topbar .brand').waitFor({ state: 'attached' });
   await page.evaluate(() => new Promise((ready) => {
     window.w = new Worker('app/py-worker.js');
     window.w.onmessage = () => ready();
