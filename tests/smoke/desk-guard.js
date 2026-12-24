@@ -40,7 +40,7 @@ export function guard({ plain }) {
     if (before === after) bad(`.${name} is not drawn`);
   }
   const FACTS = ['data-is', 'data-done', 'data-lit', 'data-going', 'data-asked', 'data-closed', 'data-old', 'data-type', 'data-tail'];
-  const USUAL = ['ahead', 'past', 'yours', 'practice', 'idle', 'now', 'run', 'never', 'prompt', 'file', 'example', 'picture', 'guess', 'turn', 'tip', 'thing', 'open', 'given', 'number']; // a part may simply look like this
+  const USUAL = ['ahead', 'past', 'yours', 'practice', 'idle', 'now', 'run', 'never', 'prompt', 'file', 'example', 'picture', 'guess', 'turn', 'tip', 'thing', 'open', 'given', 'number', 'production', 'history', 'analogy']; // a part may simply look like this, or has a sign of its own for it
   const told = new Set(); // (a part with a mark in front says it with the mark)
   for (const fact of FACTS) for (const el of all(`[${fact}]`)) {
     const value = el.getAttribute(fact);
@@ -66,9 +66,11 @@ export function guard({ plain }) {
   for (const [el, top] of rolled) el.scrollTop = top;
 
   // ── said ──
+  const names = all('.d-named').filter(seen).map((el) => el.textContent.trim()); // the name over a thing may be its caption, once
   const words = document.createTreeWalker(page, NodeFilter.SHOW_TEXT);
   while (words.nextNode()) {
     const el = words.currentNode.parentElement;
+    if (names.includes(el.closest('figcaption')?.textContent.trim())) continue;
     if (!words.currentNode.data.trim() || mayGo(el) || el.closest('.CodeMirror, option, script, style, svg')) continue;
     if (!seen(el)) bad(`these words cannot be seen: “${words.currentNode.data.trim().slice(0, 40)}”`);
   }

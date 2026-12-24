@@ -206,7 +206,7 @@
   .d-page :is(.d-copy, .code-copy) { margin-left: auto; padding: 0 6px; border-radius: 6px; color: var(--ink-3); font: inherit; opacity: 0; transition: opacity var(--quick); }
   .d-page :is(.d-code, .code-block):is(:hover, :focus-within) :is(.d-copy, .code-copy) { opacity: 1; }
   .d-code { position: relative; }
-  .d-page .d-code-bar:has(.d-code-name:empty) { position: absolute; right: 8px; top: 8px; margin: 0; }
+  .d-page .d-code-bar:has(.d-code-name:empty) { position: absolute; z-index: var(--z-raised); right: 8px; top: 8px; margin: 0; }
   .d-page :is(.d-copy, .code-copy):hover { background: var(--raise); color: var(--ink); }
   .d-code figcaption { margin-top: 7px; color: var(--ink-3); font-size: var(--fs-small); line-height: 1.5; }
   /* what Python wrote is a well of its own, never the ground of a program */

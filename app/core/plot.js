@@ -38,11 +38,11 @@ export function plotModel(params = {}, vals = {}, { w = 800, h = 400 } = {}) {
     const x = xOf(xs[i]), c = yOf(v);
     return c == null || x < x0 - 6 || x > x0 + wide + 6 ? Infinity : Math.max(y - 12 - c, c - y - 4, 0);
   })));
-  // the points an author named: a ring on the curve, its name on the side with more room, above or below where no curve runs
-  const points = plotLabelled(params, vals, () => '').map((q) => {
+  // the points an author named: a ring on the curve, its name and what it is worth on the side with more room, above or below where no curve runs
+  const points = plotLabelled(params, vals, amount).map((q) => {
     const x = xOf(q.x), y = yOf(q.y), left = x > (l + r) / 2;
-    const label = q.label.replace(/:\s*$/, ''), wide = label.length * 7.5, tx = x + (left ? -9 : 9);
-    const ways = [-12, 22, -28, 38, -44, 54, -60, 70].map((d) => y + d).filter((ty) => ty > t + 10 && ty < b - 6).map((ty) => ({ ty, free: gap(left ? tx - wide : tx, wide, ty) }));
+    const { label } = q, wide = label.length * 7.5, tx = x + (left ? -9 : 9);
+    const ways = [-12, 22, -28, 38, -44, 54, -60, 70, -76, 86, -92, 102, -110, 120].map((d) => y + d).filter((ty) => ty > t + 10 && ty < b - 6).map((ty) => ({ ty, free: gap(left ? tx - wide : tx, wide, ty) }));
     const { ty } = ways.find((o) => o.free >= 3) || ways.sort((o, u) => u.free - o.free)[0] || { ty: y - 12 };
     return { k: q.k, x, y, label, tx, ty, anchor: left ? 'end' : 'start' };
   });

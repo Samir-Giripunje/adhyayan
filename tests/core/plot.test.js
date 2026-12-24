@@ -16,7 +16,7 @@ test('a graph: worth at a point, which curves a slider moved, a broken curve is 
   assert.equal(m.yOf(NaN), null);
   assert.equal(m.xAt(m.xOf(5)), 5);
   assert.equal(m.xAt(-999), 1);
-  assert.equal(m.points[0].label, 'ten');
+  assert.match(m.points[0].label, /^ten: \d/);
   assert.deepEqual([552.4, 2249, 0.42, NaN].map(amount), ['552', '2,249', '0.42', '–']);
 });
 

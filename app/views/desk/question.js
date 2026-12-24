@@ -108,7 +108,7 @@ function Fill({ block, v, set, marks }) {
   if (!s.code) return html`<p class="d-fill">${bits.map((p, i) => (i % 2 ? slot(p) : p.split('\n').map((l, j) => html`${j ? html`<br />` : ''}<${Words} src=${l} />`)))}</p>`;
   // a program is coloured as a whole, each gap standing for a name
   const whole = bits.map((p, i) => (i % 2 ? `__gap${(i - 1) / 2}__` : p)).join('');
-  return html`<pre class="d-fill" data-is="code"><code class="cm-s-dark cm-s-desk">${pyTokens(whole).flatMap(([t, style]) => String(t).split(/(__gap\d+__)/).map((x, j) => (j % 2 ? slot(bits[2 * Number(x.slice(5, -2)) + 1]) : x && style ? html`<span class=${`cm-${style.replace(/ +/g, ' cm-')}`}>${x}</span>` : x)))}</code></pre>`;
+  return html`<pre class="d-fill"><code class="cm-s-dark cm-s-desk">${pyTokens(whole).flatMap(([t, style]) => String(t).split(/(__gap\d+__)/).map((x, j) => (j % 2 ? slot(bits[2 * Number(x.slice(5, -2)) + 1]) : x && style ? html`<span class=${`cm-${style.replace(/ +/g, ' cm-')}`}>${x}</span>` : x)))}</code></pre>`;
 }
 
 function Prints({ block, v, set }) {

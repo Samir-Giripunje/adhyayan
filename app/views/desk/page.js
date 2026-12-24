@@ -36,7 +36,9 @@ export function LessonDesk({ courseId, courseTitle, topicId, topic, L, wanted, b
   const at = found < 0 ? first : found;
   const stop = stops[at];
   const prompt = usePrompt();
-  const came = useRef(null); // the stop he came from, on this page
+  const came = useRef({ at, from: null }); // the stop he came from, on this page: it stays the same while he is here
+  if (came.current.at !== at) came.current = { at, from: came.current.at };
+  const before = came.current.from;
 
   // the address says where he is, so Back in the browser goes one screen back, and a reload stays here
   useEffect(() => { if (wanted == null || found < 0) history.replaceState(history.state, '', `${location.pathname}${location.search}${base}/${stop.at}`); }, [wanted]);
@@ -54,8 +56,7 @@ export function LessonDesk({ courseId, courseTitle, topicId, topic, L, wanted, b
     setCtx({ blockIndex: seen });
   });
   // a new screen is read from its beginning, also by a screen reader
-  useLayoutEffect(() => { if (came.current != null && came.current !== at) root.current.querySelector('.d-read')?.focus({ preventScroll: true }); came.current = at; }, [at]);
-  const before = came.current;
+  useLayoutEffect(() => { if (before != null) root.current.querySelector('.d-read')?.focus({ preventScroll: true }); }, [at]);
 
   const to = (i) => (stops[i] ? `${base}/${stops[i].at}` : null);
   const next = stops[at + 1];
