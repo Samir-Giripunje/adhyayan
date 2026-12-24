@@ -11,7 +11,11 @@
   .d-page code { border: 0; }
   .d-page .md { font-size: inherit; line-height: inherit; }
   .d-page a { color: inherit; text-decoration: none; }
-  .d-page :is(.d-read, .d-said, .d-printed) { overflow: auto; min-height: 0; min-width: 0; }
+  .d-page .md a { text-decoration: underline; text-underline-offset: 3px; }
+  .d-page button:disabled { cursor: default; }
+  .d-page :is(input, select, textarea) { font: inherit; color: inherit; }
+  .d-page fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
+  .d-page :is(.d-read, .d-said, .d-printed, .d-talk, .d-given pre, .d-other .d-listing) { overflow: auto; min-height: 0; min-width: 0; }
   .d-page :is(.d-read, .d-said):focus { outline: none; }
   /* a drawing one look has and the other has not takes no room */
   .d-scene:empty { display: none; }
@@ -26,6 +30,16 @@
   .d-ic[data-ic="folder"] { --ic: var(--ic-folder); }
   .d-ic[data-ic="list"] { --ic: var(--ic-list); }
   .d-ic[data-ic="lamp"] { --ic: var(--ic-lamp); }
+  .d-ic[data-ic="undo"] { --ic: var(--ic-undo); }
+  .d-ic[data-ic="clock"] { --ic: var(--ic-clock); }
+  .d-ic[data-ic="pen"] { --ic: var(--ic-pen); }
+  .d-ic[data-ic="hint"] { --ic: var(--ic-hint); }
+  .d-ic[data-ic="file"] { --ic: var(--ic-file); }
+  .d-ic[data-ic="ne"] { --ic: var(--ic-ne); }
+  .d-ic[data-ic="bang"] { --ic: var(--ic-bang); }
+  .d-ic[data-ic="box"] { --ic: var(--ic-box); }
+  .d-ic[data-ic="up"] { --ic: var(--ic-left); rotate: 90deg; }
+  .d-ic[data-ic="down"] { --ic: var(--ic-left); rotate: -90deg; }
 
   /* the editor fills its box, and what stands beside the lines lies in the same scrolled sheet as the lines */
   .d-text { position: relative; min-height: 0; min-width: 0; }
@@ -49,11 +63,40 @@
   .d-rider { position: absolute; left: 0; top: 0; offset-rotate: 0deg; }
   .d-loop-say { position: absolute; translate: 0 -50%; white-space: nowrap; font-variant-numeric: tabular-nums; }
 
+  .d-goes-on { position: absolute; translate: -100% 0; padding-right: .3ch; font-style: normal; line-height: var(--lh-code); }
+
+  /* what can stand on the desk instead of the program: its tabs at the top, its foot at the bottom, the rest between */
+  .d-page :is(.d-prompt, .d-picture, .d-other, .d-given) { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+  .d-page :is(.d-prompt, .d-picture, .d-other, .d-given) > * { flex: none; }
+  .d-page :is(.d-talk, .d-drawing, .d-other .d-listing, .d-given .d-code) { flex: 1 1 0; min-height: 0; }
+  /* a line of code in the words: too long for its box, it goes on two characters further in than it began */
+  .d-l { display: block; position: relative; min-height: 1lh; overflow: hidden; padding-left: calc((var(--in) + 2) * 1ch); text-indent: calc((var(--in) + 2) * -1ch); overflow-wrap: anywhere; }
+  .d-l::before { content: "↳"; position: absolute; left: calc(var(--in) * 1ch); top: 1lh; text-indent: 0; opacity: .5; }
+  .d-drawing { display: grid; place-items: safe center; overflow: auto; }
+  .d-drawing > * { max-width: 100%; }
+  .d-page .d-picture[data-large] { inset: 0; z-index: var(--z-popover); }
+  .d-drawing .dg-heads { top: 0; }
+  .d-drawing .tb { width: 100%; align-self: start; }
+  .d-listing code { white-space: pre-wrap; overflow-wrap: anywhere; }
+  .d-mem { display: block; overflow: visible; }
+  .d-typing { display: flex; align-items: baseline; }
+  .d-page .d-typing input { flex: 1; min-width: 0; padding: 0; border: 0; outline: 0; background: none; }
+  .d-page .d-blank { max-width: 100%; }
+  .d-page .d-lines { display: block; width: 100%; resize: vertical; }
+  .d-slider { position: relative; }
+  .d-page .d-slider input { display: block; width: 100%; }
+  .d-folder-place, .d-way-place { position: relative; }
+  .d-page .d-menu { position: absolute; z-index: var(--z-popover); }
+  .d-desk > :has(.d-menu) { z-index: var(--z-raised); }
+
   /* the result: the sentence stays, the print scrolls under it, and the line that names an error stays at its foot */
   .d-said { display: flex; flex-direction: column; }
   .d-said > * { flex: none; }
-  .d-said > .d-printed { flex: 0 1 auto; min-height: calc(var(--rows) * var(--lh-print) + 24px); } /* never less than five lines of it */
+  .d-page .d-said > .d-printed { flex: 0 1 auto; min-height: calc(var(--rows) * var(--lh-print) + 24px); } /* never less than five lines of it, eight of a long message */
+  .d-printed { scroll-padding: 58px 0 46px; } /* the lines that stay lie on nothing he goes to with the keyboard */
   .d-trace-end { position: sticky; bottom: 0; }
+  .d-trace pre { white-space: inherit; font: inherit; }
+  .d-rows[data-last] { position: sticky; top: 0; z-index: var(--z-raised); } /* the last thing it printed before Python stopped */
   .d-printed[data-tail] { flex: 1 1 0; overflow: hidden; display: flex; flex-direction: column; }
   .d-printed[data-tail] > .d-rows { flex: 1; min-height: 0; overflow: hidden; display: flex; flex-direction: column; justify-content: flex-end; }
   .d-rows li, .d-trace, .d-trace-end { white-space: pre-wrap; overflow-wrap: anywhere; }
@@ -62,18 +105,21 @@
   :root:has(.d-page) { overflow: hidden; } /* what lies behind this page does not scroll */
   /* the app's own floating help and notes: this page has its own key for the first, and its Next stands under the second */
   :root:has(.d-page) .fab { display: none; }
-  :root:has(.d-page) .toasts { bottom: 84px; }
+  /* a note never lies on the words: it stands in the bar, at its right end, and goes by itself */
+  :root:has(.d-page) .toasts { left: auto; right: 12px; top: 6px; bottom: auto; }
+  :root:has(.d-page) .toast { --stays: 6s; animation: desk-go var(--dur-4) var(--stays) forwards; }
 
   .d-guide { position: fixed; left: 0; top: 0; pointer-events: none; transform-origin: 0 0; }
   .d-page :has(> [data-light]) { overflow: clip; }
   .d-page [data-light] { position: absolute; left: 0; top: 0; pointer-events: none; }
   .d-seam { cursor: col-resize; touch-action: none; }
 
-  /* a lesson without a program: the words alone */
-  .d-page[data-words-only] .d-words { grid-column-end: -2; }
-
   /* the turn from look to look: the new page comes in over the old one, and nothing fades (app/views/desk/stage.js) */
+  :root[data-turning] .topbar { view-transition-name: none; } /* the app's own bar lies behind this page */
   :root[data-turning]::view-transition-group(root) { animation: none; }
   :root[data-turning]::view-transition-old(root) { animation: none; mix-blend-mode: normal; }
   :root[data-turning]::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
 }
+/* a surface behind another tab keeps its state, not its place: over every look */
+@layer utilities { .d-page [hidden] { display: none; } }
+@keyframes desk-go { to { opacity: 0; visibility: hidden; } }

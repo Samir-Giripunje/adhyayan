@@ -11,7 +11,7 @@ const TOPIC = JSON.parse(readFileSync(new URL('../fixtures/desk/topic.json', imp
 const LOOKS = ['house', 'code'];
 // Parts that only hold others, or only mark a place: nothing to draw.
 const PLAIN = ['d-page', 'd-run', 'd-ground', 'd-surface', 'd-where-name', 'd-back', 'd-option', 'd-onward', 'd-rows', 'd-long', 'd-block', 'd-niche-edge', 'd-niche-face', 'd-beside', 'd-spot', 'd-editor', 'd-loop', 'd-prose', 'd-small', 'd-scene', 'd-count', 'd-sun', 'd-soft', 'd-guide', 'd-text', 'd-program', 'd-result', 'd-command', 'd-loop-tip', 'd-loop-arc', 'd-loop-down', 'd-seam',
-  'd-slip-word']; // a word Python does not know gets the plain colour: a name has it already
+  'd-way-place', 'd-options', 'd-reply', 'd-step', 'd-step-back', 'd-slip-word']; // a word Python does not know gets the plain colour: a name has it already
 
 const SIZES = [{ width: 1280, height: 720 }, { width: 1440, height: 900 }];
 
@@ -23,14 +23,20 @@ async function openDesk(look, theme, size = SIZES[0], motion = 'reduce') {
   await page.evaluate(async ([topic, id]) => {
     const store = await import('./app/store.js');
     const { courses } = store.getContent();
-    store.replaceCourses({ ...courses, atlas: { ...courses.atlas, topics: { ...courses.atlas.topics, 'py-running-python': topic } } });
+    // the small lesson stands in the first course of the test content, in the place of that course's first lesson
+    const id0 = courses.ids[0];
+    const c = courses.courses[id0];
+    const [first, place] = Object.entries(c.course.placements)[0];
+    const own = { ...c, course: { ...c.course, placements: { ...c.course.placements, 'py-running-python': place } } };
+    store.replaceCourses({ ...courses, courses: { ...courses.courses, [id0]: own }, atlas: { ...courses.atlas, topics: { ...courses.atlas.topics, 'py-running-python': { ...courses.atlas.topics[first], sections: undefined, parts: undefined, recall: [], ...topic } } } });
     store.setSetting('look', id);
   }, [TOPIC, look]);
   // to a screen of the small lesson, with one of the programs of app/views/desk/trials.js in it
   got.go = async (at, trial = '') => {
     await page.evaluate((h) => { location.hash = h; }, `#/dev/desk/${at}/${trial}`);
-    await page.waitForFunction((t) => document.querySelector('.d-read h1')?.textContent === t, TOPIC.screens[at - 1].title);
-    if (at < 3) await page.waitForFunction(() => document.querySelector('.d-saved')?.textContent === 'Saved' && document.querySelector('.CodeMirror'));
+    await page.waitForFunction((t) => document.querySelector('.d-read h1')?.textContent === t, TOPIC.screens[at - 1].title, { timeout: 6000 })
+      .catch(() => { throw new Error(`screen ${at} does not open: ${got.errors.join(' | ') || 'no fault said'}`); });
+    await page.waitForFunction((cell) => document.querySelector('.d-page[data-ready]') && (!cell || document.querySelector('.d-page .CodeMirror')), TOPIC.screens[at - 1].blocks.some((b) => b.type === 'code_cell'));
   };
   got.run = async (end = 'error') => {
     await page.keyboard.press('Meta+Enter');
@@ -44,7 +50,14 @@ async function openDesk(look, theme, size = SIZES[0], motion = 'reduce') {
   };
   got.check = async (where) => {
     const found = await page.evaluate(guard, { plain: PLAIN });
-    assert.deepEqual(found, [], `${where}:\n  ${found.join('\n  ')}`);
+    got.wrong.push(...found.map((x) => `${where}: ${x}`));
+  };
+  // everything the guard found on the way, said in one go
+  got.wrong = [];
+  got.end = async () => {
+    assert.deepEqual(got.wrong, [], `\n  ${got.wrong.join('\n  ')}`);
+    assert.deepEqual(got.errors, []);
+    await got.close();
   };
   return got;
 }
@@ -60,7 +73,7 @@ async function walk(theme, size) {
       await d.check(`${state}, ${look}, ${theme}, ${size.width}`);
       said[look] = await page.evaluate(saidIn);
     }
-    assert.equal(said.house, said.code, `${state}: both looks say the same`);
+    if (said.house !== said.code) d.wrong.push(`${state}: the looks say different things:\n    ${said.house}\n    ${said.code}`);
   };
   await d.go(3);
   await both('a table and an unknown block');
@@ -89,8 +102,29 @@ async function walk(theme, size) {
   await d.go(1, 'wrap');
   await d.run();
   await both('long lines');
-  assert.deepEqual(d.errors, []);
-  await d.close();
+  await d.go(4);
+  await both('words of every kind');
+  await d.go(5);
+  await both('a picture with steps');
+  await page.getByTestId('desk-step').click();
+  await page.waitForTimeout(80);
+  await both('a picture one step on');
+  await d.go(6);
+  await both('a picture, and a program behind its tab');
+  for (let i = 0; i < 12 && await page.getByTestId('desk-step').isEnabled(); i++) await page.getByTestId('desk-step').click();
+  await both('the picture is seen, and the tab of the program is lit');
+  assert.equal(await page.locator('.d-tab[data-lit]').innerText().then((t) => t.split(/\s/)[0]), 'ask.py', 'the next move is behind that tab');
+  await page.getByTestId('desk-tab-file').click();
+  await d.run('done');
+  await both('that program ran');
+  await d.go(8);
+  await both('what it should print, before the run');
+  await d.run('done');
+  await page.waitForFunction(() => document.querySelector('.d-page').dataset.move === 'edit');
+  await both('one line is different');
+  await page.getByTestId('desk-hint').click();
+  await both('a hint is open');
+  await d.end();
 }
 // The four walk side by side: each has its own page and its own Python.
 describe('the lesson desk', { concurrency: true }, () => {
@@ -130,8 +164,33 @@ test('a loop: Stop by key and by keyboard, a switch in the middle, no old mark a
   s = await now();
   assert.equal(s.running, false);
   for (const look of LOOKS) { await d.look(look); await d.check(`stopped, ${look}`); }
-  assert.deepEqual(d.errors, []);
-  await d.close();
+  await d.end();
+});
+
+test('a unit that says "page": "desk" has its lessons here, every other unit keeps the page it had', { timeout: 60000 }, async () => {
+  const d = await openDesk('house', 'light');
+  const { page } = d;
+  const open = (flag) => page.evaluate(async (f) => {
+    const store = await import('./app/store.js');
+    const { courses } = store.getContent();
+    const id = courses.ids[0];
+    const c = courses.courses[id];
+    const { unit } = c.course.placements['py-running-python'];
+    store.replaceCourses({ ...courses, courses: { ...courses.courses, [id]: { ...c, units: { ...c.units, [unit]: { ...c.units?.[unit], page: f } } } } });
+    location.hash = '#/home';
+    await new Promise((r) => { setTimeout(r, 150); });
+    location.hash = `#/c/${id}/t/py-running-python`;
+    return id;
+  }, flag);
+  const id = await open('desk');
+  await page.locator('.d-page[data-ready]').waitFor();
+  await page.getByTestId('desk-next').click();
+  await page.waitForFunction((x) => location.hash.startsWith(`#/c/${x}/t/py-running-python/`), id);
+  await page.locator('.d-page').waitFor();
+  await open(undefined);
+  await page.locator('.d-page').waitFor({ state: 'detached' });
+  await page.locator('h1').first().waitFor();
+  await d.end();
 });
 
 test('the guard bites: a part one look has forgotten is found', { timeout: 60000 }, async () => {
@@ -145,7 +204,7 @@ test('the guard bites: a part one look has forgotten is found', { timeout: 60000
     [...document.styleSheets].forEach(open);
     let gone = 0;
     const cut = (rules, owner) => { for (let i = rules.length - 1; i >= 0; i--) { const r = rules[i]; if (r.selectorText?.includes(n)) { owner.deleteRule(i); gone++; } else if (r.cssRules) cut(r.cssRules, r); } };
-    for (const s of sheets) if (/looks\/code\/desk\.css/.test(s.href || '')) cut(s.cssRules, s);
+    for (const s of sheets) if (/looks\/code\/(desk|lesson)\.css/.test(s.href || '')) cut(s.cssRules, s);
     return gone;
   }, name);
   const found = () => page.evaluate(guard, { plain: PLAIN });

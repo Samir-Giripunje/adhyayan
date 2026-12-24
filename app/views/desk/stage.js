@@ -23,19 +23,25 @@ function findPlace(root, name) {
   return null;
 }
 
-// ready: the program and its result are on the page
-export function useStage(root, { look, move, light, ready }) {
+// The guide stays while the screens of a lesson change, so she flies from the last screen's Next to the new screen's
+// first move. follow(move): called by the screen after every drawing.
+export function useStage(root, { look, light }) {
   const at = useRef(null);       // { x, y, s, name } where the guide stands now
+  const move = useRef(null);     // his next move (app/core/move.js)
 
+  // Where a look's guide stands for that move, or null when the place is out of sight
+  function spot(G, name) {
+    const found = G?.stand[name] && findPlace(root.current, name);
+    return found ? { ...G.stand[name](found.r, found.right), name } : null;
+  }
   function stand({ jump = false } = {}) {
     const host = root.current;
     const guide = host?.querySelector('.d-guide');
     if (!guide) return;
     const { guide: G } = look;
-    const found = G?.stand[move] && findPlace(host, move);
-    guide.toggleAttribute('data-here', !!found);
-    if (!found) { at.current = null; return; }
-    const to = { ...G.stand[move](found.r, found.right), name: move };
+    const to = spot(G, move.current);
+    guide.toggleAttribute('data-here', !!to);
+    if (!to) { at.current = null; return; }
     const from = at.current;
     const flame = (p) => ({ x: p.x + G.flame.x * p.s, y: p.y + G.flame.y * p.s });
     const lamps = all(host, '[data-light]').map((el) => ({ el, r: el.parentElement.getBoundingClientRect() }));
@@ -46,7 +52,7 @@ export function useStage(root, { look, move, light, ready }) {
     at.current = to;
     if (!from || Math.hypot(to.x - from.x, to.y - from.y) < 1) return;
     // a place that only moved (he scrolled, a panel grew) takes her along; another place is a flight
-    if (jump || from.name === move || quietMotion()) return;
+    if (jump || from.name === to.name || quietMotion()) return;
     const { path, ms } = G.fly(from, to);
     guide.animate(path.map((p) => ({ transform: put(p) })), { duration: ms });
     for (const l of lamps) l.el.animate(path.map((p) => ({ transform: lay(p, l.r) })), { duration: ms });
@@ -54,19 +60,31 @@ export function useStage(root, { look, move, light, ready }) {
 
   const now = useRef(stand);
   now.current = stand;
-  useLayoutEffect(() => { stand(); });                       // after every drawing of the page
+  const sized = useRef(null);
   useLayoutEffect(() => { at.current = null; stand({ jump: true }); }, [look, light]);
-  useEffect(() => {
+  useLayoutEffect(() => {
     let frame = 0;
     const later = () => { cancelAnimationFrame(frame); frame = requestAnimationFrame(() => now.current({ jump: true })); };
     const host = root.current;
     host.addEventListener('scroll', later, true);
-    const sized = new ResizeObserver(later);
-    for (const el of all(host, '.d-surface')) sized.observe(el);
+    sized.current = new ResizeObserver(later);
+    for (const el of all(host, '.d-surface')) sized.current.observe(el);
     document.fonts?.ready.then(later);
-    return () => { cancelAnimationFrame(frame); host.removeEventListener('scroll', later, true); sized.disconnect(); };
-  }, [ready]);
-  return { where: () => at.current, stand };
+    return () => { cancelAnimationFrame(frame); host.removeEventListener('scroll', later, true); sized.current.disconnect(); };
+  }, []);
+  return {
+    follow(name) {
+      move.current = name;
+      if (sized.current) for (const el of all(root.current, '.d-surface')) sized.current.observe(el);
+      now.current();
+    },
+    // where the light of a look would burn now: the turn into that look opens there
+    flameOf(id) {
+      const G = deskLook(id).guide;
+      const p = spot(G, move.current) || spot(G, 'run') || spot(G, 'next');
+      return p && { x: p.x + G.flame.x * p.s, y: p.y + G.flame.y * p.s };
+    },
+  };
 }
 
 // Room left over under a short result: a look may show something there (data-spare on the desk). Measured only when the
@@ -82,7 +100,7 @@ export function useSpare(root, { quiet, full, deps }) {
       const program = desk.querySelector('.d-program');
       if (!said || !program) return;
       const css = getComputedStyle(said);
-      const need = [...said.children].reduce((h, el) => h + (el.matches('.d-printed') ? el.scrollHeight : el.offsetHeight) + parseFloat(getComputedStyle(el).marginBottom) + parseFloat(getComputedStyle(el).marginTop), 0) + parseFloat(css.paddingTop) + parseFloat(css.paddingBottom);
+      const need = [...said.children].reduce((h, el) => h + (el.matches('.d-printed') && getComputedStyle(el).display !== 'none' ? el.scrollHeight : el.offsetHeight) + parseFloat(getComputedStyle(el).marginBottom) + parseFloat(getComputedStyle(el).marginTop), 0) + parseFloat(css.paddingTop) + parseFloat(css.paddingBottom);
       const above = said.getBoundingClientRect().top - desk.getBoundingClientRect().top;
       desk.toggleAttribute('data-spare', desk.clientHeight - above - need > 170);
     };

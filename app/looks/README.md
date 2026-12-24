@@ -6,12 +6,19 @@ made visible"). There is one page, written once. Each look has its own complete 
     app/core/run-record.js   one run, written down: what each line did, what it printed, how it ended
     app/core/move.js         the learner's next move, and which steps are ticked
     app/core/said.js         the sentence over the result
-    app/views/desk/          the lesson desk: words.js, program.js (editor.js), result.js, page.js, stage.js
+    app/views/desk/          the lesson page. page.js: one stop at a time, its address · screen.js: one screen, its facts and
+                             what stands on the right · words.js: every block · question.js: every form of question ·
+                             program.js (editor.js) and use-program.js: the file · result.js, match.js: what came, beside what
+                             should · prompt.js: >>> · picture.js: pictures and their steps · tabs.js: folder and tabs ·
+                             stage.js: the guide, the light, the room left over
     app/looks/kit.js         the small parts everything is made of: Surface, Key, Mark, Name, Beads, Scene
     app/css/desk.css         only what must hold for the desk to work, in any look: no colour, no letter size
     app/css/look-house.css, look-code.css      the same names for colours and sizes, with each look's values
     app/looks/house/desk.css, code/desk.css    the drawing of every part, complete, one sheet per look
     app/looks/house/desk.js, code/desk.js      what a sheet cannot do: a look's own words, Diya's places, the loop's arc
+
+A lesson has this page when the file of its unit says `"page": "desk"` (schemas/unit.json); every other unit keeps the page it
+had. Any lesson with screens can be tried here before that: `?dev=1#/dev/desk/<topic>/<screen>`.
 
 See it: `npm start`, then `?dev=1#/dev/desk/8` ("Break it") and `#/dev/desk/14` (the endless loop). Other programs to
 try are in `app/views/desk/trials.js`: `#/dev/desk/8/long`, `/deep`, `/quote`, `/flood`, `/wrap`, `/asks`.
@@ -36,7 +43,7 @@ Say a lesson has `{ "type": "keyfact", "md": "…" }`. Until it is made, its wor
 2. **Draw it twice**, once in each look's `desk.css`, with that look's tokens. Ask what the thing is in that world: in the
    House it may be a note pinned to the wall, in Code a line with an amber edge. Do not copy one drawing and change its
    colours: that is a repaint, not a look. Each sheet begins with a list of what it leaves out, and why.
-3. **Put one in `tests/fixtures/desk/topic.json`** and run `node --test tests/smoke/desk.test.js` (about ten seconds).
+3. **Put one in `tests/fixtures/desk/topic.json`** and run `node --test tests/smoke/desk.test.js` (about fifteen seconds).
 
 The guard takes the name off every part for a moment. When nothing that can be seen changes, nobody has drawn it, and the
 test says `.d-keyfact is not drawn`. It also checks that both looks say the same, that Run and the result stay on the page,
@@ -52,6 +59,12 @@ the guard knows that something is drawn, not that it is beautiful.
   it waits or was paused, ask `caughtUp(play)`.
 - **A new place for the guide** is `data-place="…"` on the part, a case in `move()`, and one line in `stand` in
   `house/desk.js`. The lit key, Diya and the bead all follow `move()`, so they can never disagree.
+- **His next move may be behind another tab** (a picture stands in front, and the step says Run). screen.js then lights that
+  tab instead of the key; nothing else is lit.
+- **Pictures** come from `app/core/diagram.js` and `app/views/diagram.js`; each look's `lesson.css` draws their parts (`.dg-*`,
+  `.tb-*`, `.d-mem-*`) under `.d-drawing`. A new kind of picture is drawn there, twice.
+- **A rule for all looks in `desk.css` loses against a longer one.** `.d-page :is(…)` counts as its longest part. Measure
+  that yours holds.
 - **What stands beside a line of code** goes through `beside()` in `editor.js`: it scrolls with the text and is measured
   again when lines wrap. A sheet never works out where a line is.
 - **The program has the same height before and after a run**, so Stop stands where Run was.

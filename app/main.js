@@ -169,8 +169,8 @@ function route(r) {
   if (a === 'build') return html`<${BuildPage} key=${b} id=${b} />`;
   if (a === 'next') return html`<${NextRedirect} key=${b} courseId=${b} />`;
   if (a === 'c' && !b) { location.replace('#/you/courses'); return null; }
-  if (a === 'c' && c === 't') return html`<${LessonPage} key=${d} courseId=${b} topicId=${d} />`;
-  if (a === 'sample') return html`<${LessonPage} key=${`sample/${c}`} courseId=${b} topicId=${c} sample />`;
+  if (a === 'c' && c === 't') return html`<${LessonPage} key=${d} courseId=${b} topicId=${d} stop=${e} />`;
+  if (a === 'sample') return html`<${LessonPage} key=${`sample/${c}`} courseId=${b} topicId=${c} stop=${d} sample />`;
   if (a === 'c' && c === 'u' && e === 'lab') return html`<${LabPage} key=${d} courseId=${b} unitId=${d} />`;
   if (a === 'c' && c === 'u' && e === 'project' && g === 'last') return html`<${ProjectLastPage} key=${d} courseId=${b} unitId=${d} />`;
   if (a === 'c' && c === 'u' && e === 'project') return html`<${ProjectPage} key=${d} courseId=${b} unitId=${d} />`;

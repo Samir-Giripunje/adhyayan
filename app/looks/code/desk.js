@@ -6,16 +6,24 @@ export default {
   name: 'Code',
 
   voice: {
-    up: (unit, n) => `Unit ${n}`,
+    up: (unit, n) => (n ? `Unit ${n}` : unit),
     next: (title) => html`<span class="d-soft">Next:</span> ${title}`,
     end: 'Finish the lesson',
+    endSign: 'tick',
     idle: 'Press Run, and watch the dot go down your lines. What they print comes here.',
     round: (n, from) => html`back to line ${from}${n ? html` · round <b>${n.toLocaleString('en-US')}</b>` : ', again and again'}`,
     rounds: (n) => (n ? html`stopped in round <b>${n.toLocaleString('en-US')}</b>` : 'stopped while it went round'),
     printedBy: (n) => `L${n}`,
   },
 
-  scenes: {},
+  // Beside words that have no program: the lesson itself as a program, one line for each screen. Lime runs down the lines
+  // that are done, and the bead stands at the one he reads.
+  scenes: {
+    beside: ({ L, at, done, end }) => html`<ol class="d-lines-of" style=${`--n:${L.steps.length + (end ? 1 : 0)};--at:${Math.min(at, L.steps.length)}`}>
+      ${at >= 0 && html`<b></b>`}${L.steps.map((s, i) => html`<li key=${s.key} data-done=${done(i) ? '' : undefined} data-here=${i === at ? '' : undefined}><span>${s.title}</span></li>`)}
+      ${end && html`<li class="d-ran"><span>end of the lesson</span></li>`}
+    </ol>`,
+  },
 
   // Its guide is the bead, and the bead stands where Python is, in the editor's own margin (the sheet draws it). Nobody
   // flies across the page.

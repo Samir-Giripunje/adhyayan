@@ -22,14 +22,14 @@ function family(mono) {
   if (!families[k]) families[k] = getComputedStyle(document.documentElement).getPropertyValue(mono ? '--mono' : '--sans').trim() || (mono ? 'monospace' : 'sans-serif');
   return families[k];
 }
-function measure(text, f = {}) {
+export function measure(text, f = {}) {
   try {
     canvas ||= document.createElement('canvas').getContext('2d');
     canvas.font = `${f.weight || 400} ${f.size || 13}px ${family(f.mono)}`;
     return canvas.measureText(String(text ?? '')).width;
   } catch { return approxMeasure(text, f); }
 }
-function useFonts() {
+export function useFonts() {
   const [, bump] = useState(0);
   useEffect(() => { if (fontsReady) return undefined; const f = () => bump((n) => n + 1); fontWaiters.add(f); return () => fontWaiters.delete(f); }, []);
   return fontsReady;
@@ -206,10 +206,12 @@ function MemorySvg({ L, ctx, snap }) {
 // What a screen reader is told of a picture that is holding its later steps back (its own description tells the whole story).
 const veiledAlt = (block) => `${block.title}. A picture in steps: what comes after the question is hidden until you answer it.`;
 
-function DiagramSvg({ block, width, play, hotKeys, onHover, zoom, svgRef, fault = null, onFault = null, cut = null }) {
+// room { w, h }: the drawing fills it (up to BIG times its size; what is too tall for it scrolls), as on the lesson desk.
+const BIG = 1.42;
+function DiagramSvg({ block, width, room, play, hotKeys, onHover, zoom, svgRef, fault = null, onFault = null, cut = null }) {
   const fonts = useFonts();
   const L = useMemo(() => {
-    try { return layoutDiagram(block, { width: Math.max(260, width), measure: fonts ? measure : approxMeasure }); } catch (e) { return { error: e.message }; }
+    try { return layoutDiagram(block, { width: Math.max(260, room ? Math.min(680, width) : width), measure: fonts ? measure : approxMeasure }); } catch (e) { return { error: e.message }; }
   }, [block, Math.round(width / 4), fonts]);
   const frames = useMemo(() => playSteps(block), [block]);
   const targets = useMemo(() => stepTargets(block), [block]);
@@ -224,7 +226,7 @@ function DiagramSvg({ block, width, play, hotKeys, onHover, zoom, svgRef, fault 
   const past = new Set(frame ? frames.slice(0, play).flatMap((f) => f.keys) : []);
   const ctx = { lit, past, veil, stepOf: (k) => stepOfKey(block, k), hover: onHover || (() => {}), fault, onFault, skip: new Set(fp?.skip || []) };
   const snap = block.kind === 'memory' ? (frame ? frame.snapshot : L.steps.length - 1) : 0;
-  const scale = zoom ? 1 : Math.min(1, width / L.width);
+  const scale = room ? Math.min(BIG, width / L.width, Math.max(1, room.h / L.height)) : zoom ? 1 : Math.min(1, width / L.width);
   const dim = lit.size > 0 && block.kind !== 'memory';
   const svg = html`<svg ref=${svgRef} class=${cx('dg-svg', `dg-${block.kind}`, dim && 'dg-dim', L.compact && 'dg-compact', fault && 'has-fault')} viewBox=${`0 0 ${L.width} ${L.height}`} width=${Math.round(L.width * scale)} height=${Math.round(L.height * scale)} role="img" aria-label=${alt} data-scale=${scale.toFixed(2)} data-targets=${targets.size}>
     <title>${block.title}</title><desc>${alt}</desc>
@@ -302,14 +304,15 @@ function useStepKeys(playable, at, setAt, total, stop) {
   };
 }
 
-function Body({ block, at, width, hotKeys, onHover, zoom, svgRef, fault, onFault, tb, cut = null }) {
+// also drawn on the lesson desk (app/views/desk/picture.js), which puts its own frame and keys round it
+export function Body({ block, at, width, room, hotKeys, onHover, zoom, svgRef, fault, onFault, tb, cut = null }) {
   const frames = useMemo(() => playSteps(block), [block]);
   const s = block.spec || {};
   // Eager: a lesson shows one screen at a time and a picture is small, so it is there when its screen is (and in a
   // full-page render or print of "show all", where a lazy picture off screen would stay blank).
   if (block.kind === 'image') return html`<img class="dg-img" src=${s.src} alt=${block.alt} width=${s.width} height=${s.height} decoding="async" />`;
   if (block.kind === 'traceback') return html`<${TracebackView} spec=${s} width=${width} ...${tb || {}} />`;
-  const svg = html`<${DiagramSvg} block=${block} width=${width} play=${at} hotKeys=${hotKeys} onHover=${onHover} zoom=${zoom} svgRef=${svgRef} fault=${fault} onFault=${onFault} cut=${cut} />`;
+  const svg = html`<${DiagramSvg} block=${block} width=${width} room=${room} play=${at} hotKeys=${hotKeys} onHover=${onHover} zoom=${zoom} svgRef=${svgRef} fault=${fault} onFault=${onFault} cut=${cut} />`;
   if (block.kind === 'chart' && (s.series || []).length > 1) return html`<div class="dg-legend" aria-hidden="true">${s.series.map((x, k) => html`<span><i class=${`dg-sw s-${k % 4}`}></i>${x.label}</span>`)}</div>${svg}`;
   if (block.kind !== 'memory') return svg;
   const steps = s.steps || [];
@@ -473,7 +476,7 @@ export function cleanPics(block, raw) {
   }
   return out;
 }
-const pauseDone = (p, rec) => !!rec && (!p.turn ? rec.seen === true : p.guess ? rec.s !== 'idle' : attempted(rec));
+export const pauseDone = (p, rec) => !!rec && (!p.turn ? rec.seen === true : p.guess ? rec.s !== 'idle' : attempted(rec));
 // What a stepped picture counts. A memory picture counts steps, not lines: one line can take two steps (x = x + 1:
 // work out the right side, then move the arrow), so "Line 3 of 4" would be wrong for a three-line program.
 const STEP_WORD = { memory: 'Step', sequence: 'Message', flow: 'Arrow' };

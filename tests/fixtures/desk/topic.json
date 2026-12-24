@@ -1,29 +1,477 @@
 {
-  "id": "py-running-python", "title": "A small lesson for the tests", "status": "drafted",
-  "screens": [
-    { "id": "s-one", "title": "Make a slip", "md": "A first error is easy to read when it is your own. In line 2, write:",
-      "blocks": [
-        { "type": "code", "lang": "python", "code": "Print(\"Two\")", "caption_md": "A capital P." },
-        { "type": "steps", "items": [{ "md": "Change `print` in line 2 to `Print`." }, { "md": "Answer below, then press **Run**.", "when": "failed" }] },
-        { "type": "code_cell", "id": "cc-one", "lang": "python", "file": "slip.py", "code": "print(\"One\")\nprint(\"Two\")\nprint(1 + 2)" }
+ "id": "py-running-python",
+ "title": "A small lesson for the tests",
+ "status": "drafted",
+ "screens": [
+  {
+   "id": "s-one",
+   "title": "Make a slip",
+   "md": "A first error is easy to read when it is your own. In line 2, write:",
+   "blocks": [
+    {
+     "type": "code",
+     "lang": "python",
+     "code": "Print(\"Two\")",
+     "caption_md": "A capital P."
+    },
+    {
+     "type": "steps",
+     "items": [
+      {
+       "md": "Change `print` in line 2 to `Print`."
+      },
+      {
+       "md": "Answer below, then press **Run**.",
+       "when": "failed"
+      }
+     ]
+    },
+    {
+     "type": "code_cell",
+     "id": "cc-one",
+     "lang": "python",
+     "file": "slip.py",
+     "code": "print(\"One\")\nprint(\"Two\")\nprint(1 + 2)"
+    }
+   ],
+   "guess": true,
+   "turn": {
+    "type": "turn",
+    "id": "tn-one",
+    "form": "pick",
+    "prompt_md": "What will Python show?",
+    "spec": {
+     "options": [
+      {
+       "id": "a",
+       "md": "One, then an error",
+       "why_md": "Now press Run.",
+       "correct": true
+      },
+      {
+       "id": "b",
+       "md": "Nothing at all",
+       "why_md": "Now press Run."
+      }
+     ]
+    },
+    "explain_md": "Python begins at line 1 and stops at the first line it cannot carry out."
+   },
+   "after_md": "Line 1 ran, and Python stopped at line 2.\n\nLeave the capital where it is."
+  },
+  {
+   "id": "s-two",
+   "title": "Round and round",
+   "md": "This program has no end.",
+   "blocks": [
+    {
+     "type": "code_cell",
+     "id": "cc-two",
+     "lang": "python",
+     "file": "tick.py",
+     "code": "while True:\n    print(\"Tick\")",
+     "endless": true
+    },
+    {
+     "type": "steps",
+     "items": [
+      {
+       "md": "Press **Run**.",
+       "when": "ran"
+      },
+      {
+       "md": "Press **Stop**.",
+       "when": "stopped"
+      }
+     ]
+    },
+    {
+     "type": "prose",
+     "md": "Stop ends the program and nothing else."
+    }
+   ]
+  },
+  {
+   "id": "s-three",
+   "title": "Kinds of values",
+   "md": "Two of them.",
+   "blocks": [
+    {
+     "type": "table",
+     "head": [
+      "Written",
+      "Kind"
+     ],
+     "rows": [
+      [
+       "`450`",
+       "a number"
       ],
-      "guess": true,
-      "turn": { "type": "turn", "id": "tn-one", "form": "pick", "prompt_md": "What will Python show?",
-        "spec": { "options": [
-          { "id": "a", "md": "One, then an error", "why_md": "Now press Run.", "correct": true },
-          { "id": "b", "md": "Nothing at all", "why_md": "Now press Run." }] },
-        "explain_md": "Python begins at line 1 and stops at the first line it cannot carry out." },
-      "after_md": "Line 1 ran, and Python stopped at line 2.\n\nLeave the capital where it is." },
-    { "id": "s-two", "title": "Round and round", "md": "This program has no end.",
-      "blocks": [
-        { "type": "code_cell", "id": "cc-two", "lang": "python", "file": "tick.py", "code": "while True:\n    print(\"Tick\")", "endless": true },
-        { "type": "steps", "items": [{ "md": "Press **Run**.", "when": "ran" }, { "md": "Press **Stop**.", "when": "stopped" }] },
-        { "type": "prose", "md": "Stop ends the program and nothing else." }
-      ] },
-    { "id": "s-three", "title": "Kinds of values", "md": "Two of them.",
-      "blocks": [
-        { "type": "table", "head": ["Written", "Kind"], "rows": [["`450`", "a number"], ["`\"450\"`", "a text"]] },
-        { "type": "not_drawn_yet", "title": "A kind of block this page does not know", "md": "Its words are shown all the same." }
-      ] }
-  ]
+      [
+       "`\"450\"`",
+       "a text"
+      ]
+     ]
+    },
+    {
+     "type": "not_drawn_yet",
+     "title": "A kind of block this page does not know",
+     "md": "Its words are shown all the same."
+    }
+   ]
+  },
+  {
+   "id": "s-four",
+   "title": "Words of every kind",
+   "md": "Without a program.\n\n| Sign | Asks |\n|---|---|\n| `<` | less than? |\n| `>` | more than? |",
+   "blocks": [
+    {
+     "type": "compare",
+     "title": "Same amount, two kinds",
+     "columns": [
+      "Written",
+      "Kind",
+      "Python shows"
+     ],
+     "rows": [
+      [
+       "`450`",
+       "int: a whole number",
+       "`450`"
+      ],
+      [
+       "`450.0`",
+       "float: a decimal number",
+       "`450.0`"
+      ],
+      [
+       "`80 / 4`",
+       "float: `/` always gives one",
+       "`20.0`"
+      ]
+     ]
+    },
+    {
+     "type": "callout",
+     "kind": "tip",
+     "title": "If you use spreadsheets",
+     "md": "A spreadsheet follows the same order as Python, so a formula like `=A1+B1+C1/3` has the same bug. Brackets fix it there too."
+    },
+    {
+     "type": "worked_example",
+     "title": "457.5 down the chain",
+     "problem_md": "Ask each test in order, and stop at the first True one.",
+     "steps": [
+      {
+       "md": "Line 4 asks `457.5 > busy`: is 457.5 more than 500? No.",
+       "why_md": "So Python skips the busy block and asks the next test."
+      },
+      {
+       "md": "Line 6 asks `457.5 >= target`: is 457.5 at least 450? Yes.",
+       "why_md": "So Python runs this block and prints `Week: on target`."
+      },
+      {
+       "md": "The `else` block on line 8 is skipped.",
+       "why_md": "A block above it ran, and a chain runs at most one block."
+      }
+     ],
+     "answer_md": "457.5 prints `Week: on target`. A week of 400.0 answers No to both tests, so it falls through to the `else` block: `Week: under target`."
+    }
+   ]
+  },
+  {
+   "id": "s-five",
+   "title": "One step at a time",
+   "md": "Step through it.",
+   "blocks": [
+    {
+     "type": "diagram",
+     "id": "dg-right-side-first",
+     "kind": "memory",
+     "title": "Two names, then a sum",
+     "alt": "Line by line: mon points at 450, tue points at 510. On line 3 Python first works out 450 plus 510, a new value 960 that no name points at yet. Then two_days points at 960.",
+     "spec": {
+      "code": "mon = 450\ntue = 510\ntwo_days = mon + tue",
+      "steps": [
+       {
+        "line": 1,
+        "run": "mon = 450",
+        "label": "mon points at 450",
+        "frames": [
+         {
+          "name": "global",
+          "vars": [
+           {
+            "name": "mon",
+            "ref": "n450"
+           }
+          ]
+         }
+        ],
+        "objects": [
+         {
+          "id": "n450",
+          "type": "object",
+          "label": "450"
+         }
+        ]
+       },
+       {
+        "line": 2,
+        "run": "tue = 510",
+        "label": "tue points at 510",
+        "frames": [
+         {
+          "name": "global",
+          "vars": [
+           {
+            "name": "mon",
+            "ref": "n450"
+           },
+           {
+            "name": "tue",
+            "ref": "n510"
+           }
+          ]
+         }
+        ],
+        "objects": [
+         {
+          "id": "n450",
+          "type": "object",
+          "label": "450"
+         },
+         {
+          "id": "n510",
+          "type": "object",
+          "label": "510"
+         }
+        ]
+       },
+       {
+        "line": 3,
+        "run": "two_days = mon + tue",
+        "label": "First half of line 3: 450 + 510 gives 960",
+        "frames": [
+         {
+          "name": "global",
+          "vars": [
+           {
+            "name": "mon",
+            "ref": "n450"
+           },
+           {
+            "name": "tue",
+            "ref": "n510"
+           }
+          ]
+         }
+        ],
+        "objects": [
+         {
+          "id": "n450",
+          "type": "object",
+          "label": "450"
+         },
+         {
+          "id": "n510",
+          "type": "object",
+          "label": "510"
+         },
+         {
+          "id": "n960",
+          "type": "object",
+          "label": "960"
+         }
+        ]
+       },
+       {
+        "line": 3,
+        "run": "two_days = mon + tue",
+        "label": "Second half of line 3: two_days points at 960",
+        "frames": [
+         {
+          "name": "global",
+          "vars": [
+           {
+            "name": "mon",
+            "ref": "n450"
+           },
+           {
+            "name": "tue",
+            "ref": "n510"
+           },
+           {
+            "name": "two_days",
+            "ref": "n960"
+           }
+          ]
+         }
+        ],
+        "objects": [
+         {
+          "id": "n450",
+          "type": "object",
+          "label": "450"
+         },
+         {
+          "id": "n510",
+          "type": "object",
+          "label": "510"
+         },
+         {
+          "id": "n960",
+          "type": "object",
+          "label": "960"
+         }
+        ]
+       }
+      ]
+     },
+     "start": 1,
+     "pauses": [
+      {
+       "before": 3,
+       "note_md": "Line 3 is next. Python works out the right side first, so 960 will exist before any name points at it."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s-six",
+   "title": "Who asks whom",
+   "md": "A picture, and a program behind its tab.",
+   "blocks": [
+    {
+     "type": "diagram",
+     "id": "dg-one-run",
+     "kind": "sequence",
+     "title": "One run of the report, from the keyboard",
+     "start": 1,
+     "alt": "You, the terminal window and your script. The script shows its question and waits. You type a line and press Enter. The script gets the line, keeps it in thu_line and goes on.",
+     "caption_md": "The script waits at step 2. Only a typed line and Enter end the wait.",
+     "spec": {
+      "participants": [
+       {
+        "id": "you",
+        "label": "You"
+       },
+       {
+        "id": "term",
+        "label": "Terminal window"
+       },
+       {
+        "id": "script",
+        "label": "Your script"
+       }
+      ],
+      "messages": [
+       {
+        "from": "script",
+        "to": "term",
+        "label": "shows the question"
+       },
+       {
+        "from": "script",
+        "kind": "note",
+        "label": "waits for a line"
+       },
+       {
+        "from": "you",
+        "to": "term",
+        "label": "types Thu, 480, Enter"
+       },
+       {
+        "from": "term",
+        "to": "script",
+        "label": "the line, as text"
+       },
+       {
+        "from": "script",
+        "kind": "note",
+        "label": "keeps it in thu_line"
+       },
+       {
+        "from": "script",
+        "kind": "note",
+        "label": "goes on to line 7"
+       }
+      ]
+     }
+    },
+    {
+     "type": "steps",
+     "items": [
+      {
+       "md": "Press **Run**.",
+       "when": "ran"
+      }
+     ]
+    },
+    {
+     "type": "code_cell",
+     "id": "cc-six",
+     "lang": "python",
+     "file": "ask.py",
+     "code": "print(6 * 7)"
+    }
+   ]
+  },
+  {
+   "id": "s-seven",
+   "title": "Type to Python",
+   "md": "At `>>>`.",
+   "blocks": [
+    {
+     "type": "code_cell",
+     "id": "cc-seven",
+     "lang": "python",
+     "file": "prompt.py",
+     "code": "",
+     "prompt": true,
+     "check": {
+      "typed": [
+       "6 * 7"
+      ]
+     }
+    },
+    {
+     "type": "steps",
+     "items": [
+      {
+       "md": "Type `6 * 7` and press Enter."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s-eight",
+   "title": "What it should print",
+   "md": "Two lines.",
+   "blocks": [
+    {
+     "type": "code_cell",
+     "id": "cc-eight",
+     "lang": "python",
+     "file": "two.py",
+     "code": "print(\"One\")\nprint(\"Too\")",
+     "check": {
+      "output": "One\nTwo",
+      "notes": [
+       "a word",
+       "another"
+      ]
+     },
+     "hints": [
+      "Look at the second line."
+     ],
+     "solution": "print(\"One\")\nprint(\"Two\")",
+     "success_md": "That is it."
+    }
+   ]
+  }
+ ],
+ "size": "big"
 }

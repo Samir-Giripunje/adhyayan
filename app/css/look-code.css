@@ -167,9 +167,9 @@
     --shadow-pop: 0 0 0 1px var(--line), 0 30px 60px -20px rgb(0 0 0 / .6);
     color-scheme: dark;
   }
-  /* night when the computer is at night and the learner has not chosen: the same as the switch set to night */
+  /* the same night when the app follows the computer (tests/core/looks.test.js keeps the two alike) */
   @media (prefers-color-scheme: dark) {
-    :root[data-look="code"]:not([data-theme="light"]) {
+    :root[data-look="code"]:not([data-theme]) {
       --deep: #0a0d0e;
       --deep-line: #12181a;
       --ground: #0e1213;

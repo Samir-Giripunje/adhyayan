@@ -82,15 +82,20 @@ test('pieces of a line are one line; the answer to input() stands behind its que
   assert.deepEqual(play.rec.rows.map((r) => r.text), ['ab', 'c']);
 });
 
-test('a long message folds to its first and last call, and its last line is always apart', () => {
+test('a long message keeps its first call, his own last line and the last call; its last line is always apart', () => {
   const frames = Array.from({ length: 9 }, (_, i) => `  File "a.py", line ${i + 1}, in f${i}\n    f${i + 1}()`).join('\n');
   const t = traceParts(`Traceback (most recent call last):\n${frames}\nValueError: no: really\n`);
   assert.equal(t.last, 'ValueError: no: really');
-  assert.equal(t.frames, 7);
-  assert.ok(t.head.join().includes('line 1,') && t.foot.join().includes('line 9,') && t.folded.length === 14);
+  assert.deepEqual(t.parts.map((p) => p.folded || 0), [0, 7, 0]);
+  assert.ok(t.parts[0].lines.join().includes('line 1,') && t.parts[2].lines.join().includes('line 9,') && t.parts[1].lines.length === 14);
+  // his line in the middle of calls inside Python's own files
+  const deep = [['week.py', 1], ['week.py', 2], ['json.py', 5], ['json.py', 6], ['json.py', 7]].map(([f, n]) => `  File "${f}", line ${n}, in x\n    code()`).join('\n');
+  const d = traceParts(`Traceback (most recent call last):\n${deep}\nValueError: no\n`);
+  assert.deepEqual(d.parts.map((p) => p.folded || 0), [0, 2, 0]);
+  assert.ok(d.parts[0].lines.join().includes('"week.py", line 2,'));
   assert.equal(insideOf(frames), 'f8');
   assert.equal(insideOf('  File "a.py", line 2, in <module>'), null);
-  assert.equal(traceParts(NAME_ERROR.traceback).folded.length, 0);
+  assert.equal(traceParts(NAME_ERROR.traceback).parts.length, 1);
   assert.equal(traceParts('KeyError\n').last, 'KeyError');
   assert.deepEqual(foldRows(16, { error: true }), { from: 0, to: 15 });
   assert.equal(foldRows(5, { error: true }), null);

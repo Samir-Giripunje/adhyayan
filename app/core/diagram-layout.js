@@ -646,7 +646,8 @@ export const MEMORY_LABELS = { names: 'Names', values: 'Values', module: 'your s
 const MODULE_FRAME = /^(global|globals|<module>|__main__|module)$/i;
 export const memoryLabels = (spec) => ({ ...MEMORY_LABELS, ...(spec?.labels || {}) });
 export const frameName = (name, spec) => (MODULE_FRAME.test(String(name ?? '').trim()) ? memoryLabels(spec).module : name);
-export function layoutMemory(spec, { measure = approxMeasure, width = 680 } = {}) {
+// tag: the room a drawing needs round a name (the lesson desk draws names as tags)
+export function layoutMemory(spec, { measure = approxMeasure, width = 680, tag = 0 } = {}) {
   const snaps = spec.steps || [];
   // objects keep one place across every step (positions from the union), so a step changes arrows, not the layout
   const objs = new Map();
@@ -680,7 +681,7 @@ export function layoutMemory(spec, { measure = approxMeasure, width = 680 } = {}
   const versions = (id) => snaps.flatMap((st) => (st.objects || []).filter((x) => x.id === id));
   const objW1 = (o) => Math.max(112, tagW(o), measure(o.label || '', { ...FONT.code, weight: 600 }) + 24, ...(o.fields || []).map((f) => measure(f.name, FONT.code) + (f.ref ? 30 : measure(String(f.value ?? ''), FONT.code) + 28) + 16));
   const objW = (o) => Math.ceil(Math.max(objW1(o), ...versions(o.id).map(objW1)));
-  const frameW = (f) => Math.ceil(Math.max(120, measure(frameName(f.name, spec), { ...FONT.code, weight: 600 }) + 24, ...(f.vars || []).map((v) => measure(v.name, FONT.code) + (v.ref ? 34 : measure(String(v.value ?? ''), FONT.code) + 30) + 16)));
+  const frameW = (f) => Math.ceil(Math.max(120, measure(frameName(f.name, spec), { ...FONT.code, weight: 600 }) + 24, ...(f.vars || []).map((v) => measure(v.name, FONT.code) + (v.ref ? 34 : measure(String(v.value ?? ''), FONT.code) + 30) + 16 + tag)));
   const allFrames = snaps.flatMap((s) => s.frames || []);
   const FW = Math.max(120, ...allFrames.map(frameW));
   const cols = [order.filter((id) => col[id] === 0).map((id) => objs.get(id)), order.filter((id) => col[id] === 1).map((id) => objs.get(id))];

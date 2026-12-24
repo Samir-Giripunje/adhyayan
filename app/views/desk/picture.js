@@ -1,0 +1,154 @@
+// The right side when the lesson shows a picture: it has the whole desk. A picture in steps goes one step at a time with
+// the key at its foot (or the arrow keys), and may stop for a question or a note.
+//
+// The picture of the lessons is the one of names and values: which name holds which value while a program runs. It is
+// drawn here, from the same measured layout as before (app/core/diagram-layout.js): names as tags, values in boxes, an
+// arrow between them. The other kinds are drawn by app/views/diagram.js.
+import { html, Md, useRef, useState, useMemo, useLayoutEffect, useEffect } from '../../lib.js';
+import { Ic, Key, Surface, on } from '../../looks/kit.js';
+import { layoutMemory, approxMeasure } from '../../core/diagram-layout.js';
+import { playSteps, steppedFrom, pauseBefore, veilCut, diagramText, PLAYABLE } from '../../core/diagram.js';
+import { targetKey } from '../../core/traceback.js';
+import { pyLines } from '../../core/codehtml.js';
+import { Body, cleanPics, measure, useFonts, pauseDone } from '../diagram.js';
+import { turnSig, cleanTurn, freshTurn } from '../turns.js';
+import { phaseOf } from '../../core/stops.js';
+import { Question } from './question.js';
+
+const COUNT = { memory: 'Step', sequence: 'Message', flow: 'Arrow' };
+const BIG = 1.42;     // a drawing is never blown up further than this
+const isText = (v) => /^[rbf]?['"]/.test(String(v));
+
+// Where he is in a picture, and where it can go. state: what the lesson kept (cleanPics).
+export function pictureAt(block, state) {
+  const frames = playSteps(block);
+  const stepped = PLAYABLE.has(block.kind) && frames.length > 1;
+  const leads = stepped && !!steppedFrom(block);              // the lesson wants it walked through
+  const pics = cleanPics(block, state) || { at: frames.length - 1, ask: null, pauses: {} };
+  const at = leads ? pics.at : Number.isInteger(state?.free) ? Math.min(state.free, frames.length - 1) : frames.length - 1;
+  const pending = leads ? pauseBefore(block, at + 1) : null;
+  const asking = pending && pics.ask === pending.before ? pending : null;
+  const open = !!asking?.turn && !pauseDone(asking, pics.pauses[asking.before]);
+  return { frames, stepped, leads, pics, at, pending, asking, open, last: at >= frames.length - 1 };
+}
+// for move(): 'step' while there are steps to see, the phase of its question, null when it has been seen
+export function picturePhase(block, state) {
+  const ask = askOf(block);
+  if (ask) { const ph = phaseOf(ask.turn, false, cleanPics(block, state).tap); return ph === 'done' ? null : ph; }
+  const p = pictureAt(block, state);
+  if (!p.leads) return null;
+  if (p.open) return phaseOf(p.asking.turn, p.asking.guess, p.pics.pauses[p.asking.before]);
+  return p.last ? null : 'step';
+}
+// A traceback may ask one question: its parts, or the lines of the program, are the answers. It stands among the words
+// (screen.js), so that the traceback and its program have the whole desk.
+const askOf = (block) => (block.kind === 'traceback' ? block.spec?.ask || null : null);
+export function tapping(block, state, onState) {
+  const ask = askOf(block);
+  if (!ask) return null;
+  const rec = cleanTurn(ask.turn, cleanPics(block, state).tap) || freshTurn(ask.turn);
+  const key = (id) => targetKey(block.spec, ask.targets?.[id]);
+  const ids = Object.keys(ask.targets || {});
+  const set = (r) => onState({ ...cleanPics(block, state), tap: { ...r, sig: turnSig(ask.turn) } });
+  return { turn: ask.turn, rec, set, tb: { picked: rec.v ? key(rec.v) : null, verdict: rec.s, tappable: new Set(ids.map(key).filter(Boolean)), onTap: rec.s === 'idle' ? (k) => { const id = ids.find((o) => key(o) === k); if (id) set({ ...rec, v: id }); } : null } };
+}
+const nextState = (block, p) => {
+  if (!p.leads) return { free: Math.min(p.frames.length - 1, p.at + 1) };
+  if (p.pending && !p.asking && !pauseDone(p.pending, p.pics.pauses[p.pending.before])) {
+    return { ...p.pics, ask: p.pending.before, pauses: p.pending.turn ? p.pics.pauses : { ...p.pics.pauses, [p.pending.before]: { seen: true } } };
+  }
+  return { ...p.pics, at: Math.min(p.frames.length - 1, p.at + 1), ask: null };
+};
+
+// ── names and values ──
+const tag = (x, y, w, h) => `M${x + 9} ${y}H${x + w - 4}q4 0 4 4V${y + h - 4}q0 4 -4 4H${x + 9}L${x} ${y + h / 2}z`;
+
+function Memory({ block, at, room }) {
+  const fonts = useFonts();
+  const L = useMemo(() => layoutMemory(block.spec, { measure: (t, f) => (fonts ? measure : approxMeasure)(t, f?.mono ? { ...f, size: 13, weight: 600 } : f), width: 680, tag: 14 }), [block, fonts]);
+  const S = L.steps[at];
+  const now = new Set(at > 0 ? S.changed : []);
+  const k = Math.min(BIG, room.w / L.width, room.h / L.height);
+  const tagW = (name) => measure(name, { size: 13, mono: true, weight: 600 }) + 26;
+  const Value = ({ r, x, w }) => (r.ref ? html`<circle class="d-mem-dot" cx=${r.dotX} cy=${r.y} r="3.6" />` : html`<text class="d-mem-plain" data-type=${isText(r.value) ? 'text' : 'number'} x=${x + w - 12} y=${r.y + 4.5} text-anchor="end">${r.value}</text>`);
+  return html`<svg class="d-mem" viewBox=${`0 0 ${L.width} ${L.height}`} width=${Math.round(L.width * k)} height=${Math.round(L.height * k)} role="img" aria-label=${block.alt}>
+    <text class="d-mem-head" x=${L.columns.frames.x} y="17">${L.labels.names}</text><text class="d-mem-head" x=${L.columns.objects.x} y="17">${L.labels.values}</text>
+    ${S.ghosts.map((g) => html`<g class="d-mem-frame" key=${g.key} data-gone><rect x=${g.x} y=${g.y} width=${g.w} height=${g.h} rx="10" /><text class="d-mem-title" x=${g.x + 12} y=${g.y + 18}>${g.name}</text><text class="d-mem-note" x=${g.x + 12} y=${g.y + 38}>the call is over</text></g>`)}
+    ${S.frames.map((f) => html`<g class="d-mem-frame" key=${f.key} data-now=${on(now.has(f.key))}><rect x=${f.x} y=${f.y} width=${f.w} height=${f.h} rx="10" /><text class="d-mem-title" x=${f.x + 12} y=${f.y + 18}>${f.name}</text>
+      ${f.rows.map((r) => html`<g class="d-mem-name" key=${r.key} data-now=${on(now.has(r.key))}><path d=${tag(f.x + 8, r.y - 10.5, tagW(r.name), 21)} /><text x=${f.x + 25} y=${r.y + 4.5}>${r.name}</text><${Value} r=${r} x=${f.x} w=${f.w} /></g>`)}</g>`)}
+    ${S.objects.map((o) => html`<g class="d-mem-value" key=${o.key} data-now=${on(now.has(o.key))} data-type=${isText(o.label) || o.type === 'str' ? 'text' : /^(int|float|bool)$/.test(o.type) ? 'number' : 'thing'}>
+      <rect x=${o.x} y=${o.y} width=${o.w} height=${o.rows.length ? o.h : 28} rx="8" />${o.rows.length > 0 && html`<path class="d-mem-rule" d=${`M${o.x + 1} ${o.y + 26}h${o.w - 2}`} />`}
+      ${!o.hideType && html`<text class="d-mem-type" x=${o.x + 2} y=${o.y - 5}>${o.type}</text>`}<text class="d-mem-label" x=${o.x + 12} y=${o.y + 18}>${o.label}</text>
+      ${o.rows.map((r) => html`<g class="d-mem-part" key=${r.key} data-now=${on(now.has(r.key))}><text x=${o.x + 12} y=${r.y + 4.5}>${r.name}</text><${Value} r=${r} x=${o.x} w=${o.w} /></g>`)}</g>`)}
+    ${S.arrows.map((a) => html`<g class="d-mem-arrow" key=${`${a.key}>${a.to}`} data-now=${on(now.has(a.key))}><path d=${a.d} pathLength="1" /><polygon points=${a.head.map((p) => p.join()).join(' ')} /></g>`)}
+  </svg>`;
+}
+
+// The program of the picture: the line that has just run is lit, what ran before it is quieter.
+function Listing({ code, line, ran }) {
+  const lines = useMemo(() => pyLines(code), [code]);
+  return html`<ol class="d-listing cm-s-dark cm-s-desk">${lines.map((l, i) => html`<li key=${i} data-now=${on(line === i + 1)} data-ran=${on(ran.has(i + 1))}><code dangerouslySetInnerHTML=${{ __html: l || ' ' }}></code></li>`)}</ol>`;
+}
+
+function useRoom(ref) {
+  const [room, set] = useState({ w: 0, h: 0 });
+  useLayoutEffect(() => {
+    const el = ref.current;
+    const look = () => { const css = getComputedStyle(el); const w = el.clientWidth - parseFloat(css.paddingLeft) - parseFloat(css.paddingRight); const h = el.clientHeight - parseFloat(css.paddingTop) - parseFloat(css.paddingBottom); set((r) => (Math.abs(r.w - w) < 2 && Math.abs(r.h - h) < 2 ? r : { w, h })); };
+    look();
+    const sized = new ResizeObserver(look);
+    sized.observe(el);
+    return () => sized.disconnect();
+  }, []);
+  return room;
+}
+
+// lit: the key (or the question's key) is his next move. shown: it stands in front (false: another tab does)
+export function Picture({ block, state, onState, lit, move, shown = true, children }) {
+  const p = pictureAt(block, state);
+  const box = useRef();
+  const room = useRoom(box);
+  const { spec } = block;
+  const [large, setLarge] = useState(false);               // a wide drawing with small words may take the whole window
+  const cut = p.leads ? veilCut(block, p.at, (x) => pauseDone(x, p.pics.pauses[x.before])) : null;
+  const next = () => { if (!p.last) onState(nextState(block, p)); };
+  const back = () => { if (p.at > 0) onState(p.leads ? { ...p.pics, at: p.at - 1, ask: null } : { free: p.at - 1 }); };
+  const keys = useRef();
+  keys.current = (e) => {
+    if (large && e.key === 'Escape') { e.preventDefault(); setLarge(false); return; }
+    if (!shown || !p.stepped || e.metaKey || e.ctrlKey || e.altKey || e.target.closest?.('input, textarea, select, [role="radio"], [role="tab"], .CodeMirror, .d-read[tabindex]:focus, pre')) return;
+    if (e.key === 'ArrowRight') { e.preventDefault(); next(); } else if (e.key === 'ArrowLeft') { e.preventDefault(); back(); }
+  };
+  useEffect(() => { const k = (e) => keys.current(e); window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k); }, []);
+
+  const f = p.frames[p.at];
+  const memory = block.kind === 'memory';
+  const step = memory ? spec.steps[p.at] : null;
+  const ran = useMemo(() => new Set(memory ? spec.steps.slice(0, p.at).map((x) => x.line).filter(Boolean) : []), [block, p.at]);
+  const prints = memory && spec.steps.some((x) => (x.output || []).length);
+  const lines = useMemo(() => diagramText(block, cut), [block, cut]);
+  const { asking } = p;
+  const tap = tapping(block, state, onState);
+  const resting = p.stepped && !p.leads && state?.free == null; // it may be walked through, and need not be
+  const rec = asking && p.pics.pauses[asking.before];
+  const drawn = block.kind === 'chart' && spec.series?.length > 1 ? 34 : 0;
+  return html`<${Surface} name="picture" data-kind=${block.kind} data-code=${on(memory && spec.code)} data-asks=${on(asking)} data-large=${on(large)} aria-label=${block.title} data-testid="desk-picture" hidden=${!shown}>${children}
+    <h2 class="d-picture-name">${block.title}</h2>
+    ${memory && spec.code && html`<${Listing} code=${spec.code} line=${step.line} ran=${ran} />`}
+    <div class="d-drawing" ref=${box}>${room.w > 0 && (memory ? html`<${Memory} block=${block} at=${p.at} room=${room} />` : html`<${Body} block=${block} at=${p.leads || state?.free != null ? p.at : -1} width=${Math.min(room.w, 960)} room=${room} tb=${tap?.tb} cut=${cut} />`)}</div>
+    ${prints && html`<div class="d-printed d-picture-printed" data-testid="desk-picture-printed"><p class="d-printed-name" data-extra><span>Printed</span></p>
+      ${(step.output || []).length ? html`<ol class="d-rows">${step.output.map((l, i) => html`<li key=${i} data-new=${on(i >= (spec.steps[p.at - 1]?.output || []).length)}><span>${l}</span></li>`)}</ol>` : html`<p class="d-soft">Printed nothing yet</p>`}</div>`}
+    ${asking && (asking.turn ? html`<div class="d-pause"><${Question} block=${asking.turn} rec=${rec} guess=${!!asking.guess} asked=${move === 'guess'} lit=${lit === 'answer'} onChange=${(r) => onState({ ...p.pics, pauses: { ...p.pics.pauses, [asking.before]: { ...r, sig: turnSig(asking.turn) } } })} /></div>`
+      : html`<div class="d-pause"><div class="d-callout d-block" data-is="tip"><${Md} src=${asking.note_md} /></div></div>`)}
+    <footer class="d-picture-foot">
+      ${p.stepped && !resting ? html`<button type="button" class="d-quiet d-step-back" disabled=${p.at <= 0} data-testid="desk-step-back" onClick=${back}><${Ic} n="left" />Step back</button>
+        <p class="d-picture-says" aria-live="polite"><span class="d-picture-count">${COUNT[block.kind] || 'Step'} ${p.at + 1} of ${p.frames.length}</span> <span>${f?.caption}</span></p>
+        <${Key} name="step" after="right" lit=${lit === 'step'} place="step" disabled=${p.last} data-testid="desk-step" onClick=${next}>${p.open ? 'Skip this one' : `Next ${(COUNT[block.kind] || 'Step').toLowerCase()}`}</${Key}>`
+      : html`<p class="d-picture-says">${block.caption_md && html`<${Md} inline src=${block.caption_md} />`}${block.kind === 'image' && html` <span class="d-soft">${[spec.credit, spec.licence].filter(Boolean).join(' · ')}</span>`}</p>
+        ${block.kind === 'image' && (large || spec.width > room.w * 1.08) && html`<${Key} name="larger" data-testid="desk-larger" onClick=${() => setLarge(!large)}>${large ? 'Back to the lesson' : 'Larger'}</${Key}>`}
+        ${resting && html`<${Key} name="step" after="right" data-testid="desk-step-through" onClick=${() => onState({ free: 0 })}>Step through it</${Key}>`}`}
+    </footer>
+    ${p.stepped && !resting && block.caption_md && html`<p class="d-picture-more"><${Md} inline src=${block.caption_md} /></p>`}
+    ${lines.length > 0 && html`<details class="d-in-words"><summary>In words</summary><ol>${lines.map((l) => html`<li>${l}</li>`)}</ol></details>`}
+  </${Surface}>`;
+}
