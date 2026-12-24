@@ -32,6 +32,23 @@ test('the demo cells pass the gate and the schema', () => {
   assert.equal(cellFile({ file: '../x.py' }), 'main.py', 'a name that is not a plain file is never used');
 });
 
+test('the learner\'s own file (mine) may grow: far higher limits, and they are limits still', () => {
+  const lines = (n) => Array.from({ length: n }, (_, i) => `x${i} = ${i}`).join('\n');
+  const own = (over) => cellIssues(C({ mine: true, file: 'report.py', ...over }));
+  const long = (b) => has(b, /lines \(at most|characters|variants|tests \(/);
+  assert.ok(!long(own({ code: lines(200), solution: `${lines(200)}\ny = 1` })), 'a file of 200 lines is checked');
+  assert.ok(has(own({ code: lines(201) }), /201 lines \(at most 200\)$/), 'and says nothing about a small idea');
+  assert.ok(!long(own({ code: `x = "${'a'.repeat(73)}"` })), '79 characters, as PEP 8 has it');
+  assert.ok(has(own({ code: `x = "${'a'.repeat(74)}"` }), /over 79 characters/));
+  const check = (n, tests = 1) => ({ output: lines(n), tests: Array.from({ length: tests }, (_, i) => ({ id: `t${i}`, name: `t ${i}`, code: 'assert True' })) });
+  assert.ok(!has(own({ check: check(60, 8) }), /check.output is|tests \(/));
+  assert.ok(has(own({ check: check(61) }), /check.output is 61 lines \(at most 60\)/));
+  assert.ok(has(own({ check: check(1, 9) }), /9 tests \(1–8\)/));
+  // a practice program keeps the small numbers
+  assert.ok(has(cellIssues(C({ check: check(21) })), /check.output is 21 lines \(at most 20\)/));
+  assert.ok(has(cellIssues(C({ check: check(1, 6) })), /6 tests \(1–5\)/));
+});
+
 test('the gate: caps, readonly cells, checks that need a solution, hints that need a check', () => {
   assert.ok(has(cellIssues(C({ id: 'fix' })), /cc-<slug>/));
   assert.ok(has(cellIssues(C({ lang: 'js' })), /only python/));

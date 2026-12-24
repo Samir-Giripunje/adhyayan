@@ -185,7 +185,7 @@ function promptIssues(block, bad) {
 
 // ── the gate ────────────────────────────────────────────────────────────────────────────────────────────────────────
 export function cellIssues(block) {
-  const C = FLOW_CAPS;
+  const C = block?.mine === true ? { ...FLOW_CAPS, ...FLOW_CAPS.mine } : FLOW_CAPS;
   const where = `code cell ${block?.id || '?'}`;
   const out = [];
   const bad = (m) => out.push(`${where}: ${m}`);
@@ -212,8 +212,8 @@ export function cellIssues(block) {
   }
   const code = String(block.code ?? '');
   if (!code.trim()) bad('no code: the starter the learner sees');
-  else if (lines(code).length > C.cell_lines) bad(`code is ${lines(code).length} lines (at most ${C.cell_lines}): a cell is one small idea`);
-  if (lines(code).some((l) => l.length > C.cell_width)) bad(`a line is over ${C.cell_width} characters: it scrolls sideways on a phone; break it`);
+  else if (lines(code).length > C.cell_lines) bad(`code is ${lines(code).length} lines (at most ${C.cell_lines})${block.mine === true ? '' : ': a cell is one small idea'}`);
+  if (lines(code).some((l) => l.length > C.cell_width)) bad(`a line is over ${C.cell_width} characters: break it`);
   out.push(...whitespaceIssues(block, where));
   out.push(...givenIssues(block.given, { file: cellFile(block), run: block.run, where }));
   if (has(block.goal_md) && words(block.goal_md) > C.cell_goal) bad(`goal is ${words(block.goal_md)} words (at most ${C.cell_goal})`);
