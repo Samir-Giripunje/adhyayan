@@ -2,6 +2,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { workLines } from '../../app/core/work.js';
+import { projectIssues } from '../../app/core/stock.js';
+import { validator } from '../../tools/node.mjs';
 import { paragraphs, projectSteps, projectFiles, mdBlocks, projectMove, stepsDone, stepNow, asksWords, partsOf, isWordProject } from '../../app/core/project-steps.js';
 
 const TASK = `You have built a ticket report. Now build your own.
@@ -74,6 +76,17 @@ test('the files: named by the unit, or read from the task', () => {
   assert.deepEqual(s.map((x) => [x.folder, x.name, x.code, x.open]), [['trust', 'week.py', null, true], ['trust', 'split.py', 'x = 1\n', false]]);
   assert.deepEqual(projectFiles({ prompt_md: 'x', files: [{ path: 'hire/hire.py', open: true }, { path: '../up.py' }, { path: 'reports/report.py', look: true }] }).map((x) => x.name), ['hire.py', 'report.py']);
   assert.deepEqual(projectFiles({ prompt_md: 'Design a parking lot.' }), []);
+});
+
+test('a file he may not have says so: look "if-there", with where it comes from', async () => {
+  const validate = await validator();
+  const [f] = projectFiles({ prompt_md: 'x', files: [{ path: 'dbwork/log.py', look: 'if-there', from: 'your log from unit 8' }] });
+  assert.deepEqual([f.look, f.from], ['if-there', 'your log from unit 8']);
+  assert.deepEqual(projectIssues({ prompt_md: 'x', files: [{ path: 'dbwork/log.py', look: 'if-there', from: 'your log from unit 8' }] }), []);
+  assert.equal(projectIssues({ prompt_md: 'x', files: [{ path: 'dbwork/log.py', look: 'if-there', code: 'x' }, { path: 'a/b.py', from: 'y' }] }).length, 2);
+  const unit = (look) => ({ schema: 'adhy.unit/1', id: 'u1', title: 'U', status: 'stub', topics: [{ id: 'a', tier: 'must', order: 1 }], capstone: { prompt_md: 'x', uses: [], files: [{ path: 'dbwork/log.py', look }] } });
+  assert.deepEqual(validate('unit', unit('if-there')), []);
+  assert.ok(validate('unit', unit('maybe')).length);
 });
 
 test('words and code in turn, a name over a box goes onto it', () => {

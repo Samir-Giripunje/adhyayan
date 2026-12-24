@@ -171,3 +171,24 @@ test('a slip on his own file: it stopped once, and now it passes', () => {
   assert.equal(done(plain, untouched), false);
   assert.equal(done(plain, { ...mended, held: [] }), true);
 });
+
+test('a step no run could show is never waited for, and a finished screen keeps its ticks', () => {
+  const read = [{ md: 'Press **Run**, and press Enter.', when: 'ran' }, { md: 'Read the last two lines it prints.' }];
+  const ran = { program: true, how: 'done', tried: 1 };
+  assert.equal(done(read, ran), true);
+  assert.equal(openStep(read, ran), null);
+  assert.deepEqual(ticks(read, ran), [true, null]);
+  // the error the lesson asks for as its last step takes nothing back
+  const stop = [{ md: 'Move the two lines left.', when: 'all-days' }, { md: 'Press **Run**.', when: 'ran' }, { md: 'Run with `stop` at Day 2, and read the last line.' }];
+  const after = { program: true, finished: true, how: 'error', changed: true, tests: {} };
+  assert.deepEqual(ticks(stop, after), [true, true, null]);
+  assert.equal(move(stop, after), 'next');
+  assert.equal(openStep(stop, after), null);
+});
+
+test('where a later step asks for another change, a second program still shows it', () => {
+  const steps = [{ md: 'Press Run.', when: 'ran' }, { md: 'In `fetch.py`, change the end of `URL`.' }, { md: 'Run it.' }];
+  assert.equal(done(steps, { program: true, how: 'done', tried: 1 }), false);
+  assert.equal(openStep(steps, { program: true, how: 'done', tried: 1 }), steps[1]);
+  assert.deepEqual(ticks(steps, { program: true, how: 'done', changed: true, tried: 2 }), [true, true, true]);
+});

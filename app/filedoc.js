@@ -59,10 +59,11 @@ export function openDoc({ folder = 'reports', path, code = null }) {
     try {
       const f = await readFile(path, where);
       // a starter is never made again by itself over a deletion
-      if (!f && code != null && (await listVersions(path, where)).length) { set({ status: 'gone', message: `${path} was here before and has been deleted.` }); return; }
+      const gone = !f && code != null && (await listVersions(path, where)).length;
       if (closed) return;
-      if (f) { hash = f.hash; set({ status: 'ready', exists: true, text: f.text, rev: state.rev + 1 }); } else set({ status: 'ready', text: code ?? '', rev: state.rev + 1 });
-      // also a file that is not there yet: it may be made in the terminal
+      if (gone) set({ status: 'gone', message: `${path} was here before and has been deleted.` });
+      else if (f) { hash = f.hash; set({ status: 'ready', exists: true, text: f.text, rev: state.rev + 1 }); } else set({ status: 'ready', text: code ?? '', rev: state.rev + 1 });
+      // also a file that is not there: a program or the terminal may make it
       watcher = watchFile(path, hash, (now) => queue(async () => {
         if (closed || (now?.hash ?? null) === hash) return;
         if (state.dirty) { conflict(now); return; }
@@ -121,6 +122,8 @@ export function openDoc({ folder = 'reports', path, code = null }) {
       set({ text, dirty: true, ...(state.status === 'gone' ? { status: 'ready', message: '' } : {}), ...(state.status === 'ready' ? { message: '' } : {}) });
       if (state.status !== 'conflict') later();
     },
+    // the disk, now: what a program, the terminal or another window wrote is taken (with unsaved text here, they choose)
+    look: () => ready.then(() => watcher?.look()).then(() => chain),
     // the editor's text on disk, now
     flush: () => ready.then(() => save()),
     use: () => ready.then(() => save(true)),

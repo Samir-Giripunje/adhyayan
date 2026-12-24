@@ -145,7 +145,8 @@
               "path": { "type": "string", "minLength": 3, "description": "The folder below ~/Adhyayan/python/, then the file: hire/hire.py." },
               "code": { "type": "string", "description": "What the file is made with, once, if there is none." },
               "open": { "type": "boolean" },
-              "look": { "type": "boolean", "description": "A file of an earlier lesson that is only to be looked at." }
+              "look": { "enum": [true, false, "if-there"], "description": "A file of an earlier lesson that is only to be looked at. if-there: one the learner may or may not have (an earlier project's); it has a tab only when the file exists, and nothing is ever made." },
+              "from": { "type": "string", "minLength": 1, "maxLength": 60, "description": "With look: if-there, where the file comes from, in a few words: your log from unit 8." }
             },
             "required": ["path"],
             "additionalProperties": false

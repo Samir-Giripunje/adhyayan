@@ -11,7 +11,7 @@ import { projectKey, projectState, projectText, isCodeProject, answerSeen, closi
 import { projectSteps, isWordProject, paragraphs, projectFiles, mdBlocks, stepsDone, stepNow, projectMove, asksWords, partsOf } from '../../core/project-steps.js';
 import { litKey } from '../../core/move.js';
 import { workLines, terminalsOf, tabFor, tabNames } from '../../core/work.js';
-import { readFile } from '../../files.js';
+import { readFile, watchFile } from '../../files.js';
 import { go, courseNext, testHrefFor } from '../../learner.js';
 import { setCtx } from '../tutor.js';
 import { mySystem } from '../../core/screens.js';
@@ -36,11 +36,17 @@ const codeCourse = (capstone, model) => isCodeProject(capstone, Object.values(mo
 export const Text = ({ md }) => { const list = useMemo(() => mdBlocks(md), [md]); return html`<${Blocks} list=${list} />`; };
 
 // A file of his from a lesson, only to look at: what is in it now.
-function LookAt({ folder, name, children }) {
+function LookAt({ folder, name, look, from, children }) {
   const [file, setFile] = useState(undefined);
-  useEffect(() => { readFile(name, { folder }).then(setFile, () => setFile(null)); }, [name]);
+  useEffect(() => {
+    let stop;
+    let live = true;
+    readFile(name, { folder }).then((f) => { if (!live) return; setFile(f); stop = watchFile(name, f?.hash ?? null, setFile, { folder }); }, () => live && setFile(null));
+    return () => { live = false; stop?.(); };
+  }, [name]);
   if (file === undefined) return html`<section class="d-given d-surface" aria-label=${name}>${children}</section>`;
-  const g = file?.text?.trim() ? { name, code: file.text, note_md: 'Your file from the lessons, as it is now. Here it is only to look at.' } : { name, code: '# nothing here yet', note_md: `There is no \`${name}\` in your folder \`${folder}\` yet. You write it in the lessons of this unit; you can do the project without it.` };
+  const whose = look !== 'if-there' ? 'Your file from the lessons' : from ? `This is ${from}` : 'Your file from an earlier project';
+  const g = file?.text?.trim() || look === 'if-there' ? { name, code: file?.text || '', note_md: `${whose}, as it is now. Here it is only to look at.` } : { name, code: '# nothing here yet', note_md: `There is no \`${name}\` in your folder \`${folder}\` yet. You write it in the lessons of this unit; you can do the project without it.` };
   return html`<${Given} g=${g}>${children}</${Given}>`;
 }
 
@@ -50,6 +56,20 @@ export function DeskProject(props) {
   const { capstone } = props.c.units[props.unitId];
   if (!over && isWordProject(capstone, codeCourse(capstone, props.model))) return html`<${ProjectPaper} ...${props} onOver=${() => setOver(true)} />`;
   return over ? html`<${ProjectEnd} ...${props} />` : place && html`<${Work} key=${String(place.shell)} ...${props} inApp=${place.shell} onOver=${() => setOver(true)} />`;
+}
+
+// The files that have a tab: all of them, save those with look 'if-there' that are not on his computer. Only read.
+// again: looked for anew when it changes (a tab is opened, a run has ended)
+function useThere(files, again) {
+  const [there, setThere] = useState([]);
+  useEffect(() => {
+    let live = true;
+    const ask = () => Promise.all(files.filter((f) => f.look === 'if-there').map((f) => readFile(f.name, { folder: f.folder }).then((x) => x && f.key, () => null))).then((keys) => live && setThere((was) => (was.join() === keys.join() ? was : keys)));
+    ask();
+    window.addEventListener('focus', ask);
+    return () => { live = false; window.removeEventListener('focus', ask); };
+  }, [files, again]);
+  return useMemo(() => files.filter((f) => f.look !== 'if-there' || there.includes(f.key)), [files, there]);
 }
 
 // inApp: the project's commands go to a terminal on this page
@@ -92,6 +112,7 @@ function Work({ courseId, unitId, c, model, E, inApp, onOver }) {
 
   const own = useOwnFiles({ files: mine, open: (mine.find((f) => f.open) || mine[0])?.key, desk, runs: !inApp });
   const at = useLines({ courseId, lines, wants, own, names: useMemo(() => tabNames(mine), [mine]), system, ran: () => latest.current.ran || {}, onRan: (id) => save({ ran: { ...latest.current.ran, [id]: true } }) });
+  const standing = useThere(files, `${own.front} ${own.facts.runs}`);
   const prompt = usePrompt();
   const count = inApp ? at.entered : own.facts.runs;
   const since = useRef(0); // the runs there had been when this step was opened
@@ -145,10 +166,10 @@ function Work({ courseId, unitId, c, model, E, inApp, onOver }) {
   const bar = { courseId, topicId, ask: true, place: { no: null, name: 'The project of this unit' }, up: { href: room, unit: unit.title.split(':')[0], n: u?.n } };
 
   // ── the right side ──
-  const names = tabNames(files); // (many files: whose they are is said only where one of them is not his)
-  const tabs = [...files.map((f, i) => ({ id: f.key, name: names[i], is: f.look ? 'look' : 'yours', bare: files.length > 2 && !f.look })), ...(mine.length ? [{ id: 'prompt', name: '>>>', is: 'prompt' }] : [])];
+  const names = tabNames(standing); // (many files: whose they are is said only where one of them is not his)
+  const tabs = [...standing.map((f, i) => ({ id: f.key, name: names[i], is: f.look ? 'look' : 'yours', bare: standing.length > 2 && !f.look })), ...(mine.length ? [{ id: 'prompt', name: '>>>', is: 'prompt' }] : [])];
   const row = html`<${Tabs} tabs=${tabs} shown=${own.front} wanted=${wanted} onShow=${own.show} folder=${own.folder} file=${own.at >= 0 ? own.file : null} onOpen=${own.onOpen} onVersion=${own.onVersion} />`;
-  const look_ = files.find((f) => f.look && f.key === own.front);
+  const look_ = standing.find((f) => f.look && f.key === own.front);
   const boxes = at.work(lit === 'run' ? next : null, () => false);
   // where the app has no terminal the commands are for his own one: said once, before the first of them
   const ownShell = !inApp && lines.length > 0 && html`<div class="d-block d-own-shell" data-testid="own-shell">Type these in your own computer’s terminal (Terminal on a Mac or Linux, Command Prompt on Windows), in the folder <code>${lines[0].to.folder}</code>.</div>`;
