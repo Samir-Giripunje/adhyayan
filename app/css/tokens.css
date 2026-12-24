@@ -32,9 +32,6 @@
     --term-bright-black: #646B80; --term-bright-red: #BF2F38; --term-bright-green: #11785A; --term-bright-yellow: #8F4600; --term-bright-blue: #2A55C9; --term-bright-magenta: #7446C9; --term-bright-cyan: #0E7490; --term-bright-white: #3C4258;
     --term-font: var(--mono); --term-size: 14px;
     --glow: none;
-    /* Diya, the tutor's oil lamp (app/views/diya.js) */
-    --diya-clay: #B5532B; --diya-rim: #E3925E; --diya-edge: #C27A0E;
-    --diya-off: #A3A8B8; --diya-off-rim: #C4C8D4; --diya-off-eye: #2C3145; --diya-wick: #4A4F63;
     /* ── elevation · light: two soft shadows ───────────────────────────────────────────────────── */
     --e1: 0 1px 2px rgb(22 26 43 / .06), 0 4px 12px rgb(22 26 43 / .05);
     --e2: 0 8px 32px rgb(22 26 43 / .14);
@@ -62,8 +59,6 @@
     --term-black: #5E6783; --term-red: #FF7A7A; --term-green: #7FDBA8; --term-yellow: #FFC67A; --term-blue: #8FB4FF; --term-magenta: #C3A6FF; --term-cyan: #7BDCD0; --term-white: #D4D8E4;
     --term-bright-black: #8D95AE; --term-bright-red: #FF9C9C; --term-bright-green: #A6ECC4; --term-bright-yellow: #FFD9A0; --term-bright-blue: #B4CCFF; --term-bright-magenta: #D9C6FF; --term-bright-cyan: #A8EBE2; --term-bright-white: #FFFFFF;
       --glow: radial-gradient(1200px 600px at 70% -10%, rgb(255 181 71 / .07), transparent);
-      --diya-clay: #C4683A; --diya-rim: #F0A673; --diya-edge: transparent;
-      --diya-off: #586079; --diya-off-rim: #737B96; --diya-off-eye: #C9CEDD; --diya-wick: #9AA1B8;
       /* elevation · dark: layer colour plus a 1 px top highlight */
       --e1: inset 0 1px 0 rgb(255 255 255 / .04), 0 1px 2px rgb(0 0 0 / .28);
       --e2: inset 0 1px 0 rgb(255 255 255 / .05), 0 18px 48px rgb(0 0 0 / .5);
@@ -91,8 +86,6 @@
     --term-black: #5E6783; --term-red: #FF7A7A; --term-green: #7FDBA8; --term-yellow: #FFC67A; --term-blue: #8FB4FF; --term-magenta: #C3A6FF; --term-cyan: #7BDCD0; --term-white: #D4D8E4;
     --term-bright-black: #8D95AE; --term-bright-red: #FF9C9C; --term-bright-green: #A6ECC4; --term-bright-yellow: #FFD9A0; --term-bright-blue: #B4CCFF; --term-bright-magenta: #D9C6FF; --term-bright-cyan: #A8EBE2; --term-bright-white: #FFFFFF;
     --glow: radial-gradient(1200px 600px at 70% -10%, rgb(255 181 71 / .07), transparent);
-    --diya-clay: #C4683A; --diya-rim: #F0A673; --diya-edge: transparent;
-    --diya-off: #586079; --diya-off-rim: #737B96; --diya-off-eye: #C9CEDD; --diya-wick: #9AA1B8;
     --e1: inset 0 1px 0 rgb(255 255 255 / .04), 0 1px 2px rgb(0 0 0 / .28);
     --e2: inset 0 1px 0 rgb(255 255 255 / .05), 0 18px 48px rgb(0 0 0 / .5);
     --e3: inset 0 1px 0 rgb(255 255 255 / .06), 0 28px 72px rgb(0 0 0 / .6);
@@ -109,8 +102,6 @@
     --code-comment: #8A93AE; --code-gutter: #5C6582; --code-keyword: #C3A6FF; --code-string: #9BE3B5; --code-number: #FFC67A;
     --code-fn: #8FB4FF; --code-var: #F2D0A4; --code-prop: #CFE3FF; --code-def: #7BDCD0; --code-op: #F59AC4;
     --code-ok: #4FD1A1; --code-bad: #C3A6FF; --code-run: var(--code-fn); --code-dim: var(--code-comment);
-    /* Diya's flame core and face (the flame gradient itself is in app/views/diya.js) */
-    --diya-core: #FFF1C7; --diya-ink: #2A1705;
     --code-hover: rgb(255 255 255 / .06); --code-selection: rgb(143 180 255 / .2); --code-run-hover: rgb(143 180 255 / .1);
 
     /* derived colours */

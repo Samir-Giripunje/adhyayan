@@ -230,18 +230,18 @@
   .d-page .d-foot[data-long] .d-key { font-size: 15px; line-height: 1.2; white-space: normal; text-align: start; }
 
   /* a ruled sheet; the first row stands on the raised band */
-  .d-page :is(.d-table table, .d-compare table, :is(.d-read, .d-pieces) .md table) { display: table; width: 100%; margin: 0; border-collapse: separate; border-spacing: 0; border: 0; border-radius: var(--r-box); overflow: hidden; background: var(--well); box-shadow: inset 0 0 0 1px var(--line); font-size: var(--fs-ui); line-height: 1.45; }
-  .d-page :is(.d-read, .d-pieces) :is(th, td) { padding: 9px 14px; border: 0; text-align: left; vertical-align: top; }
-  .d-page :is(.d-read, .d-pieces) thead th { background: var(--raise); font-weight: 600; }
-  .d-page :is(.d-read, .d-pieces) .md table:not(:last-child) { margin-bottom: .95em; }
+  .d-page :is(.d-table table, .d-compare table, :is(.d-read, .d-pieces, .d-tool-rows) .md table) { display: table; width: 100%; margin: 0; border-collapse: separate; border-spacing: 0; border: 0; border-radius: var(--r-box); overflow: hidden; background: var(--well); box-shadow: inset 0 0 0 1px var(--line); font-size: var(--fs-ui); line-height: 1.45; }
+  .d-page :is(.d-read, .d-pieces, .d-tool-rows) :is(th, td) { padding: 9px 14px; border: 0; text-align: left; vertical-align: top; }
+  .d-page :is(.d-read, .d-pieces, .d-tool-rows) thead th { background: var(--raise); font-weight: 600; }
+  .d-page :is(.d-read, .d-pieces, .d-tool-rows) .md table:not(:last-child) { margin-bottom: .95em; }
   /* a table with code in it keeps inside the words' column: the letters a step smaller, and a long name may break */
-  .d-page :is(.d-read, .d-pieces) table:has(th:nth-child(3)):has(code) { font-size: 14px; }
-  .d-page :is(.d-read, .d-pieces) table:has(th:nth-child(3)):has(code) :is(th, td) { padding-inline: 9px; }
-  .d-page :is(.d-read, .d-pieces) table code { white-space: pre-wrap; }
-  .d-page :is(.d-read, .d-pieces) table th code { overflow-wrap: anywhere; }
-  .d-page :is(.d-read, .d-pieces) table:has(th:nth-child(4)) { font-size: 14.5px; }
-  .d-page :is(.d-read, .d-pieces) table:has(th:nth-child(4)) :is(th, td) { padding-inline: 8px; }
-  .d-page :is(.d-read, .d-pieces) :is(td, tbody th) { border-top: 1px solid var(--line); }
+  .d-page :is(.d-read, .d-pieces, .d-tool-rows) table:has(th:nth-child(3)):has(code) { font-size: 14px; }
+  .d-page :is(.d-read, .d-pieces, .d-tool-rows) table:has(th:nth-child(3)):has(code) :is(th, td) { padding-inline: 9px; }
+  .d-page :is(.d-read, .d-pieces, .d-tool-rows) table code { white-space: pre-wrap; }
+  .d-page :is(.d-read, .d-pieces, .d-tool-rows) table th code { overflow-wrap: anywhere; }
+  .d-page :is(.d-read, .d-pieces, .d-tool-rows) table:has(th:nth-child(4)) { font-size: 14.5px; }
+  .d-page :is(.d-read, .d-pieces, .d-tool-rows) table:has(th:nth-child(4)) :is(th, td) { padding-inline: 8px; }
+  .d-page :is(.d-read, .d-pieces, .d-tool-rows) :is(td, tbody th) { border-top: 1px solid var(--line); }
   .d-page .d-compare figcaption { margin-bottom: 8px; font-weight: 600; }
   .d-page .d-compare tbody th { color: var(--ink-2); font-weight: 600; }
   .d-page .d-compare :is(td, th) + :is(td, th) { border-left: 1px solid var(--line); }
@@ -308,17 +308,60 @@
   .d-notes { color: var(--ink-2); font-size: var(--fs-ui); }
   .d-more-to-read { margin-top: 22px; }
 
+  /* ── where it goes wrong ── a place, and beside it what comes of it */
+  .d-page .d-fault > span:first-of-type { flex: 1; text-align: left; }
+  .d-fault-end { font-size: var(--fs-small); text-align: right; }
+  .d-page .d-fault-asks { margin: 14px 0 8px; font: 600 var(--fs-text)/1.4 var(--font-text); }
+  .d-drawing .dg-fz { --fz: var(--bad); }
+  .d-drawing .dg-fz.k-slow { --fz: var(--mark); }
+  .d-drawing .dg-fz-dot { fill: var(--panel); stroke: var(--ink-3); }
+  .d-drawing .dg-fz.is-on .dg-fz-dot { fill: var(--fz); stroke: var(--panel); }
+  .d-drawing .dg-fz-glyph { stroke: var(--panel); }
+  .d-drawing .dg-svg.has-fault .dg-item.is-skipped { opacity: .28; }
+
+  /* ── a numbered step of the text and its part of the picture ── */
+  .d-page .d-read li[data-step] { border-radius: 6px; transition: background .15s; }
+  .d-page .d-read li[data-step][data-lit] { background: var(--raise-2, var(--raise)); box-shadow: 0 0 0 5px var(--raise-2, var(--raise)), -20px 0 0 5px var(--raise-2, var(--raise)); }
+
+  /* ── what is shown again, what was added, what to read on in ── */
+  .d-page .d-from { display: flex; align-items: center; gap: 9px; margin: 0; padding: 11px 18px 10px; border-bottom: 1px solid var(--line); color: var(--ink-3); font-size: var(--fs-small); }
+  .d-from .d-ic { width: 15px; height: 15px; }
+  .d-page .d-from .d-link { color: var(--ink-2); }
+  .d-page .d-from .d-link:hover { color: var(--ink); }
+  .d-page .d-added { position: relative; padding: 14px 18px 15px 20px; border-radius: 4px var(--r-box) var(--r-box) 4px; background: linear-gradient(90deg, var(--trace-wash), transparent 85%), var(--raise); box-shadow: inset 3px 0 0 var(--trace); }
+  .d-page .d-added .d-callout-name { display: flex; align-items: center; gap: 9px; margin-bottom: 6px; color: var(--mark); font-size: var(--fs-small); font-weight: 600; }
+  .d-added .d-callout-name .d-quiet { margin: -6px -10px -6px auto; flex: none; }
+  .d-page .d-added h3 { margin-bottom: 4px; font: 600 var(--fs-text)/1.4 var(--font-text); letter-spacing: 0; }
+  .d-page .d-added[data-is="out"] { padding: 9px 18px; background: none; box-shadow: inset 3px 0 0 var(--line-2); color: var(--ink-3); font-size: var(--fs-ui); }
+  .d-page .d-by { margin-top: 10px; font-size: var(--fs-small); }
+  .d-small-drawing { min-height: 120px; margin-top: 10px; }
+  .d-deeper { border-top: 1px solid var(--line); }
+  .d-deeper:last-child { border-bottom: 1px solid var(--line); }
+  .d-deeper-name { display: flex; align-items: center; gap: 10px; width: 100%; padding: 12px 4px; color: var(--ink); font: 600 var(--fs-text)/1.4 var(--font-text); text-align: left; }
+  .d-deeper-name .d-ic { flex: none; width: 16px; height: 16px; color: var(--ink-3); }
+  .d-deeper-name:hover .d-ic, .d-deeper[data-open] .d-deeper-name .d-ic { color: var(--mark); }
+  .d-deeper .block-wrap { padding: 0 0 14px 30px; }
+  .d-asked-before { margin-top: 24px; }
+  .d-asked-before h3 { margin-bottom: 6px; font-size: var(--fs-h2); }
+  .d-asked-before li, .d-will li { padding: .55em 0; border-top: 1px solid var(--line); }
+  .d-asked-before ul { margin-bottom: 10px; }
+  .d-will { margin-top: 22px; }
+  .d-will h3 { margin-bottom: 8px; font-size: var(--fs-h2); }
+  .d-will li { position: relative; padding-left: 26px; }
+  .d-will li::before { content: ""; position: absolute; left: 3px; top: 1.2em; width: 9px; height: 9px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px var(--line-2); }
+  .d-to-write { display: grid; gap: 12px; }
+
   /* the words come into the light: only they change from screen to screen */
   .d-read { animation: house-come .28s ease-out; mask: linear-gradient(#000 calc(100% - 22px), transparent); }
   .d-page .d-read:focus-visible { outline: 0; }
-  .d-page :is(.d-read, .d-pieces) :is(blockquote) { margin: 0 0 .95em; padding: 2px 0 2px 18px; border: 0; border-left: 3px solid var(--line-2); background: none; color: var(--ink-2); }
-  .d-page :is(.d-read, .d-pieces) .md :is(ul, ol) { margin: 0 0 .95em; padding-left: 1.3em; }
-  .d-page :is(.d-read, .d-pieces) .md ul { list-style: none; }
-  .d-page :is(.d-read, .d-pieces) .md ul > li { position: relative; }
-  .d-page :is(.d-read, .d-pieces) .md ul > li::before { content: ""; position: absolute; left: -1.05em; top: .68em; width: 6px; height: 6px; border-radius: 50%; background: var(--line-2); }
-  .d-page :is(.d-read, .d-pieces) .md ol { list-style: decimal; }
-  .d-page :is(.d-read, .d-pieces) .md li { margin: 0 0 .35em; padding: 0; }
-  .d-page :is(.d-read, .d-pieces) .d-prose h3 { margin: 1.1em 0 .4em; font-size: var(--fs-h2); }
+  .d-page :is(.d-read, .d-pieces, .d-tool-rows) :is(blockquote) { margin: 0 0 .95em; padding: 2px 0 2px 18px; border: 0; border-left: 3px solid var(--line-2); background: none; color: var(--ink-2); }
+  .d-page :is(.d-read, .d-pieces, .d-tool-rows) .md :is(ul, ol) { margin: 0 0 .95em; padding-left: 1.3em; }
+  .d-page :is(.d-read, .d-pieces, .d-tool-rows) .md ul { list-style: none; }
+  .d-page :is(.d-read, .d-pieces, .d-tool-rows) .md ul > li { position: relative; }
+  .d-page :is(.d-read, .d-pieces, .d-tool-rows) .md ul > li::before { content: ""; position: absolute; left: -1.05em; top: .68em; width: 6px; height: 6px; border-radius: 50%; background: var(--line-2); }
+  .d-page :is(.d-read, .d-pieces, .d-tool-rows) .md ol { list-style: decimal; }
+  .d-page :is(.d-read, .d-pieces, .d-tool-rows) .md li { margin: 0 0 .35em; padding: 0; }
+  .d-page :is(.d-read, .d-pieces, .d-tool-rows) .d-prose h3 { margin: 1.1em 0 .4em; font-size: var(--fs-h2); }
 
   /* ── beside words alone: the room of the unit ── */
   .d-scene-beside { grid-area: 2 / 4; min-height: 0; overflow: hidden; border-radius: var(--r-panel); box-shadow: 0 0 0 1.2px var(--line), var(--shadow); animation: house-come .5s ease-out; }
@@ -450,8 +493,6 @@
   .d-picture-printed:has(.d-soft) { background: none; mask: none; }
   .d-page .d-picture-printed .d-soft { color: var(--ink-3); font: 400 var(--fs-ui) var(--font-text); }
   .d-rows li[data-new] { background: var(--paper-hit); }
-  .d-pause { max-height: 46%; padding: 0 22px 14px; overflow: auto; }
-  .d-page .d-pause .d-block { margin: 0; }
   .d-picture-foot { display: flex; align-items: center; gap: 14px; min-height: var(--h-foot); padding: 8px 18px 8px 12px; border-top: 1px solid var(--line); }
   .d-picture-says:first-child { padding-left: 10px; }
   .d-picture-says { flex: 1; font-size: var(--fs-ui); line-height: 1.4; }
@@ -484,6 +525,111 @@
   .d-piece + .d-piece .d-piece-no { top: 24px; }
   .d-page :is(.d-piece-no, .d-over b) { display: grid; place-items: center; width: 27px; height: 27px; border-radius: 50%; background: var(--raise); box-shadow: inset 0 0 0 1.6px var(--mark-line); color: var(--ink); font: 600 14px var(--font-text); }
   .d-page .d-pieces .d-worked { padding: 0 2px; background: none; box-shadow: none; }
+  /* ── something to try ── brass handles, like a dimmer: warm as far as they are turned up */
+  .d-tool { grid-row: 1 / -1; padding: 1.2px; }
+  /* (captions of the lessons name these: the first curve is blue, the second orange) */
+  .d-page :is(.d-tool, .d-graph) { --series-1: var(--syn-call); --series-2: var(--mark-line); --series-3: var(--syn-text); --series-4: var(--syn-keyword); }
+  .d-worth { gap: 4px 28px; padding: 0 22px; }
+  .d-worth div { position: relative; }
+  .d-worth .d-curve { padding-left: 30px; }
+  .d-worth .d-curve::before { content: ""; position: absolute; left: 0; top: 11px; width: 20px; height: 3.5px; border-radius: 2px; background: var(--c); }
+  .d-worth dt { color: var(--ink-2); font-size: var(--fs-ui); }
+  .d-worth dd { font: var(--w-title) 2rem/1.15 var(--font-title); font-variant-numeric: tabular-nums; }
+  .d-page .d-graph { padding: 10px 22px 6px; }
+  .d-graph text { fill: var(--ink-2); font: 400 13.5px var(--font-text); font-variant-numeric: tabular-nums; }
+  .d-page .d-graph-axis { fill: var(--ink-3); }
+  .d-graph-grid path { stroke: var(--line); }
+  .d-graph-base { stroke: var(--line-2); stroke-width: 1.5; }
+  .d-graph .d-curve path { stroke: var(--c); stroke-width: 3.4; stroke-linecap: round; stroke-linejoin: round; }
+  .d-graph .d-curve path[data-was] { stroke-width: 1.6; stroke-dasharray: 1 6; opacity: .75; }
+  .d-graph-mark path { stroke: var(--ink-3); stroke-dasharray: 5 5; }
+  .d-graph-at path { stroke: var(--ink-3); stroke-width: 1.4; }
+  .d-graph-at circle { fill: var(--c); stroke: var(--panel); stroke-width: 3; }
+  .d-graph-at rect { fill: var(--raise-2); stroke: var(--line-2); }
+  .d-page .d-graph-at text { fill: var(--ink); font-weight: 600; }
+  .d-handles { gap: 8px 36px; padding: 6px 22px 14px; }
+  .d-handle-name { color: var(--ink-2); font-size: var(--fs-ui); }
+  .d-handle-name[data-place] { margin-right: 56px; } /* Diya stands between the name and its number */
+  .d-handle output { font: var(--w-title) var(--fs-h2)/1.2 var(--font-title); font-variant-numeric: tabular-nums; }
+  .d-page .d-handle input { height: 30px; outline: 0; }
+  .d-handle input:focus-visible::-webkit-slider-thumb { outline: 2.5px solid var(--mark-line); outline-offset: 3px; }
+  .d-handle input::-webkit-slider-runnable-track { height: 8px; border-radius: 4px; background: linear-gradient(var(--key-2) 0 0) left / var(--at) 100% no-repeat, var(--well); box-shadow: inset 0 0 0 1px var(--line-2); }
+  .d-handle input::-webkit-slider-thumb { appearance: none; width: 26px; height: 26px; margin-top: -9px; border-radius: 50%; background: radial-gradient(circle at 38% 30%, var(--key), var(--key-2) 70%); box-shadow: var(--key-edge), 0 3px 8px -2px rgb(0 0 0 / .5); }
+  .d-handle[data-is="at"] output { color: var(--ink-2); }
+  .d-handle[data-is="at"] input::-webkit-slider-runnable-track { background: var(--well); }
+  .d-handle[data-is="at"] input::-webkit-slider-thumb { background: var(--ink-3); box-shadow: 0 2px 6px -2px rgb(0 0 0 / .5); }
+  .d-handle-stops { margin: -2px 13px 0; color: var(--ink-3); font-size: var(--fs-small); line-height: 1.2; }
+  .d-graph { --under: var(--panel); }
+  .d-graph-point circle { fill: var(--panel); stroke: var(--c); stroke-width: 2; }
+  .d-tool-goal { padding: 0 22px 12px; margin-top: -8px; color: var(--ink-2); }
+  .d-tries { padding: 4px 18px; border-top: 1px solid var(--line); }
+  .d-try { gap: 12px; padding: 10px 4px; font-size: var(--fs-ui); line-height: 1.5; }
+  .d-try > .d-ic { width: 18px; height: 18px; margin: 3px 3px 0 4px; color: var(--mark-line); }
+  .d-try:not([data-done]) { font-weight: 550; }
+  .d-try b { color: var(--mark); font-weight: 650; }
+  .d-tool .d-picture-more { padding-top: 8px; border-top: 1px solid var(--line); }
+  .d-tool-stage { padding: 6px 22px 16px; }
+  .d-by-row { gap: 6px; }
+  .d-by { width: 30px; height: 30px; border-radius: 50%; background: var(--raise); box-shadow: inset 0 0 0 1px var(--line-2); color: var(--ink); font: 600 17px/1 var(--font-text); }
+  .d-by:hover { background: var(--raise-2); }
+  .d-by:focus-visible { outline: 2.5px solid var(--mark-line); outline-offset: 2px; }
+  .d-by:disabled { opacity: .35; }
+  /* a queue: what waits is a drift of lamplight under its line */
+  .d-graph .d-curve path[data-under] { stroke: none; fill: color-mix(in oklab, var(--c) 17%, transparent); }
+  .d-page .d-graph[data-kind="queue"] { --series-1: var(--mark-line); }
+  .d-graph-mark[data-warn] text { fill: var(--mark); font-weight: 650; }
+  .d-worth div[data-warn] dd { color: var(--mark); }
+  .d-worth dd { white-space: nowrap; }
+  .d-graph[data-kind="queue"] ~ .d-worth { padding-block: 4px 10px; border-top: 1px solid var(--line); padding-top: 12px; }
+  .d-tool-sum { padding: 2px 22px 8px; color: var(--ink-2); font-size: var(--fs-ui); font-variant-numeric: tabular-nums; }
+  .d-tool-answer { gap: 14px; }
+  /* row by row: a lamp is lit behind the row that has just come, and a place is kept for the next */
+  .d-page .d-tool-rows { margin-inline: 22px; }
+  .d-page .d-tool-rows thead th { background: var(--panel); }
+  .d-page .d-tool-rows td { transition: background var(--soft); font-variant-numeric: tabular-nums; }
+  .d-page .d-tool-rows tr[data-now] td { background: color-mix(in oklab, var(--mark-line) 20%, transparent); }
+  .d-page .d-tool-rows tr[data-is] td { color: var(--ink-3); }
+  .d-page .d-tool-rows tr[data-is="next"] td { background: var(--well); }
+  /* a sum on a ledger: line under line, and under a double rule what it is all for */
+  .d-sum { margin: 10px 22px 14px; padding: 4px 20px 10px; border-radius: var(--r-box); background: var(--well); box-shadow: inset 0 0 0 1px var(--line); }
+  .d-sum div { gap: 24px; padding: 13px 0; border-top: 1px solid var(--line); }
+  .d-sum div:first-child { border-top: 0; }
+  .d-sum dt { color: var(--ink-2); }
+  .d-sum dd { font: var(--w-title) 1.5rem/1.2 var(--font-title); font-variant-numeric: tabular-nums; }
+  .d-sum div[data-last] { margin-top: 4px; padding-top: 16px; border-top: 4px double var(--line-2); }
+  .d-sum div[data-last] dt { color: var(--ink); font-weight: 600; }
+  .d-sum div[data-last] dd { color: var(--mark); font-size: 2.25rem; }
+  .d-sum-in { grid-template-columns: 1fr; gap: 14px; padding-top: 4px; }
+
+  /* ── a question that has the desk ── it hangs in the room like a program, and the room is under it */
+  .d-desk[data-shows="asks"] { grid-template-rows: minmax(0, 1fr); }
+  .d-desk[data-shows="asks"][data-spare] { grid-template-rows: auto minmax(0, 1fr); }
+  .d-asks { padding: 1.2px; }
+  .d-asks-box { padding: 26px 30px 28px; }
+  .d-page .d-asks .block-wrap { margin: 0; }
+  .d-page .d-asks .block-wrap + .block-wrap { margin-top: 20px; }
+  .d-page .d-asks .d-question { margin: 0; padding: 0; background: none; box-shadow: none; }
+  .d-page .d-asks .d-question[data-asked] { background: radial-gradient(closest-side, var(--trace-wash), transparent) right -90px top -70px / 260px 200px no-repeat; }
+  .d-question[data-is="turn"][data-closed] h2 { color: var(--ink-2); }
+  .d-page .d-asks .d-question h2 { padding-right: 62px; font: var(--w-title) var(--fs-h2)/1.35 var(--font-title); }
+  .d-page .d-asks .d-option { background: var(--raise); padding: 12px 16px; font-size: var(--fs-text); }
+  .d-page .d-asks .d-option:not(:disabled):hover { background: var(--raise-2); }
+  .d-page .d-asks .d-option[aria-checked="true"] { background: var(--trace-wash); }
+  .d-page .d-asks .d-item { background: var(--raise); padding-block: 11px; }
+  .d-page .d-asks :is(.d-own, .d-model) { background: var(--raise); }
+  .d-page .d-asks .d-ways .d-key:not([data-lit]) { background: var(--raise); }
+  .d-page .d-asks .d-typed { margin-top: 16px; }
+  .d-page .d-asks .d-typed .d-blank { width: 9ch; padding: 8px 14px; font: 500 1.625rem/1.3 var(--font-code); }
+  .d-page .d-asks .d-typed label > span { font-size: var(--fs-lead); color: var(--ink-2); }
+  .d-page .d-asks .d-after { margin: 0; padding-top: 18px; border-top: 1px solid var(--line); font-size: var(--fs-text); line-height: var(--lh-text); }
+  .d-page .d-asks .d-slider { margin-top: 20px; }
+  .d-pad-name { margin-top: 16px; margin-bottom: 6px; color: var(--ink-2); font-size: var(--fs-small); }
+  .d-pad { border-radius: var(--r-box); background: repeating-linear-gradient(transparent 0 calc(var(--row) - 1px), var(--line) calc(var(--row) - 1px) var(--row)) 0 8px, var(--well); box-shadow: inset 0 0 0 1px var(--line-2); overflow: hidden; }
+  .d-page .d-pad:focus-within { box-shadow: inset 0 0 0 2px var(--mark-line); }
+  .d-page .d-pad textarea { outline: 0; font-family: var(--font-code); font-size: 1.0625rem; caret-color: var(--mark-line); }
+  .d-page .d-pad-sum { margin-right: 8px; padding: 1px 10px; border-radius: 7px; color: var(--mark); font: 600 1.0625rem/1.5 var(--font-code); }
+  .d-page .d-pad-sum:not(:disabled):hover { background: var(--trace-wash); }
+
   /* the way over to it, where it was taken out of the words */
   .d-page .d-over { display: inline-flex; align-items: center; gap: 9px; margin: -3px 0; padding: 3px 10px 3px 0; border-radius: 8px; color: var(--ink-2); font-weight: 600; }
   .d-page .d-over b { width: 24px; height: 24px; font-size: 13px; }
@@ -501,7 +647,6 @@
   .d-other-foot p { flex-basis: 100%; font-size: var(--fs-small); }
   .d-given .d-code { display: flex; flex-direction: column; }
   .d-page .d-given pre { flex: 1; border-radius: 0; background: var(--deep); }
-  .d-given .d-code-bar { display: none; }
 
   /* ── Diya answers what Python did ── the flame only, never the bowl */
   .d-page[data-end="error"] .d-guide .fl { scale: 1 .7; animation: house-duck .5s ease-out .6s forwards; }
@@ -516,6 +661,16 @@
     .d-page .d-picture-name { padding: 11px 20px 8px; }
     .d-drawing { padding: 10px 20px; }
     .d-question { padding: 11px 16px 13px; }
+    .d-tool-goal { padding-bottom: 6px; font-size: 15px; }
+    .d-worth div { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+    .d-graph[data-kind="queue"] ~ .d-worth div { display: block; }
+    .d-graph[data-kind="queue"] ~ .d-worth { padding-block: 6px 2px; }
+    .d-tool-sum { padding-bottom: 4px; }
+    .d-worth dd { font-size: 1.5rem; }
+    .d-page .d-graph { padding-top: 4px; }
+    .d-handles { padding-bottom: 8px; }
+    .d-try { padding-block: 6px; }
+    .d-tool .d-picture-more { padding-block: 5px 7px; line-height: 1.4; }
     .d-page .d-option { padding-block: 7px; }
   }
 }

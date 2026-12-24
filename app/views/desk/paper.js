@@ -4,7 +4,7 @@
 import { html, Md, useState, useEffect, useLayoutEffect, useRef, useMemo } from '../../lib.js';
 import { emit, getContent } from '../../store.js';
 import { Ic, Key, Num, Surface } from '../../looks/kit.js';
-import { useCourseStory } from '../../looks/data.js';
+import { useCourseStory, unitOfLesson } from '../../looks/data.js';
 import { emptyResponse, isAnswered } from '../../core/items.js';
 import { programOf } from '../../core/cell.js';
 import { givenOf } from '../../core/given.js';
@@ -154,9 +154,10 @@ export function DeskPaper({ part, courseId, model }) {
   const desk = useDesk(courseId);
   const { root } = desk;
   const { p, items, cur, it, stamp, busy } = part;
-  const { story } = useCourseStory(courseId);
+  const view = useCourseStory(courseId);
+  const { story } = view;
   const topicId = (it || items.at(-1)).topic;
-  const unit = story.units.find((u) => u.lessons.some((l) => l.id === topicId));
+  const unit = unitOfLesson(view, topicId);
   const name = unit ? unit.title.split(':')[0] : story.title;
   const title = { 'lab-check': 'Second try', retest: 'A few new questions' }[p.kind] || 'Unit test';
   useEffect(() => { document.title = `${title} · ${name}`; }, [title, name]);

@@ -31,7 +31,7 @@ describe('batch 6 · whitespace (item 1)', () => {
       screenOf(x, 's-hit-ratio').blocks = [{ type: 'code', lang: 'python', code: STRAY, show_whitespace: [2] }, { type: 'code', lang: 'python', code: 'if x:\n    y = 1' }];
       screenOf(x, 's-count-in-code').blocks[0].show_whitespace = true;
     });
-    const s = await openScreen(app, 'light', ROUTE, { setup: serve(t), viewport: LAPTOP });
+    const s = await openScreen(app, 'light', ROUTE, { old: true, setup: serve(t), viewport: LAPTOP });
     const { page } = s;
     try {
       await showAll(page);
@@ -88,7 +88,7 @@ describe('batch 6 · collapsed code blocks (item 2)', () => {
     const t = lesson((x) => {
       screenOf(x, 's-the-slow-page').blocks = [{ type: 'code', lang: 'python', code: SO_FAR, collapsed: true, summary: 'report.py so far', caption_md: 'Your file from the last lesson.' }];
     });
-    const s = await openScreen(app, 'light', ROUTE, { setup: serve(t), viewport: LAPTOP });
+    const s = await openScreen(app, 'light', ROUTE, { old: true, setup: serve(t), viewport: LAPTOP });
     const { page } = s;
     const block = () => page.locator('section[data-screen="s-the-slow-page"] figure.code-block');
     try {
@@ -124,32 +124,6 @@ describe('batch 6 · collapsed code blocks (item 2)', () => {
       assertNoErrors(s.errors);
     } finally { await s.close(); }
   });
-
-  test('in a flow lesson too: opened, it stays open after a reload', async () => {
-    const t = flowLesson();
-    t.flow[0].block = { type: 'code', lang: 'python', code: SO_FAR, collapsed: true, summary: 'report.py so far' };
-    const s = await openScreen(app, 'light', ROUTE, { setup: serve(t), viewport: LAPTOP });
-    const { page } = s;
-    const block = () => page.locator('[data-testid="lesson"][data-flow] figure.code-block').first();
-    try {
-      await page.locator('[data-testid="lesson"][data-flow]').waitFor();
-      // the hook's guess skipped, then on to the first step, which holds the block
-      for (let i = 0; i < 3 && !(await block().count()); i++) {
-        const g = page.getByTestId('guess-skip').first();
-        if (await g.count() && await g.isVisible()) await g.click();
-        const c = page.getByTestId('flow-continue').first();
-        if (await c.count() && await c.isVisible()) await c.click();
-      }
-      await block().waitFor();
-      await block().getByTestId('code-open').click();
-      assert.equal(await block().locator('pre').count(), 1);
-      await page.reload();
-      await page.locator('[data-testid="lesson"][data-flow]').waitFor();
-      await block().waitFor();
-      assert.equal(await block().locator('pre').count(), 1, 'still open after a reload');
-      assertNoErrors(s.errors);
-    } finally { await s.close(); }
-  });
 });
 
 // A three-line program whose middle line takes two steps (work out the right side, then move the arrow).
@@ -167,7 +141,7 @@ const COUNT_PICTURE = {
 describe('batch 6 · memory pictures count steps (item 3)', () => {
   test('a line that takes two steps: "Step n of 4" for a three-line program, Next step, and a pause before step 3', async () => {
     const t = lesson((x) => { screenOf(x, 's-the-slow-page').blocks = [COUNT_PICTURE]; });
-    const s = await openScreen(app, 'light', ROUTE, { setup: serve(t), viewport: LAPTOP });
+    const s = await openScreen(app, 'light', ROUTE, { old: true, setup: serve(t), viewport: LAPTOP });
     const { page } = s;
     try {
       await page.locator('[data-testid="lesson"][data-screens]').waitFor();

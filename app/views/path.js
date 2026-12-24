@@ -6,7 +6,7 @@ import { probeSet } from '../core/placement.js';
 import { nextTarget, lessonName, moreIn } from '../core/next.js';
 import { nextLessonLine } from '../core/genstate.js';
 import { nextFor, useRecordPlan, go, metKcs } from '../learner.js';
-import { nextLine, nextButton } from './home.js';
+import { nextLine, nextButton } from './pages/next-words.js';
 import { ProgressLine } from './you.js';
 import { Modal } from './ui.js';
 import { setCtx } from './tutor.js';

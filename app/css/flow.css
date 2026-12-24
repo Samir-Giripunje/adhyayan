@@ -1,4 +1,4 @@
-/* The flow lesson (app/views/flow.js) and its turns (app/views/turns.js): one idea at a time.
+/* The turns of a lesson (app/views/turns.js) and what stood around them: one idea at a time.
    DESIGN: calm and paper-like. Text sits on the page; things to do sit in quiet cards with a mono kicker. Marigold is
    only the next move (Continue, or Check on the turn in front of you); feedback is jade for right and violet for
    "not yet", never red, and always a tick or a cross with a word. The guess is never marked wrong: "Your guess" and

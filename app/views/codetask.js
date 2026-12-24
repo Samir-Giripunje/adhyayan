@@ -12,7 +12,7 @@ import { Editor, Output, StopButton, StopSays } from './cell.js';
 import { ranTooLong } from '../core/errors.js';
 import { GivenFiles, YourFile } from './given.js';
 import { givenOf } from '../core/given.js';
-import { fetchHeldOut } from './items.js';
+import { fetchHeldOut } from '../held-out.js';
 import { Button, Card } from './kit.js';
 import { Dots } from './runner.js';
 import { ticked } from './ui.js';

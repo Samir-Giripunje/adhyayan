@@ -25,6 +25,12 @@ export function openAt(stops, st, wanted) {
   return n >= 0 ? n : st.at > 1 ? stops.length - 1 : 0;
 }
 
+// The place in the address of the stop where a block of the lesson stands (a note Diya added goes there with it).
+export function stopWith(L, id) {
+  const s = L.steps.find((x) => [x.text, x.turn, x.after, x.then, ...x.blocks].some((b) => b?.id === id));
+  return s ? String(s.n) : 'end';
+}
+
 // ── a question ── Where he is with it:
 //   open   nothing (or not enough) is chosen      ready  it can be handed in
 //   wrong  handed in, and not right yet           done   answered (or the answer was shown)
@@ -38,12 +44,14 @@ export function phaseOf(block, guess, rec) {
 }
 
 // ── what a screen puts beside its words ──
-// The parts of the desk, in the order of the lesson's own blocks: its program, the prompt (>>>), its pictures.
+// The parts of the desk, in the order of the lesson's own blocks: its program, the prompt (>>>), its pictures, and the
+// tools he tries something with (sliders beside a graph, a table he opens row by row).
 export function deskOf(screen) {
   const out = [];
   for (const b of screen?.blocks || []) {
     if (b.type === 'code_cell') out.push(b.prompt ? { id: 'prompt', kind: 'prompt', block: b } : { id: 'file', kind: 'file', block: b });
     if (b.type === 'diagram') out.push({ id: b.id || `picture-${out.length}`, kind: 'picture', block: b });
+    if (b.type === 'visual') out.push({ id: b.id || `tool-${out.length}`, kind: 'tool', block: b });
   }
   return out;
 }

@@ -1,5 +1,6 @@
 // What the House brings to the pages (app/looks/pages.js): its worlds, Diya who shows the way, and the words of a house
 // whose lamps are lessons.
+import { html } from '../../lib.js';
 import { homeLead, numberWord } from '../../core/house.js';
 import { litWords } from '../rows.js';
 import { HomeWorld, drawable } from './home.js';
@@ -7,9 +8,18 @@ import { UnitWorld, shortSide } from './room.js';
 import { FinishedWorld } from './finished.js';
 import { StreetWorld, CourseWorld } from './street.js';
 import { Diya } from './common.js';
+import { Nook } from './nook.js';
+import { useCourseStory } from '../data.js';
 
 export const worlds = { home: HomeWorld, unit: UnitWorld, finished: FinishedWorld, street: StreetWorld, course: CourseWorld };
 export const Guide = Diya;
+export const Mark = null;
+
+// The unit's room with every lamp lit.
+export function Passed({ courseId, unitId }) {
+  const { story } = useCourseStory(courseId);
+  return html`<${Nook} courseId=${courseId} topicId=${story.byId[unitId]?.lessons[0]?.id} burn="all" cover />`;
+}
 
 const KICKER = { resume: 'Go on where you stopped', next: 'Next', start: 'Start here', where: 'Where you are', done: 'The house is yours' };
 

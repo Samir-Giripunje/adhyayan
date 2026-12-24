@@ -101,47 +101,7 @@ test('lists rise in once: catalogue cards, outline rows and map nodes animate on
   }
 });
 
-// The lesson quick check's question and which option is right, from the lesson file itself.
-async function checkOf(topic) {
-  const { lessonLayout } = await import('../../app/core/lesson.js');
-  const L = lessonLayout(readJson(`atlas/topics/${topic}/topic.json`));
-  const q = (L.check.block || L.check).question;
-  return { q, right: q.options.findIndex((o) => o.correct) };
-}
-async function freshCheck(page) {
-  const q = page.locator('.ls.check .q').first();
-  await q.waitFor();
-  const again = q.getByRole('button', { name: /^(Re-attempt|Try again)$/ });
-  if (await again.count()) await again.click();
-  return q;
-}
-
-test('feedback: a right answer settles with a tick and Diya is pleased; a miss nudges once; segments fill; the toast springs', async () => {
-  const s = await openWith(app, 'light', `#/c/${EMB}/t/emb-model`, practiced(), {});
-  const { page } = s;
-  try {
-    const { right } = await checkOf('emb-model');
-    let q = await freshCheck(page);
-    await q.locator('.opt-btn').nth(right).click();
-    await q.getByRole('button', { name: 'Check', exact: true }).click();
-    await page.locator('.ls.check .q.is-right.is-fresh').waitFor();
-    assert.ok(await anims(page, '.ls.check .q.is-fresh .opt.right .opt-mark') > 0, 'the right option settles with a tick');
-    assert.equal(await page.locator('.ls.check .opt.right .tick-draw').count(), 1);
-    await page.locator('.sb-ask svg.diya[data-state="pleased"]').waitFor({ timeout: 2000 });
-    await page.locator('.sb-ask svg.diya[data-state="idle"]').waitFor({ timeout: 5000 });
-
-    const miss = await checkOf('emb-keyword-gap');
-    await page.evaluate((h) => { location.hash = h; }, `#/c/${EMB}/t/emb-keyword-gap`);
-    await page.locator('[data-testid="lesson"][data-topic="emb-keyword-gap"]').waitFor();
-    q = await freshCheck(page);
-    await q.locator('.opt-btn').nth(miss.right === 0 ? 1 : 0).click();
-    await q.getByRole('button', { name: 'Check', exact: true }).click();
-    await page.locator('.ls.check .q.is-wrong.is-fresh').waitFor();
-    const nudge = await page.locator('.ls.check .q.is-fresh .verdict.bad').evaluate((el) => el.getAnimations().map((a) => a.animationName));
-    assert.deepEqual(nudge, ['nudge'], '“Not yet” is one soft nudge, never a shake loop');
-    assert.equal(await page.locator('.ls.check .verdict.bad').evaluate((el) => getComputedStyle(el).animationIterationCount), '1');
-    assertNoErrors(s.errors);
-  } finally { await s.close(); }
+test('a segment fills smoothly, and the toast springs', async () => {
   const g = await openScreen(app, 'light', '?dev=1#/dev/kit');
   try {
     await g.page.getByTestId('style-guide').waitFor();
@@ -212,7 +172,7 @@ test('Popover: selecting lesson text shows the toolbar; Escape closes it', async
   const s = await openWith(app, 'light', `#/c/${EMB}/t/emb-cosine`, practiced(), {});
   const { page } = s;
   try {
-    const p = page.locator('.lesson-col .ls.answer p').first();
+    const p = page.locator('.d-read [data-block-id] p').first();
     await p.waitFor();
     await p.evaluate((el) => { const r = document.createRange(); r.selectNodeContents(el); const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r); });
     await p.dispatchEvent('mouseup');

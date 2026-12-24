@@ -1,48 +1,14 @@
-// Round 9, as a learner meets it: a program that never ends keeps what it printed and can be stopped; a program that
-// stops in a check is said in plain words with its line.
+// Round 9, as a learner meets it: a program that stops in a check is said in plain words with its line.
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { useApp, openScreen, assertNoErrors, WAIT_MS } from './harness.js';
 import { walkedProgress, openWith, EMB, testDay } from './state.js';
 import { startPaper } from './answer.js';
-import { demoTopic } from '../../app/core/demo-lesson.js';
-import { flowLesson } from '../content.mjs';
 
 const app = useApp();
-const DEMO = demoTopic(flowLesson());
-const serveDemo = (context) => context.route('**/atlas/topics/sd-cache-basics/topic.json', (route) => route.fulfill({ json: DEMO }));
 const set = (loc, code) => loc.locator('.CodeMirror').evaluate((el, c) => el.CodeMirror.setValue(c), code);
 
-async function openCells(page) {
-  await page.locator('[data-testid="lesson"][data-flow]').waitFor();
-  await page.getByTestId('guess-skip').first().click();
-  await page.getByTestId('flow-show-all').click();
-  await page.locator('[data-testid="code-cell"]').first().waitFor();
-}
-
 describe('a program that goes wrong', () => {
-  test('a loop keeps its first lines and has a Stop button; a stopped run is not a try', async () => {
-    const s = await openScreen(app, 'light', '#/c/system-design/t/sd-cache-basics', { setup: serveDemo });
-    const { page } = s;
-    try {
-      await openCells(page);
-      const cell = page.locator('[data-testid="code-cell"][data-cell="cc-with-late"]');
-      await set(cell, 'n = 0\nwhile True:\n    n += 1\n    print("round", n)\n');
-      await cell.getByTestId('cell-run').click();
-      await cell.getByTestId('run-stop').click({ timeout: 120000 });
-      await cell.getByTestId('cell-long').waitFor();
-      assert.equal(await cell.getByTestId('cell-long').innerText(), 'You stopped it.');
-      const printed = await cell.getByTestId('cell-stdout').innerText();
-      assert.match(printed, /^round 1\n[\s\S]*round 20$/);
-      assert.equal(await cell.getByTestId('cell-verdict').count(), 0, 'nothing is judged');
-      // and the next run works in a fresh Python
-      await set(cell, 'print("back")\n');
-      await cell.getByTestId('cell-run').click();
-      await cell.locator('[data-testid="cell-stdout"]', { hasText: 'back' }).waitFor({ timeout: 120000 });
-      assertNoErrors(s.errors);
-    } finally { await s.close(); }
-  });
-
   test('a practice task: an error names the line in plain words, with Python’s own message folded away', async () => {
     const { progress, c } = walkedProgress({ until: (E) => E.topics['emb-cosine']?.studiedDay != null });
     const s = await openWith(app, 'light', `#/c/${EMB}/u/${c.model.info['emb-cosine'].unit}/lab`, progress);
@@ -63,25 +29,6 @@ describe('a program that goes wrong', () => {
       await again.getByTestId('code-show').click();
       await card.getByTestId('code-solution').waitFor();
       assert.deepEqual(s.errors, []);
-    } finally { await s.close(); }
-  });
-});
-
-describe('nothing is given away before the learner tries', () => {
-  test('the whole lesson holds what follows an untried guess until it is opened; a blank is one width', async () => {
-    const s = await openScreen(app, 'light', '#/c/system-design/t/sd-cache-basics', { setup: serveDemo });
-    const { page } = s;
-    try {
-      await page.locator('[data-testid="lesson"][data-flow]').waitFor();
-      await page.getByTestId('flow-show-all').click();
-      const held = page.getByTestId('held').first();
-      await held.waitFor();
-      assert.equal(await held.getByTestId('flow-answer').isVisible(), false);
-      await held.locator('summary').click();
-      await held.getByTestId('flow-answer').waitFor();
-      const sizes = await page.locator('input.fl-blank').evaluateAll((e) => e.map((x) => x.size));
-      assert.ok(sizes.every((n) => n === 14), `every empty blank is the same width: ${sizes}`);
-      assertNoErrors(s.errors);
     } finally { await s.close(); }
   });
 });

@@ -1,12 +1,32 @@
 // The stops of a lesson that are no screens: the warm-up before it, the end of a part, and what to keep at the end.
 import { html, Md, useState, useLayoutEffect } from '../../lib.js';
-import { Key, Mark, Scene } from '../../looks/kit.js';
-import { Item } from '../flow.js';
-import { Deeper } from '../topic.js';
-import { AskedBefore } from '../section.js';
-import { BridgeBlock } from '../lesson.js';
-import { Words } from './words.js';
+import { Ic, Key, Mark, Scene } from '../../looks/kit.js';
+import { useStore } from '../../store.js';
+import { sectionsOf, topicQuestions, answeredBank, bankItem } from '../../core/sections.js';
+import { unmark } from '../../core/util.js';
+import { Item } from './item.js';
+import { Added } from './added.js';
+import { Words, Block } from './words.js';
 import { Question } from './question.js';
+import { Showing } from './showing.js';
+
+// To read on, one thing at a time. What it shows stands on the right while it is open.
+const Deeper = ({ list, open, onOpen, ctx }) => html`<div class="d-block d-more-to-read" data-testid="go-deeper"><h3>If you want to know more</h3>${list.map((d) => html`<section key=${d.id} class="d-deeper" data-open=${open === d.id ? '' : undefined}>
+    <button type="button" class="d-deeper-name" aria-expanded=${open === d.id} onClick=${() => onOpen(open === d.id ? null : d.id)}><${Ic} n=${open === d.id ? 'down' : 'right'} /><span>${d.title}</span></button>
+    ${open === d.id && html`<${Item} id=${d.id} ...${ctx}><${Block} block=${{ type: 'prose', md: d.md }} /></${Item}>`}</section>`)}</div>`;
+
+// Questions from old exams and interviews on this very lesson, where the course has some.
+function AskedBefore({ courseId, topicId }) {
+  const { content, state } = useStore();
+  const rows = topicQuestions(sectionsOf(content, courseId), topicId);
+  if (!rows.length) return null;
+  const right = answeredBank(state.events);
+  const fresh = rows.filter((r) => !right.has(bankItem(r.section, r.q, r.set).id)).length;
+  const from = (r) => (r.set?.source?.year ? `${r.set.source.publisher || ''} ${r.set.source.year}`.trim() : r.set?.label || '');
+  return html`<div class="d-block d-asked-before" data-testid="asked-before"><h3>Asked before</h3>
+    <ul>${rows.slice(0, 3).map((r, i) => html`<li key=${i}>${unmark(r.q.stem_md)}${from(r) && html` <span class="d-soft">${from(r)}</span>`}</li>`)}</ul>
+    <a class="d-link" data-testid="asked-practice" href=${`#/bank/${courseId}/topic/${topicId}/practice`}>Practise ${rows.length === 1 ? 'it' : `these ${rows.length}`}${fresh < rows.length ? `, ${fresh} new` : ''}</a></div>`;
+}
 
 // What to remember. First the question, when there is one: he answers it in his head, then looks.
 function Keep({ block, open, onOpen, lit }) {
@@ -31,9 +51,11 @@ const facts = (root, stage, move, done) => {
 export function TurnRound({ stop, les, L, topic, ctx, stage, root, back, onward, courseId, sample, orphans, away }) {
   const { kind } = stop;
   const recap = kind === 'part' ? stop.sit.recap : kind === 'keep' ? L.recap : null;
-  const name = kind === 'part' ? `part-${stop.sit.n}` : 'end';
-  const [opened, setOpened] = useState(() => !recap?.block?.ask || les.shown(name));
-  const open = () => { setOpened(true); les.show(name); };
+  const part = kind === 'part' ? stop.sit : null;
+  const [opened, setOpened] = useState(() => !recap?.block?.ask || les.shown(part));
+  const open = () => { setOpened(true); les.show(part); };
+  const [reads, setReads] = useState(null); // what he reads on in, under the last words
+  const more = kind === 'keep' ? L.deeper.find((d) => d.id === reads)?.visual : null;
   const asked = kind === 'recall' ? L.recall.find((r) => !les.recall(r.block) || les.recall(r.block).s === 'idle') : null;
   const complete = asked && les.recall(asked.block)?.v != null && String(les.recall(asked.block).v).length > 0;
   const move = recap && !opened ? 'answer' : asked ? (complete ? 'answer' : 'guess') : 'next';
@@ -47,10 +69,10 @@ export function TurnRound({ stop, les, L, topic, ctx, stage, root, back, onward,
         <p class="d-block d-rest-here">This is a good place to stop, if you like. ${sample ? '' : 'Everything is kept, and the lesson opens again right here.'} <a class="d-link" href=${away} data-testid="desk-stop-here">Stop here for now</a></p>`}
       ${kind === 'keep' && opened && html`
         ${!recap && html`<p class="d-block">That is the whole lesson.</p>`}
-        ${L.deeper.length > 0 && html`<div class="d-block d-more-to-read"><h3>If you want to know more</h3>${L.deeper.map((d) => html`<${Deeper} key=${d.id} d=${d} topic=${topic} bridges=${ctx.bridges} lessonBeat=${L.beat} />`)}</div>`}
+        ${L.deeper.length > 0 && html`<${Deeper} list=${L.deeper} open=${reads} onOpen=${setReads} ctx=${ctx} />`}
         ${!sample && html`<${AskedBefore} courseId=${courseId} topicId=${topic.id} />`}
-        ${orphans.map((br) => html`<${BridgeBlock} key=${br.id} br=${br} topic=${topic} layer=${L.beat?.part} />`)}`}
+        ${orphans.map((br) => html`<${Added} key=${br.id} br=${br} topic=${topic} layer=${L.beat?.part} />`)}`}
     </${Words}>
     <div class="d-seam" aria-hidden="true"></div>
-    <${Scene} of="beside" L=${L} at=${kind === 'recall' ? -1 : kind === 'part' ? stop.sit.to + 1 : L.steps.length} done=${(i) => les.isDone(L.steps[i])} end=${kind === 'keep'} courseId=${courseId} topicId=${topic.id} />`;
+    ${more ? html`<${Showing} key=${more.id} id="deeper" entries=${[more]} les=${les} topic=${topic} ctx=${ctx} sample=${sample} />` : html`<${Scene} of="beside" L=${L} at=${kind === 'recall' ? -1 : kind === 'part' ? stop.sit.to + 1 : L.steps.length} done=${(i) => les.isDone(L.steps[i])} end=${kind === 'keep'} courseId=${courseId} topicId=${topic.id} />`}`;
 }

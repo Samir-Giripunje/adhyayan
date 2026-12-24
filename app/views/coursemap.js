@@ -8,7 +8,8 @@ import { evidenceState } from '../core/evidence.js';
 import { sectionsOf } from '../core/sections.js';
 import { mapModel, defaultOpen, reviewTopics, openHref, openLabel, stateWords, answerLine, learnLines, stepZoom, fitZoom, ZOOMS, SMALL_COURSE, PHONE_MAX } from '../core/mapview.js';
 import { SHAPE_LABEL, hoursLabel } from '../core/steps.js';
-import { hrefFor, go } from '../learner.js';
+import { go, testHrefFor } from '../learner.js';
+export { testHrefFor };
 import { openProjects } from '../core/project.js';
 import { MixedLine } from './practise-again.js';
 import { formatOfFor } from './stepbar.js';
@@ -22,16 +23,6 @@ import { Overlay, IconButton, Tag, Button, Tooltip, Segmented, StateNode, STATE_
 // ── shared bits ─────────────────────────────────────────────────────────────────────────────────────────────────
 export function ViewSwitch({ view, onChange }) {
   return html`<${Segmented} size="lg" label="Show the course as" value=${view} onChange=${onChange} options=${[['map', 'Map', 'map', 'view-map'], ['outline', 'Outline', 'list', 'view-outline']]} />`;
-}
-
-// The unit test's start link: when the plan has it, or when every lesson is done and the learner is ahead of the plan.
-export function testHrefFor(n, E, courseId, unitId) {
-  const model = n.model;
-  const it = [n.item, ...(n.plan?.items || [])].find((x) => x?.kind === 'paper' && x.ob?.kind === 'unit' && (x.ob.unit || model.info[x.ob.entries?.[0]?.id]?.unit) === unitId);
-  if (it) return hrefFor(it, model, E, courseId);
-  const s = unitTestState(model, E, unitId, todayIndex());
-  if (s.status === 'started') return `#/test/${s.attempt}`;
-  return s.status === 'due' || s.status === 'early' ? `#/test/start/${encodeURIComponent(`unit:${unitId}`)}` : null;
 }
 
 // Every node of the course as the map draws it (all units open), by key: what the drawer and the outline read.

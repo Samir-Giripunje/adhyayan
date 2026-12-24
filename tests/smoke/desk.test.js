@@ -73,6 +73,24 @@ async function walk(theme, size) {
   await both('one line is different');
   await page.getByTestId('desk-hint').click();
   await both('a hint is open');
+  await d.go(9);
+  await both('a tool, and something to try');
+  assert.equal(await page.locator('.d-page').getAttribute('data-move'), 'try');
+  await page.getByTestId('desk-handle').fill('4');
+  await page.getByTestId('desk-aha').waitFor();
+  await both('it is tried, and the next one is there');
+  await page.getByTestId('desk-handle').fill('1');
+  await page.waitForFunction(() => document.querySelector('.d-page').dataset.move === 'next');
+  await both('everything is tried');
+  await d.go(10);
+  await both('a question that has the desk');
+  await page.getByTestId('desk-pad').locator('textarea').fill('0.2 / 1000\n2,100 × 0.0002');
+  await page.locator('.d-pad-sum').last().click();
+  assert.equal(await page.getByTestId('typed-number').inputValue(), '0.42', 'a sum on the pad can be the answer');
+  await both('worked out on the pad');
+  await page.getByTestId('turn-check').click();
+  await page.getByTestId('desk-after').waitFor();
+  await both('answered, and what comes after');
   await d.end();
 }
 // The four walk side by side: each has its own page and its own Python.
@@ -116,7 +134,7 @@ test('a loop: Stop by key and by keyboard, a switch in the middle, no old mark a
   await d.end();
 });
 
-test('a unit that says "page": "desk" has its lessons here, every other unit keeps the page it had', { timeout: 60000 }, async () => {
+test('in a course that is on its way here, a unit that says "page": "desk" has its lessons here and the others keep the page they had', { timeout: 60000 }, async () => {
   const d = await openDesk('house', 'light');
   const { page } = d;
   const open = (flag) => page.evaluate(async (f) => {
@@ -125,7 +143,7 @@ test('a unit that says "page": "desk" has its lessons here, every other unit kee
     const id = courses.ids[0];
     const c = courses.courses[id];
     const { unit } = c.course.placements['py-running-python'];
-    store.replaceCourses({ ...courses, courses: { ...courses.courses, [id]: { ...c, units: { ...c.units, [unit]: { ...c.units?.[unit], page: f } } } } });
+    store.replaceCourses({ ...courses, courses: { ...courses.courses, [id]: { ...c, units: { ...c.units, [unit]: { ...c.units?.[unit], page: f }, 'another-unit': { page: 'desk' } } } } });
     location.hash = '#/home';
     await new Promise((r) => { setTimeout(r, 150); });
     location.hash = `#/c/${id}/t/py-running-python`;

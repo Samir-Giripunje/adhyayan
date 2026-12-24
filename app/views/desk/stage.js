@@ -15,7 +15,7 @@ function findPlace(root, name) {
   for (const el of all(root, `[data-place~="${name}"]`)) {
     const r = el.getBoundingClientRect();
     if (!r.height || !el.getClientRects().length) continue;
-    const box = el.closest('.CodeMirror-scroll, .d-read, .d-said')?.getBoundingClientRect();
+    const box = el.closest('.CodeMirror-scroll, .d-read, .d-asks-box, .d-said')?.getBoundingClientRect();
     const y = r.top + r.height / 2;
     if (box && (y < box.top + 4 || y > box.bottom - 4)) continue;
     return { el, r, right: box?.right ?? innerWidth };

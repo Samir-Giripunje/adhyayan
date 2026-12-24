@@ -12,7 +12,7 @@ import { readError, ranTooLong } from '../../core/errors.js';
 import { solutionParts, sameProgram, besideOf } from '../../core/task.js';
 import { go } from '../../learner.js';
 import { openTutor, setCtx } from '../tutor.js';
-import { lessonGroups, verdictWords, answersOf, checksOf, lookAt } from '../unitresult.js';
+import { lessonGroups, verdictWords, answersOf, checksOf, lookAt } from '../../core/unit-result.js';
 import { Block } from './words.js';
 import { ItemForm } from './form.js';
 import { Ending } from './ending.js';

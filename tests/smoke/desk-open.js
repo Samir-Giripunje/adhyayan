@@ -7,7 +7,7 @@ export const LOOKS = ['house', 'code'];
 // Parts that only hold others, or only mark a place: nothing to draw.
 export const PLAIN = ['d-page', 'd-run', 'd-ground', 'd-surface', 'd-where-name', 'd-back', 'd-option', 'd-onward', 'd-rows', 'd-long', 'd-block', 'd-niche-edge', 'd-niche-face', 'd-beside', 'd-spot', 'd-editor', 'd-loop', 'd-prose', 'd-small', 'd-scene', 'd-count', 'd-sun', 'd-soft', 'd-guide', 'd-text', 'd-program', 'd-result', 'd-command', 'd-loop-tip', 'd-loop-arc', 'd-loop-down', 'd-seam',
   'd-way-place', 'd-options', 'd-reply', 'd-step', 'd-step-back', 'd-slip-word', 'd-hand', 'd-code-name', 'd-folder-place', 'd-stage-title', 'd-stage-body', 'd-shell-tab', 'd-sends', 'd-shell-notes', 'd-systems', 'd-system-says', 'd-piece', 'd-way-over', 'd-lead-shut',
-  'd-asked', 'd-sort', 'd-item-words', 'd-grid', 'd-one-answer', 'd-typed']; // a word Python does not know gets the plain colour: a name has it already
+  'd-asked', 'd-sort', 'd-faults', 'd-fault', 'd-item-words', 'd-grid', 'd-one-answer', 'd-typed', 'd-says', 'd-scene-rest', 'd-pause', 'd-mem-part']; // a word Python does not know gets the plain colour: a name has it already
 
 export const SIZES = [{ width: 1280, height: 720 }, { width: 1440, height: 900 }];
 
@@ -34,7 +34,7 @@ export async function openDesk({ app, topic: TOPIC, look, theme, size = SIZES[0]
     await page.evaluate((h) => { location.hash = h; }, `#/dev/desk/${at}/${trial}`);
     await page.waitForFunction((t) => document.querySelector('.d-read h1')?.textContent === t, TOPIC.screens[at - 1].title, { timeout: 6000 })
       .catch(() => { throw new Error(`screen ${at} does not open: ${got.errors.join(' | ') || 'no fault said'}`); });
-    await page.waitForFunction((cell) => document.querySelector('.d-page[data-ready]') && (!cell || document.querySelector('.d-page .CodeMirror')), TOPIC.screens[at - 1].blocks.some((b) => b.type === 'code_cell'));
+    await page.waitForFunction((cell) => document.querySelector('.d-page[data-ready]') && (!cell || document.querySelector('.d-page .CodeMirror')), (TOPIC.screens[at - 1].blocks || []).some((b) => b.type === 'code_cell'));
   };
   got.run = async (end = 'error') => {
     await page.keyboard.press('Meta+Enter');
@@ -74,3 +74,12 @@ export const onTheDesk = (page, courseId, unitId) => page.evaluate(async ([c, u]
   const course = courses.courses[c];
   store.replaceCourses({ ...courses, courses: { ...courses.courses, [c]: { ...course, units: { ...course.units, [u]: { ...course.units[u], page: 'desk' } } } } });
 }, [courseId, unitId]);
+
+// From wherever he is in a lesson to its end, and out of it: the page that says it is done.
+export async function finishLesson(page, courseId, topicId) {
+  await page.waitForFunction((x) => { const p = document.querySelector(`.d-page[data-topic="${x}"][data-ready]`); return p && location.hash.endsWith(`/${p.dataset.stop}`); }, topicId);
+  await page.evaluate((h) => { location.hash = h; }, `#/c/${courseId}/t/${topicId}/end`);
+  await page.locator('.d-page[data-stop="end"][data-ready]').waitFor();
+  await page.getByTestId('desk-next').click();
+  await page.getByTestId('finished').waitFor();
+}

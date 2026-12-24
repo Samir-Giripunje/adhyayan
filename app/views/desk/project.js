@@ -12,11 +12,9 @@ import { projectSteps, paragraphs, projectFiles, mdBlocks, stepsDone, stepNow, p
 import { litKey } from '../../core/move.js';
 import { workLines, terminalsOf, tabFor, tabNames } from '../../core/work.js';
 import { readFile } from '../../files.js';
-import { courseNext } from '../stepbar.js';
-import { testHrefFor } from '../coursemap.js';
-import { go } from '../../learner.js';
+import { go, courseNext, testHrefFor } from '../../learner.js';
 import { setCtx } from '../tutor.js';
-import { mySystem } from '../systems.js';
+import { mySystem } from '../../core/screens.js';
 import { useDesk, Frame } from './frame.js';
 import { Words, Blocks } from './words.js';
 import { Tabs } from './tabs.js';

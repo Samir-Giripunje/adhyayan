@@ -6,6 +6,7 @@ import { cellIssues, isTask, whitespaceIssues, foldIssues, onceIds } from './cel
 import { givenOf, givenIssues } from './given.js';
 import { mdBlocks } from './project-steps.js';
 import { lessonPath, screenFolders, fileKey } from './files.js';
+import { besideIssues } from './desk-layout.js';
 import { isScreens, screenShaped, SCREEN_TOPIC, sittingRecaps, FORMATS, FORMAT_IDS, SCREEN_CAPS, SCREEN_BLOCKS, SCREEN_LAYOUTS, SYSTEMS, LEARNER_SYSTEMS, covers, screenSlug, sittingsOf, sittingAt, formatAdvice, SCREEN_SANITY, screenParts, screenWords, revealIssues, carriedTurns, screenBlocks, screensText } from './screens.js';
 import { isWorkScreen, hasProgram, sendsLines } from './work.js';
 
@@ -231,7 +232,7 @@ export function flowFullText(t) {
 
 // Every string a learner can see in a flow lesson (diagram labels and titles, options and their feedback, table cells,
 // code, Go deeper pictures, glossary, doubts), for the running-example scan. Structural keys are skipped.
-const NOT_SHOWN = new Set(['id', 'type', 'kind', 'form', 'widget', 'lang', 'layout', 'var', 'op', 'bucket', 'beat', 'from', 'to', 'ref', 'shape', 'dir', 'direction', 'tags', 'kcs', 'match', 'src', 'status', 'level', 'difficulty']);
+const NOT_SHOWN = new Set(['id', 'type', 'kind', 'form', 'widget', 'lang', 'layout', 'var', 'op', 'bucket', 'beat', 'from', 'to', 'ref', 'shape', 'dir', 'direction', 'tags', 'kcs', 'match', 'src', 'status', 'level', 'difficulty', 'beside']);
 export const flowVisibleText = (t) => flowVisibleTextOf(t, ['hook', 'answer', 'flow', 'recap', 'deeper', 'glossary', 'anticipated_doubts']);
 export function flowVisibleTextOf(t, fields) {
   const out = [];
@@ -417,6 +418,7 @@ export function flowChecks(topic, { bench = [], caseStudy = false } = {}) {
   else if (!within(flow.length, range)) flowIssues.push(`${flow.length} step${flow.length === 1 ? '' : 's'} (need ${span(range)} for ${size})`);
   for (const k of ['example', 'how', 'check']) if (topic[k] != null) flowIssues.push(`${k} is an answer-first field: a flow lesson does not write it`);
   flow.forEach((s, i) => flowIssues.push(...stepIssues(s, i)));
+  flowIssues.push(...besideIssues(topic));
   const stepIds = flow.map((s) => s?.id).filter(Boolean);
   const dupStep = [...new Set(stepIds.filter((x, i) => stepIds.indexOf(x) !== i))];
   if (dupStep.length) flowIssues.push(`step id ${dupStep.join(', ')} is used twice: every step needs its own id`);
@@ -695,7 +697,7 @@ export function screenChecks(topic, { bench = [], caseStudy = false, desk } = {}
   const ids = screens.map((s) => s?.id);
   const dupId = ids.find((x, i) => x && ids.indexOf(x) !== i);
   if (dupId) screenIssues.push(`screen id ${dupId} is used twice`);
-  screenIssues.push(...terminalIssues(screens), ...fileIssues(screens), ...deskIssues(screens, { desk }));
+  screenIssues.push(...terminalIssues(screens), ...fileIssues(screens), ...deskIssues(screens, { desk }), ...besideIssues(topic));
   screens.forEach((s, i) => {
     const at = screenLabel(s, i);
     const bad = (m) => screenIssues.push(`${at}: ${m}`);

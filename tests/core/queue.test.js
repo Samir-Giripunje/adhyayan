@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { queueModel, fmtQ, queueParams, queueControls, queueVars, queueReadouts, queueOrigin } from '../../app/core/queue.js';
+import { queueModel, queueChart, fmtQ, queueParams, queueControls, queueVars, queueReadouts, queueOrigin } from '../../app/core/queue.js';
 
 // sd-message-queues v2, screen 6: 300 orders a second for the 60-second sale, then 20 a second; 2 jobs a second per
 // worker (0.5 s a job). The design's table of exact states (design/sd-message-queues.v2.md, "Widget").
@@ -94,4 +94,19 @@ test('item 11: the "no jobs waiting" readout says what the chart marker says, fr
   assert.equal(clear(25).value, '815 s');
   const never = queueReadouts(at(9), { peakWord: 'the sale', origin: 0 }).find((r) => r.id === 'clear');
   assert.equal(never.value, 'never: grows by 2 a second');
+});
+
+test('the chart: its scale stays while he moves a handle, and each mark says its time', () => {
+  const params = { profile: [{ until: 60, rate: 300 }], arrivals: 20, workers: { value: 20, min: 5, max: 160 }, job_s: 0.5, horizon: 900, y_max: 30000, peak_word: 'the sale', last_label: 'last sale order starts' };
+  const P = queueParams(params);
+  const at = (workers, box) => queueChart(P, params, { workers, job_s: 0.5, arrivals: 20 }, box);
+  const a = at(20), b = at(75);
+  assert.deepEqual(a.yTicks, b.yTicks);
+  assert.equal(a.moved, false);
+  assert.equal(b.moved, true);
+  assert.deepEqual(a.marks.map((m) => m.text), ['the sale ends', 'last sale order starts · t = 450 s', 'no jobs waiting · t = 840 s']);
+  assert.equal(a.reads.find((r) => r.id === 'backlog').value, '15,600 jobs');
+  assert.match(at(9).marks.at(-1).text, /^never empties: keeps growing/);
+  assert.match(at(12).marks.at(-1).text, /→$/, 'a time past the right edge points there');
+  assert.ok(at(20, { w: 500, h: 200 }).yTicks.every((t) => t.y >= 0 && t.y <= 200));
 });

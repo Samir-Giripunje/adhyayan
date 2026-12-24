@@ -167,6 +167,9 @@
     white-space: nowrap;
   }
   .d-up:hover { background: var(--raise); color: var(--ink); }
+  /* where there is no room for both names, the unit's gives way: the lesson's is what he looks for */
+  .d-up { flex: 0 9 auto; min-width: 150px; }
+  .d-up > span { overflow: hidden; text-overflow: ellipsis; }
   .d-scene-unit { width: 74px; height: 36px; border-radius: 7px; overflow: hidden; }
   .d-scene-unit :is(.hs-nook, canvas) { display: block; width: 100%; height: 100%; }
   .d-where { min-width: 0; overflow: hidden; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }

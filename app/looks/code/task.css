@@ -200,6 +200,7 @@
   .d-desk[data-shows="shell"] { grid-template: minmax(0, 1fr) / 1fr; }
   .d-desk[data-shell] .d-tabs { grid-column-end: -1; padding-right: 84px; }
   .d-page .d-tabs[data-many] .d-tab { padding: 0 9px; }
+  .d-page .d-tabs[data-full] .d-tab { padding: 0 6px; }
   .d-shell { grid-area: 4 / 1 / 6 / -1; }
   .d-desk[data-shows="shell"] .d-shell { grid-area: 1 / 1; }
   .d-shell > .d-niche { display: none; }

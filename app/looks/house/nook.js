@@ -2,7 +2,7 @@
 // with viewOf('Nook', settings) and { courseId, topicId }; a look without one gets the plain building.
 import { html, useState } from '../../lib.js';
 import { roomLamps } from '../../core/house.js';
-import { useCourseStory } from '../data.js';
+import { useCourseStory, unitOfLesson } from '../data.js';
 import { Building } from '../plain/building.js';
 import { ROOMS, scene } from './art.js';
 import { Picture } from './pictures.js';
@@ -13,9 +13,10 @@ import { drawable } from './home.js';
 // tall: a high place, so the room is seen from a step back (R.tall in art.js, where the room has one).
 // when it grows, the new light comes up over the old one. children: what is drawn over the room, in its own measures.
 export function Nook({ courseId, topicId, cover, tall, burn, children }) {
-  const { story } = useCourseStory(courseId);
+  const view = useCourseStory(courseId);
+  const { story } = view;
   const th = useLight();
-  const unit = story.units.find((u) => u.lessons.some((l) => l.id === topicId)) || story.here;
+  const unit = unitOfLesson(view, topicId) || story.here;
   if (!unit) return null;
   const R = drawable(courseId, story) ? ROOMS[unit.n] : null;
   if (!R) return html`<div class="hs-nook"><${Building} story=${story} /></div>`;

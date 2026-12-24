@@ -8,6 +8,7 @@
 // provider, model } | { error } }. Styles: app/css/screen-lesson.css (.op-*).
 import { html, useState, useEffect, useRef, Md, cx, Icon } from '../lib.js';
 import { getState } from '../store.js';
+import { cleanOpen, freshOpen } from '../core/kept.js';
 import { tutorStatus, PROVIDERS } from '../core/tutor.js';
 import { useTutorBridge, refreshTutor, judgeAnswer } from '../tutor-client.js';
 import { Button, Textarea } from './kit.js';
@@ -15,22 +16,6 @@ import { Button, Textarea } from './kit.js';
 const S = (b) => b?.spec || {};
 const isObj = (x) => !!x && typeof x === 'object' && !Array.isArray(x);
 const VERDICT = { pass: 'Meets it', revise: 'Not yet', uncertain: 'Not sure' };
-export const freshOpen = () => ({ v: { text: '', again: '', ticks: {} }, s: 'idle', n: 0 });
-
-// A saved open answer as it can be shown now, or null. `ok`: the value has the right shape (validTurnValue).
-export function cleanOpen(block, rec, ok) {
-  if (!isObj(rec) || !['idle', 'pushback', 'review'].includes(rec.s) || !ok) return null;
-  const s = S(block);
-  const ids = new Set((s.rubric || []).map((r) => r.id));
-  const v = { text: rec.v.text, again: rec.v.again || '', ticks: Object.fromEntries(Object.entries(rec.v.ticks || {}).filter(([k]) => ids.has(k))) };
-  let st = rec.s;
-  if (st !== 'idle' && !v.text.trim()) st = 'idle';
-  if (st === 'pushback' && !s.pushback) st = 'review';
-  if (st === 'review' && s.pushback && !v.again.trim()) st = 'pushback';
-  const t = isObj(rec.tutor) && (Array.isArray(rec.tutor.verdicts) || typeof rec.tutor.error === 'string') ? rec.tutor : null;
-  return { v, s: st, n: Number.isInteger(rec.n) && rec.n >= 0 ? rec.n : 0, ...(t && st === 'review' ? { tutor: t } : {}) };
-}
-
 // The answer as the tutor reads it: the first answer, and the second after the pushback.
 const response = (block, v) => [v.text.trim(), S(block).pushback && v.again.trim() ? `Follow-up question: ${S(block).pushback.md}\nMy answer: ${v.again.trim()}` : null].filter(Boolean).join('\n\n');
 

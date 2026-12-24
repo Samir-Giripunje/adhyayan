@@ -6,7 +6,8 @@ import { activeDays, dailyStreak } from '../core/streak.js';
 import { evidenceState } from '../core/evidence.js';
 import { handsOnOn } from '../core/sections.js';
 import { startedCourses, go, nextFor } from '../learner.js';
-import { nextLine } from './home.js';
+import { nextLine } from './pages/next-words.js';
+import { applyTheme } from '../looks/theme.js';
 import { TutorSettings } from './tutor-settings.js';
 import { WorkerToggle } from './queue.js';
 import { SheetsPage } from './sheets.js';
@@ -18,12 +19,6 @@ import { useDisk, openFolder } from '../disk.js';
 import { BrowserCopyHow, AppVersionRow } from './desktop.js';
 import { stageCourseFile, COURSE_FILE } from '../library-client.js';
 import { DEFAULT_CATALOG, useCatalog, loadCatalog } from './catalog.js';
-
-export function applyTheme(theme) {
-  const root = document.documentElement;
-  if (theme === 'system') root.removeAttribute('data-theme');
-  else root.setAttribute('data-theme', theme);
-}
 
 const RECEIPT = { review: 'Remembered', quiz: 'Quick check', redeem: 'Solved it alone', practiced: 'Topic practised', proof: 'Passed a lesson in a test', retained: 'Still remembered a week later', project: 'Project finished' };
 export const plainReceipt = (r) => RECEIPT[r.kind] || 'Practice';

@@ -84,7 +84,8 @@ export function needs040App(schema, data) {
 }
 // A field or block only 0.5.0 reads (the released 0.4.0's schemas refuse the whole course file): the lesson desk. Screens
 // with files or a terminal, send buttons, a code block's `kind` and `name`, >>> and endless cells, `mine`, steps, notes
-// and typed lines, more than four blocks besides text; a unit's `page`, its lessons' `line`, a project's files, terminal
+// and typed lines, more than four blocks besides text, an earlier
+// screen's picture shown again (`beside`); a unit's `page`, its lessons' `line`, a project's files, terminal
 // and last sentence.
 const DESK_BLOCK = (b) => !!b && typeof b === 'object' && (b.type === 'steps' || b.send != null || b.terminal != null || b.after_guess != null
   || (b.type === 'code' && (b.kind != null || b.name != null))
@@ -93,6 +94,7 @@ export function needs050App(schema, data) {
   if (!data || typeof data !== 'object') return false;
   if (schema === 'unit') return data.page != null || (data.topics || []).some((t) => t?.line != null) || ['done_md', 'files', 'terminal'].some((k) => data.capstone?.[k] != null);
   if (schema !== 'topic') return false;
+  if ([...(data.screens || []), ...(data.flow || [])].some((s) => s?.beside != null)) return true;
   if ((data.screens || []).some((s) => s?.files != null || s?.terminal != null || (s?.blocks || []).filter((b) => (b?.type ?? b?.block?.type) !== 'prose').length > 4 || (s?.blocks || []).length > 9)) return true;
   return holds(data.screens || [], DESK_BLOCK) || holds(data.parts || [], DESK_BLOCK);
 }

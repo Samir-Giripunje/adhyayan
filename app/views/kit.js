@@ -333,8 +333,10 @@ export function Menu({ label, button, items = [], extra = null, class: klass, po
     const r = rows();
     (want.current === 'last' ? r[r.length - 1] : r[0])?.focus();
     const away = (e) => { if (!ref.current?.contains(e.target)) setOpen(false); };
+    const left = () => setOpen(false); // the page changed under it (Back)
     document.addEventListener('pointerdown', away);
-    return () => document.removeEventListener('pointerdown', away);
+    window.addEventListener('hashchange', left);
+    return () => { document.removeEventListener('pointerdown', away); window.removeEventListener('hashchange', left); };
   }, [open]);
   const onBtnKey = (e) => {
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); want.current = e.key === 'ArrowUp' ? 'last' : 'first'; if (open) rows()[want.current === 'last' ? rows().length - 1 : 0]?.focus(); else setOpen(true); }

@@ -1,5 +1,6 @@
 // The only place the looks touch the store: it gathers one course's story from real progress (app/core/house.js) and
 // the addresses the story's places open. Views of every look draw from this.
+import { deskLayout, draftOf, screenKeys } from '../core/desk-layout.js';
 import { useMemo } from '../lib.js';
 import { useStore, getDraft } from '../store.js';
 import { nextFor, useRecordPlan, metKcs } from '../learner.js';
@@ -25,11 +26,12 @@ export function storyFor(content, derived, courseId) {
 // Where he is inside a lesson, as the lesson page keeps it (app/views/desk/use-lesson.js, the same draft): the screen he
 // stands on (1 … n; n + 1 is the recap after the last) of its n screens. Null when he has not opened it.
 export function lessonPlace(courseId, topic) {
-  const screens = topic?.screens || [];
-  const d = getDraft(`screens:${courseId}:${topic?.id}`);
-  if (!screens.length || !d || typeof d !== 'object') return null;
-  const n = screens.length;
-  const i = d.place === 'recap' ? n + 1 : screens.findIndex((sc, k) => (sc?.id || `n${k + 1}`) === d.place) + 1;
+  const d = getDraft(`screens:${courseId}:${topic?.id}`) || (topic?.flow && draftOf(getDraft(`flow:${courseId}:${topic.id}`), deskLayout(topic)));
+  if (!d || typeof d !== 'object') return null;
+  const keys = screenKeys(topic);
+  const n = keys.length;
+  if (!n) return null;
+  const i = d.place === 'recap' ? n + 1 : keys.indexOf(d.place) + 1;
   const at = i > 0 ? i : Number.isInteger(d.at) ? Math.min(Math.max(d.at, 1), n + 1) : 1;
   return { at, n };
 }
@@ -43,6 +45,9 @@ export function useCourseStory(courseId) {
   useRecordPlan(courseId, view.n);
   return view;
 }
+
+// The unit a lesson belongs to. An optional one is not among the unit's lessons on his way, and still has its unit.
+export const unitOfLesson = ({ story, course }, topicId) => story.units.find((u) => u.lessons.some((l) => l.id === topicId)) || story.units.find((u) => u.id === course?.course.placements[topicId]?.unit) || null;
 
 // Where each row of a unit leads. A place that "what's next" points at opens that very step.
 export function unitLinks(view, unit) {

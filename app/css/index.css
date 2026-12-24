@@ -25,11 +25,15 @@
 @import url('screen-lesson.css');
 @import url('screens-dev.css');
 @import url('desk.css');
+@import url('../looks/house/parts.css');
+@import url('../looks/house/chrome.css');
 @import url('../looks/house/icons.css');
 @import url('../looks/house/desk.css');
 @import url('../looks/house/lesson.css');
 @import url('../looks/house/task.css');
 @import url('../looks/house/pages.css');
+@import url('../looks/code/parts.css');
+@import url('../looks/code/chrome.css');
 @import url('../looks/code/pages.css');
 @import url('../looks/code/icons.css');
 @import url('../looks/code/desk.css');

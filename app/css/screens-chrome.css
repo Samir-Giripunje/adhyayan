@@ -89,6 +89,7 @@
      neither. On a phone it spans the width. */
   .app-update { position: fixed; right: var(--sp-5); bottom: var(--sp-24); z-index: var(--z-fab); display: flex; align-items: center; gap: var(--sp-3); max-width: min(380px, calc(100vw - 2 * var(--sp-4))); padding: var(--sp-2) var(--sp-2) var(--sp-2) var(--sp-3); background: var(--bg-1); color: var(--text); border: 1px solid var(--line-strong); border-radius: var(--r-md); box-shadow: var(--e2); font-size: var(--fs-md); }
   body:not(:has(.fab)) .app-update { bottom: var(--sp-5); }
+  body:has(.d-page) .app-update:not(.inline) { display: none; } /* it waits until he comes out of the lesson */
   body:has(.stepbar) .app-update { bottom: var(--sp-22); }
   body:has(.stepbar):has(.app-update:not(.inline)) .toasts { bottom: calc(var(--sp-22) + var(--sp-20)); }
   .app-update .au-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: var(--sp-1_5); }

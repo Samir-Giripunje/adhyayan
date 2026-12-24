@@ -6,8 +6,8 @@ import { on } from '../../looks/kit.js';
 import { leftRows, rightChoices, optionVerdict, COMPLEXITY_CLASSES, normBigO, rendererFor, unopened, noteFor, answerRows } from '../../core/items.js';
 import { traceCells } from '../../core/stock.js';
 import { unmark as plain } from '../../core/util.js';
-import { displayOptions, AR } from '../items.js';
-import { ChoiceMd } from '../turns.js';
+import { displayOptions, AR } from '../../core/items.js';
+import { ChoiceMd } from './choice.js';
 import { Order } from './question.js';
 
 

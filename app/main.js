@@ -1,8 +1,10 @@
-import { useNoticePlace } from './views/notices.js';
-import { html, render, useState, useEffect, useLayoutEffect, useRef, useMemo, cx, Icon } from './lib.js';
+import { TopBar } from './views/chrome/bar.js';
+import { Notices } from './views/chrome/notices.js';
+import { Nowhere } from './views/chrome/nowhere.js';
+import { DEV_MENU } from './views/chrome/dev-menu.js';
+import { html, render, useState, useEffect, useLayoutEffect, cx } from './lib.js';
 import { loadContent } from './content.js';
-import { setContent, useStore, onCelebrate, getState, getDerived, getContent, flush, todayIndex } from './store.js';
-import { activeDays, dailyStreak } from './core/streak.js';
+import { setContent, useStore, flush } from './store.js';
 import { isDev } from './dev.js';
 import { courseOfRoute } from './core/py-course.js';
 import { openCourse } from './py-open.js';
@@ -21,8 +23,8 @@ import { PathPage, NextRedirect } from './views/path.js';
 import { LessonPage } from './views/topic.js';
 import { PracticeStart, DonePractice, TopicPractice, PracticePage, RetryPage, CheckPage, MorePage, ReviewPage, HalfwayPage, RepairPage, LeftPage, OnePage } from './views/runner.js';
 import { StartPaper, TestPage, ResultPage, RevisionPage } from './views/test.js';
-import { projectState, projectText } from './core/project.js';
-import { YouPage, applyTheme, plainReceipt } from './views/you.js';
+import { YouPage } from './views/you.js';
+import { applyTheme } from './looks/theme.js';
 import { LabPage } from './views/practice.js';
 import { PlacementPage, ForkPage, SketchPage, IntakePage } from './views/intake.js';
 import { MapPage } from './views/map.js';
@@ -33,20 +35,15 @@ import { UnitPage } from './views/unit.js';
 import { ProjectPage, ProjectLastPage } from './views/project.js';
 import { KindsPage } from './views/kinds.js';
 import { SheetsPage } from './views/sheets.js';
-import { QueuePage, QueueChip, QueueSignal } from './views/queue.js';
-import { CountUp } from './views/moments.js';
+import { QueuePage, QueueSignal } from './views/queue.js';
 import { StyleGuidePage } from './views/styleguide.js';
-import { Toast, Menu, Overlay, Button, EmptyState, IconButton } from './views/kit.js';
-import { connectDisk, useDisk, dismissNote } from './disk.js';
+import { connectDisk } from './disk.js';
 import { DesktopWelcome, AppUpdate } from './views/desktop.js';
 import { LibraryPage } from './views/library.js';
 import { applyLook, viewOf } from './looks/index.js';
 import { FramePage } from './views/frame.js';
 import { startedCourses } from './learner.js';
-import { SunKey } from './looks/theme.js';
-import { LookSwitch } from './looks/switch.js';
-import { Ic } from './looks/icons.js';
-import { ExplorePage, UpdateDot, useCatalog, loadCatalog, updatesCount } from './views/catalog.js';
+import { ExplorePage, loadCatalog } from './views/catalog.js';
 
 function useRoute() {
   const [h, setH] = useState(() => { initRoute(location.hash || '#/'); return location.hash || '#/'; });
@@ -55,110 +52,12 @@ function useRoute() {
   return h.replace(/^#\/?/, '').split('/').filter(Boolean);
 }
 
-function Logo() {
-  return html`<svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><rect x="2" y="2" width="28" height="28" rx="8" class="logo-bg" />
-    <path d="M8 10h16" class="st st1" /><path d="M8 14h16" class="st st2" /><path d="M8 18h16" class="st st3" /><path d="M8 22h16" class="st st4" /></svg>`;
-}
-
 function MockBanner() {
   return html`<div class="mock-banner" role="note" data-testid="mock-banner"><b>MOCK</b><span>Dev mode. Prototype: evidence lives in this browser (localStorage), sealing is exposure-tracked only, interview judging is mocked, and tutor answers are mocked unless the tutor is running (<code>npm start</code>). <a href="?dev=0#/">Leave dev mode</a></span></div>`;
 }
 
-const MENU = [['courses', 'My courses', 'book'], ['explore', 'Explore courses', 'spark', '#/explore'], ['library', 'Library', 'boxes', '#/library'], ['progress', 'Progress', 'trophy'], ['notes', 'Notes and doubts', 'note'], ['problems', 'Problem list', 'list'], ['settings', 'Settings', 'gear']];
-const DEV_MENU = [['#/dev/kit', 'Style guide'], ['#/dev/run', 'Run Python'], ['#/dev/desk', 'Lesson desk'], ['#/dev/terminal', 'Terminal'], ['#/kinds', 'Item kinds'], ['#/queue', 'Generation queue'], ['#/notebook/contract', 'Swarm contract'], ['#/notebook/bridges', 'Bridges'], ['#/new', 'Old intake'], ['#/map', 'Strata map']];
-
-function YouMenu() {
-  const { cat } = useCatalog();
-  const n = updatesCount(cat);
-  const items = MENU.map(([id, label, icon, href]) => ({ label, icon, href: href || `#/you/${id}`, testid: `you-menu-${id}`, hint: id === 'library' && n ? `${n} course update${n === 1 ? '' : 's'} waiting` : undefined }));
-  const dev = isDev() && html`<div class="menu-group you-dev"><span class="kicker">Dev</span>${DEV_MENU.map(([href, label]) => html`<a role="menuitem" tabindex="-1" href=${href}>${label}</a>`)}</div>`;
-  return html`<${Menu} class="you-menu" popClass="you-pop" label="You" testid="you-btn" items=${items} extra=${dev}
-    button=${{ class: 'you-btn', children: html`<span class="you-avatar" aria-hidden="true"><${Icon} name="user" size=${15} /></span><span>You</span><${UpdateDot} />` }} />`;
-}
-
-function StreakChip() {
-  const { state, derived } = useStore();
-  const n = state.events.length;
-  const streak = useMemo(() => dailyStreak(activeDays(state.events), todayIndex()), [n, state.settings.clock_offset_days]);
-  if (state.settings.plain) return null;
-  return html`<a class="streak-chip" href="#/you/progress" data-testid="streak-chip" aria-label=${`${streak.days}-day streak, ${derived.xp} XP`}>
-    <span class="sc-streak"><span aria-hidden="true">🔥</span> ${streak.days} day${streak.days === 1 ? '' : 's'}</span><span class="sc-sep" aria-hidden="true"> · </span><span class="sc-xp">${derived.xp.toLocaleString()} XP</span></a>`;
-}
-
 // The screens that fill the window with the house: the bar lies over them, see-through.
 export const isHousePage = (r) => !r[0] || r[0] === 'street' || r[0] === 'lamp' || (r[0] === 'c' && r[2] === 'u' && !r[4] && !isDev());
-
-function Header({ route: r }) {
-  const { content, state } = useStore();
-  const course = !r[0] ? startedCourses()[0] : null;
-  const title = course && content.courses.courses[course]?.course.title;
-  return html`<header class="topbar">
-    <a class="brand" href="#/" aria-label="Adhyayan home"><${Logo} /><span>Adhyayan</span></a>
-    ${title && html`<a class="lk-word top-course" href="#/street" data-testid="top-course" data-vt=${`course:${course}`}>${title}<${Ic} n="houses" /></a>`}
-    <div class="top-right"><${LookSwitch} /><${SunKey} />${isDev() && html`<${QueueChip} />`}<${StreakChip} /><${YouMenu} /></div>
-  </header>`;
-}
-
-function unitCompleted(p) {
-  const derived = getDerived();
-  for (const ev of p.evidence) {
-    if (!['proven', 'retained'].includes(ev.kind)) continue;
-    for (const m of Object.values(derived.models)) {
-      const u = m.info[ev.topic]?.unit;
-      if (!u) continue;
-      const route = m.units[u].route;
-      if (route.length && route.every((id) => derived.E.topics[id]?.fullProofDay != null)) {
-        // what is still open beside the test is said, not covered by the word "complete"
-        const project = m.units[u].project && projectState(derived.E, m.id, u) !== 'done' ? projectText(getContent().courses.courses[m.id]?.units?.[u]?.capstone, m.units[u].title).title : null;
-        return { n: m.unitOrder.indexOf(u) + 1, title: m.units[u].title, project };
-      }
-    }
-  }
-  return null;
-}
-
-function Celebrations() {
-  const [toast, setToast] = useState(null);
-  const [moment, setMoment] = useState(null);
-  const pend = useRef({ xp: 0, label: '', timer: null });
-  useEffect(() => onCelebrate((p) => {
-    const plain = getState().settings.plain;
-    if (!plain && p.receipts.length) {
-      pend.current.xp += p.receipts.reduce((a, r) => a + r.xp, 0);
-      pend.current.label = plainReceipt(p.receipts[p.receipts.length - 1]);
-      clearTimeout(pend.current.timer);
-      pend.current.timer = setTimeout(() => {
-        const id = Math.random();
-        setToast({ id, xp: pend.current.xp, label: pend.current.label });
-        pend.current.xp = 0;
-        setTimeout(() => setToast((t) => (t?.id === id ? null : t)), 2800);
-      }, 400);
-    }
-    const unit = unitCompleted(p);
-    if (unit) setMoment(unit);
-  }), []);
-  useEffect(() => { if (!moment) return undefined; const t = setTimeout(() => setMoment(null), 4500); return () => clearTimeout(t); }, [moment]);
-  // The number counts up (600 ms) for the eye; screen readers get the final line once, from the live region.
-  const { note } = useDisk();
-  const place = useNoticePlace(!!toast || !!DISK_NOTES[note]);
-  return html`<div class="toasts" ref=${place}><${DiskNote} />${toast && html`<${Toast} tone="xp" data-testid="xp-toast" aria-hidden="true" title=${html`+<${CountUp} key=${toast.id} to=${toast.xp} /> XP`}>${toast.label}</${Toast}>`}
-      <span class="sr-only" aria-live="polite">${toast ? `+${toast.xp} XP · ${toast.label}` : ''}</span></div>
-    <${Overlay} open=${!!moment} onClose=${() => setMoment(null)} variant="modal" label=${moment ? 'Unit test passed' : 'Unit test'} rootClass="unit-moment" class="um-card"
-      rootProps=${{ 'data-testid': 'unit-moment', onClick: () => setMoment(null) }}>
-      ${moment && html`<span class="um-tick"><${Icon} name="check" size=${22} /></span><h2 class="display">Unit test passed</h2><p>Unit ${moment.n} · ${moment.title}</p>
-        ${moment.project && html`<p data-testid="unit-moment-project">Still to do: your project, ${moment.project}.</p>`}
-        <${Button} variant="ghost" size="sm" class="um-close" onClick=${() => setMoment(null)}>Keep going</${Button}>`}
-    </${Overlay}>`;
-}
-
-// Once, when progress first moves to (or comes back from) the files on this computer (app/disk.js).
-const DISK_NOTES = { saved: 'Your progress is now saved on this computer.', loaded: 'Your progress was loaded from this computer.', merged: 'Your progress from this browser and from this computer are now together.' };
-function DiskNote() {
-  const { note } = useDisk();
-  useEffect(() => { if (!note) return undefined; const t = setTimeout(dismissNote, 9000); return () => clearTimeout(t); }, [note]);
-  if (!note || !DISK_NOTES[note]) return null;
-  return html`<${Toast} tone="ok" class="disk-note" role="status" data-testid="disk-note">${DISK_NOTES[note]} <a href="#/you/settings" onClick=${dismissNote}>Where?</a><${IconButton} icon="close" size=${14} label="Close" onClick=${dismissNote} /></${Toast}>`;
-}
 
 const DEV_ROUTES = new Set(['kinds', 'queue', 'notebook', 'map', 't', 'new', 'sketch', 'dev', 'sheets']);
 
@@ -218,10 +117,10 @@ function route(r) {
     if (a === 'dev' && b === 'desk') return html`<${DeskPage} at=${c} trial=${d} />`;
     if (a === 'dev' && b === 'terminal') return html`<${DevTermPage} />`;
   }
-  return html`<div class="page narrow v2-page"><${EmptyState} title="Nothing here" mood="idle" action=${html`<${Button} href="#/">Go home</${Button}>`}>That address does not lead anywhere in Adhyayan.</${EmptyState}></div>`;
+  return html`<${Nowhere} />`;
 }
 
-const Missing = () => html`<div class="page narrow v2-page"><p>Course not found. <a href="#/">Go home</a></p></div>`;
+const Missing = () => html`<${Nowhere} title="This course is not here">It may have been taken out of your courses, or it was never on this computer.</${Nowhere}>`;
 function RoomRoute({ courseId, unitId }) {
   const { content, state } = useStore();
   if (!content.courses.courses[courseId]) return html`<${Missing} />`;
@@ -256,9 +155,9 @@ function App() {
   // which Python the course on screen gets (app/py-open.js)
   useEffect(() => { const c = courseOfRoute(r); if (content && c !== undefined) openCourse(content.courses, c); }, [r.join('/'), content]);
   if (!content) return null;
-  return html`<${Header} route=${r} />${isDev() && html`<${MockBanner} />`}<div class=${cx('app-body', state.settings.plain && 'plain')}>${route(r)}</div>
+  return html`<${TopBar} route=${r} />${isDev() && html`<${MockBanner} />`}<div class=${cx('app-body', state.settings.plain && 'plain')}>${route(r)}</div>
     ${isDev() && html`<footer class="foot"><span>Adhyayan · dev mode</span><span>${DEV_MENU.map(([href, label]) => html`<a href=${href}>${label}</a> `)}</span></footer>`}
-    <${QueueSignal} /><${TutorPanel} /><${SelectionToolbar} /><${TermPopover} /><${Celebrations} /><${DesktopWelcome} /><${AppUpdate} />`;
+    <${QueueSignal} /><${TutorPanel} /><${SelectionToolbar} /><${TermPopover} /><${Notices} /><${DesktopWelcome} /><${AppUpdate} />`;
 }
 
 async function boot() {

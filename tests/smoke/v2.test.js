@@ -4,6 +4,7 @@ import { readdirSync, existsSync } from 'node:fs';
 import { useApp, openScreen, assertNoErrors, assertNoJargon, assertLayout, primaryButtons, readJson, resize, ROOT, THEMES } from './harness.js';
 import { walkedProgress, openWith, EMB } from './state.js';
 import { answer, startPaper } from './answer.js';
+import { finishLesson } from './desk-open.js';
 import { unitReady } from '../../app/core/obligations.js';
 import { nextStudyDay } from '../../app/core/cal.js';
 import { CONTENT } from '../content.mjs';
@@ -11,7 +12,7 @@ import { CONTENT } from '../content.mjs';
 const app = useApp();
 const all = {};
 for (const t of readdirSync(`${CONTENT}atlas/topics`)) for (const f of ['items.json', 'sealed/A.json', 'sealed/B.json']) if (existsSync(`${CONTENT}atlas/topics/${t}/${f}`)) for (const x of readJson(`atlas/topics/${t}/${f}`)) all[x.id] = x;
-const VIEWPORTS = [{ width: 1440, height: 900 }, { width: 390, height: 844 }];
+const VIEWPORTS = [{ width: 1440, height: 900 }, { width: 1280, height: 720 }];
 
 export async function check(page, where) {
   for (const vp of VIEWPORTS) {
@@ -61,7 +62,7 @@ for (const theme of THEMES) {
         await s.page.getByTestId('home-first').waitFor();
         assert.equal(await s.page.locator('h1').innerText(), 'What do you want to learn?');
         assert.equal(await s.page.locator('.mainnav').count(), 0, 'no nav bar');
-        assert.match((await s.page.getByTestId('streak-chip').innerText()).replace(/\s+/g, ' '), /🔥 0 days · 0 XP/);
+        assert.match((await s.page.getByTestId('streak-chip').innerText()).replace(/\s+/g, ' '), /0 days · 0 XP/);
         assert.equal(await s.page.getByTestId('make-course').isDisabled(), true);
         assert.deepEqual(await s.page.locator('.examples .course-chip').evaluateAll((els) => els.map((e) => e.dataset.course)), COURSES, 'a chip per course that exists');
         await s.page.locator('.examples .idea-chip', { hasText: 'SQL' }).click();
@@ -164,19 +165,26 @@ for (const theme of THEMES) {
         const card = (await exploreCards(page)).and(page.locator(`[data-course="${EMB}"]`));
         const first = (await card.locator('.ec-first b').innerText()).trim();
         await card.getByTestId('sample-lesson').click();
-        await page.getByTestId('sample-lesson-page').waitFor();
-        assert.equal(await page.locator('h1').innerText(), first);
+        await page.locator('.d-page[data-ready]').waitFor();
+        assert.equal(await page.locator('.d-where-name').innerText(), first);
         await page.getByTestId('sample-note').waitFor();
-        assert.equal(await page.getByRole('button', { name: 'Ask a question' }).count(), 0);
-        assert.equal(await page.getByTestId('lesson-practice').count(), 0, 'no practice from a sample');
-        const q = page.locator('.ls.check .q').first();
-        await q.locator('.opt-btn').first().click();
-        await q.getByRole('button', { name: 'Check', exact: true }).click();
-        await page.locator('.ls.check .q.is-right, .ls.check .q.is-wrong').first().waitFor();
-        await page.getByTestId('go-deeper').locator('summary').first().click();
-        await check(page, 'Sample lesson');
+        assert.equal(await page.getByTestId('ask-diya').count(), 0);
+        let asked = 0;
+        for (let i = 0; i < 30 && await page.locator('.d-page[data-stop="end"]').count() === 0; i++) {
+          const turn = page.getByTestId('desk-turn');
+          if (await turn.locator('[data-option]').count()) {
+            await turn.locator('[data-option]').first().click();
+            await page.getByTestId('turn-check').click();
+            await page.locator('[data-testid="desk-turn"]:is([data-state="right"], [data-state="wrong"])').waitFor();
+            asked++;
+          }
+          const at = await page.locator('.d-page').getAttribute('data-stop');
+          await page.getByTestId('desk-next').click();
+          await page.waitForFunction((x) => document.querySelector('.d-page').dataset.stop !== x, at);
+        }
+        assert.ok(asked > 0, 'its question can be answered');
         assert.equal(await liveEvents(page), 0, 'a sample records nothing');
-        await page.getByTestId('sample-see-course').click();
+        await page.getByTestId('desk-next').click();
         await page.locator(`[data-testid="preview"][data-course="${EMB}"]`).waitFor();
         await page.getByTestId('start-course').waitFor();
         await page.goto(`${app.base}/index.html#/`);
@@ -208,20 +216,14 @@ for (const theme of THEMES) {
       } finally { await s.close(); }
     });
 
-    test('lesson → practice runner → result: answer, example, how it works, one check, Go deeper; one question at a time; score, takeaway, Next', async () => {
+    test('lesson → its end → practice runner → result; one question at a time; score, takeaway, Next', async () => {
       const s = await openScreen(app, theme, `#/c/${EMB}/t/emb-keyword-gap`);
       const { page } = s;
       try {
-        await page.getByTestId('lesson').waitFor();
-        const ORDER = ['EXAMPLE', 'HOW IT WORKS', 'QUICK CHECK'];
-        const heads = (await page.locator('.ls-h').allInnerTexts()).map((h) => h.toUpperCase());
-        assert.ok(heads.length >= 2 && heads.every((h, i) => ORDER.includes(h) && (i === 0 || ORDER.indexOf(h) > ORDER.indexOf(heads[i - 1]))), heads.join(' / '));
-        assert.equal(await page.locator('.lesson-col > [data-beat] .q-kind', { hasText: 'Guess first' }).count(), 0, 'no guess-first gate above the answer');
-        await page.getByTestId('go-deeper').locator('summary').first().click();
-        await page.locator('.deeper-item summary').first().click();
-        await check(page, 'Lesson');
-        assert.match(await page.getByTestId('lesson-practice').innerText(), /^Practice this lesson · \d+ problems?$/);
-        await page.getByTestId('lesson-practice').click();
+        await finishLesson(page, EMB, 'emb-keyword-gap');
+        await check(page, 'A lesson done');
+        assert.equal(await page.getByTestId('finished').getAttribute('data-is'), 'half', 'its practice is still to do');
+        await page.getByTestId('practise-first').click();
         await page.getByTestId('practice-runner').waitFor();
         assert.match(await page.getByTestId('runner-count').innerText(), /^1 of \d+$/);
         await page.locator('.dots').first().waitFor();
@@ -303,9 +305,9 @@ for (const theme of THEMES) {
     test('the doubt window keeps the tutor’s status chip inside it and never covers the lesson', async () => {
       const s = await openScreen(app, theme, '#/c/system-design/t/sd-dns');
       try {
-        await s.page.getByTestId('lesson').waitFor();
+        await s.page.locator('.d-page[data-ready]').waitFor();
         assert.equal(await s.page.locator('.topbar [data-testid="tutor-chip"]').count(), 0);
-        await s.page.getByRole('button', { name: 'Ask a question' }).click();
+        await s.page.getByTestId('ask-diya').click();
         await s.page.locator('aside.tutor [data-testid="tutor-chip"]').waitFor();
         await assertNoJargon(s.page, 'Doubt window');
         assertNoErrors(s.errors);

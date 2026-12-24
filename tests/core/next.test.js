@@ -135,6 +135,8 @@ test('Next opens a step, or asks for the unwritten lesson; it never points at it
   }
   assert.equal(isNextRoute('#/nextdoor'), false);
   assert.deepEqual(nextTarget({ item: { kind: 'set' }, href: `#/practice/start/${C}` }, C, `#/practice/start/${C}`), { to: path }, 'the screen that just sent the learner here is not opened again');
+  assert.deepEqual(nextTarget({ item: { kind: 'learn' }, href: `${path}/t/a` }, C, `${path}/t/a/3`), { to: path }, 'nor the lesson he is in the middle of');
+  assert.deepEqual(nextTarget({ item: { kind: 'learn' }, href: `${path}/t/a` }, C, `${path}/t/ab/3`), { to: `${path}/t/a` });
   assert.deepEqual(nextTarget({ item: { kind: 'set' }, href: `#/practice/start/${C}` }, C, `${path}/t/a`), { to: `#/practice/start/${C}` });
 });
 

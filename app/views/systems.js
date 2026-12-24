@@ -4,12 +4,10 @@
 // Styles: app/css/screen-lesson.css (.sys-*).
 import { html, Md, cx } from '../lib.js';
 import { useStore, setSetting } from '../store.js';
-import { SYSTEMS, LEARNER_SYSTEMS, covers, variantFor, guessSystem } from '../core/screens.js';
+import { SYSTEMS, LEARNER_SYSTEMS, covers, variantFor, mySystem } from '../core/screens.js';
 import { Callout } from './lesson.js';
 import { CodeBlock } from './code.js';
 import { blockKind } from '../core/codekind.js';
-
-export const mySystem = (settings) => (LEARNER_SYSTEMS.includes(settings?.system) ? settings.system : guessSystem());
 
 export function SystemsBlock({ block }) {
   const { state } = useStore();

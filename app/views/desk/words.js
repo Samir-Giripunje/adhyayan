@@ -6,9 +6,8 @@ import { Ic, Key, Mark, Surface, on } from '../../looks/kit.js';
 import { codeHtml, pyLines } from '../../core/codehtml.js';
 import { kindOf, blockKind, joinsAbove, kindLabel, copyText } from '../../core/codekind.js';
 import { folds, foldSummary } from '../../core/cell.js';
-import { SYSTEMS, LEARNER_SYSTEMS, covers, variantFor } from '../../core/screens.js';
-import { mySystem } from '../systems.js';
-import { Item } from '../flow.js';
+import { SYSTEMS, LEARNER_SYSTEMS, covers, variantFor, mySystem } from '../../core/screens.js';
+import { Item } from './item.js';
 
 const Prose = ({ block }) => html`<${Md} class="d-block d-prose" src=${block.md} />`;
 
@@ -34,10 +33,10 @@ function Code({ block, role, joins, opened, onOpen, work }) {
   const lines = work?.lines(block);
   if (tab) return html`<div class="d-block d-in-tab"><button type="button" class="d-tab-link" data-testid="desk-in-tab" onClick=${tab.show}><${Ic} n="file" /><span>In the tab <code>${tab.name}</code></span></button></div>`;
   if (lines?.length) return html`<${Lines} lines=${lines} block=${block} onSend=${work.send} />`;
-  const copy = copyText(block.code, k.kind);
+  const copy = block.bare ? null : copyText(block.code, k.kind); // (bare: its name stands over it already)
   const folded = folds(block) && !opened;
   const says = kindLabel(k, block.code);
-  const label = (k.kind === 'python' && !k.name) || says === 'Text' ? null : says;
+  const label = block.bare || (k.kind === 'python' && !k.name) || says === 'Text' ? null : says;
   return html`<figure class="d-block d-code" data-kind=${k.kind} data-joins=${on(joins)} data-folded=${on(folded)}>
     ${!folded && (label || copy != null) && html`<p class="d-code-bar"><span class="d-code-name">${label}</span>${copy != null && html`<${Copy} text=${copy} />`}</p>`}
     ${folded ? html`<button type="button" class="d-fold" onClick=${() => onOpen?.(true)}>${foldSummary(block).text} <u>Show it</u></button>`
@@ -146,7 +145,7 @@ export function ScreenBlocks({ blocks, beside, ctx, more }) {
 
 // A key among the words that becomes his next move (he has chosen, he has written) comes into view, no further than it
 // must. Going from one lit key to the next moves nothing: there is something to read before it.
-function useKeyInView(box) {
+export function useKeyInView(box) {
   const had = useRef({});
   useEffect(() => {
     const el = box.current?.querySelector('.d-key[data-lit]');

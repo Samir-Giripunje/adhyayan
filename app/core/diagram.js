@@ -187,7 +187,7 @@ export function goneFrames(steps, st) {
 
 // ── pictures that keep the learner's state in the lesson draft ────────────────────────────────────────────────────
 // A stepped picture (its place and pause answers), a sequence with fault toggles (where the fault is, the predictions)
-// and a traceback with a tap question (the answer). The lesson page saves it beside the step (app/views/flow.js), and
+// and a traceback with a tap question (the answer). The lesson page saves it beside the step (app/core/kept.js), and
 // it comes back only onto the same picture (picShape: a stepped picture's shape is what it has always been).
 export const keepsState = (b) => !!b && b.type === 'diagram' && !!(steppedFrom(b) || (b.kind === 'sequence' && b.spec?.faults) || (b.kind === 'traceback' && b.spec?.ask));
 export function picShape(b) {

@@ -1,25 +1,19 @@
-// What "show all" hides, as notes a review render puts in place (tools/render-lesson.mjs --review, app batch 7 item 8).
+// What a lesson shows only after the learner acts, as notes for a review render (tools/render-lesson.mjs --review).
 //
-// The learner panel reads a lesson rendered with every screen open. That view leaves out what only appears after the
-// learner acts: an open turn's model answer, checklist and follow-up question; what each fault of a fault picture
-// reveals; a picture's pause questions (as pauses); a screen's skip offer and its quick check; and each turn's answer
-// and feedback. reviewNotes(topic) lists them, each with where it goes in the page and a label that says when the
-// learner sees it, so a reader never reports as missing what the lesson does show.
+// A reader of the rendered lesson does not answer it, so he misses an open turn's model answer, checklist and follow-up
+// question; what each fault of a fault picture reveals; the questions a picture asks on the way; a screen's skip offer and
+// its quick check; and the feedback on each choice of a question. reviewNotes(topic) lists them, each with its screen and a
+// label that says when the learner sees it, so a reader never reports as missing what the lesson does show.
 //
-// A note: { kind, label, when, screen (1-based, or null before the screens), anchors: [{ sel, place }], parts:
-// [{ label?, md }], fallback?: [{ label?, md }] }. The page puts it at the first anchor it finds ('after', 'before' or
-// 'end' of that element); with none it goes at the end of its screen, then of the lesson. `fallback` parts are added
-// only when the note could not be put at its own anchor (the question it labels is not on the page).
-// Pure data: no DOM, no file access (the caller reads topic.json).
+// A note: { kind, label, when, screen (1-based, or null before the screens), of (the question's or block's id), parts:
+// [{ label?, md }] }. Pure data: no DOM, no file access (the caller reads topic.json).
 
 export const REVIEW_KINDS = ['model-answer', 'checklist', 'follow-up', 'follow-up-answer', 'faults', 'pause', 'pause-note', 'skip', 'answer', 'task-feedback', 'cell-help'];
 
 const LETTERS = 'ABCDEFGHIJ';
-const q = (s) => JSON.stringify(String(s));
 const isObj = (x) => x && typeof x === 'object' && !Array.isArray(x);
 const md = (x) => (Array.isArray(x) ? x.join('\n\n') : String(x ?? ''));
 const has = (x) => (Array.isArray(x) ? x.length > 0 : x != null && String(x).trim() !== '');
-const turnSel = (id) => `[data-turn=${q(id)}]`;
 const listMd = (lines) => lines.map((l) => `- ${l}`).join('\n');
 
 // The question as the learner reads it: its prompt and its choices (for a note whose question is not on the page).
@@ -77,18 +71,18 @@ export function answerParts(turn) {
 
 // The notes for an open turn ("write it, then check it yourself"): its checklist and model answer, then a follow-up
 // question (pushback) asked only after the learner submits, with the follow-up's own model answer.
-function openNotes(turn, screen, { carriedFrom = null } = {}) {
+function openNotes(turn, screen) {
   const s = turn.spec || {};
-  const at = [{ sel: turnSel(turn.id), place: 'after' }];
+  const at = turn.id;
   const out = [];
-  if ((s.rubric || []).length) out.push({ kind: 'checklist', label: 'CHECKLIST', when: 'shown after the learner submits; they tick what their answer covers', screen, anchors: at, parts: [{ md: listMd(s.rubric.map((r) => md(r.md))) }] });
-  if (has(s.model_md)) out.push({ kind: 'model-answer', label: 'MODEL ANSWER', when: 'shown after the learner submits', screen, anchors: at, parts: [{ md: md(s.model_md) }] });
+  if ((s.rubric || []).length) out.push({ kind: 'checklist', label: 'CHECKLIST', when: 'shown after the learner submits; they tick what their answer covers', screen, of: at, parts: [{ md: listMd(s.rubric.map((r) => md(r.md))) }] });
+  if (has(s.model_md)) out.push({ kind: 'model-answer', label: 'MODEL ANSWER', when: 'shown after the learner submits', screen, of: at, parts: [{ md: md(s.model_md) }] });
   const pb = s.pushback;
   if (isObj(pb) && has(pb.md)) {
-    out.push({ kind: 'follow-up', label: 'FOLLOW-UP QUESTION', when: 'asked only after the learner submits: the interviewer pushes back', screen, anchors: at, parts: [{ md: md(pb.md) }] });
-    if (has(pb.model_md)) out.push({ kind: 'follow-up-answer', label: 'FOLLOW-UP MODEL ANSWER', when: 'shown after the learner answers the follow-up', screen, anchors: at, parts: [{ md: md(pb.model_md) }] });
+    out.push({ kind: 'follow-up', label: 'FOLLOW-UP QUESTION', when: 'asked only after the learner submits: the interviewer pushes back', screen, of: at, parts: [{ md: md(pb.md) }] });
+    if (has(pb.model_md)) out.push({ kind: 'follow-up-answer', label: 'FOLLOW-UP MODEL ANSWER', when: 'shown after the learner answers the follow-up', screen, of: at, parts: [{ md: md(pb.model_md) }] });
   }
-  if (has(turn.explain_md)) out.push({ kind: 'answer', label: 'AFTER SUBMITTING', when: 'shown after the learner submits', screen, anchors: at, parts: [{ md: md(turn.explain_md) }] });
+  if (has(turn.explain_md)) out.push({ kind: 'answer', label: 'AFTER SUBMITTING', when: 'shown after the learner submits', screen, of: at, parts: [{ md: md(turn.explain_md) }] });
   return out;
 }
 
@@ -97,20 +91,20 @@ function answerNote(turn, screen, guess, where) {
   const parts = answerParts(turn);
   if (!parts.length) return [];
   const when = guess ? `shown after the learner locks in a guess or skips${where ? `, ${where}` : ''}; no marks` : `shown after the learner checks${where ? `, ${where}` : ''}`;
-  return [{ kind: 'answer', label: 'ANSWER AND FEEDBACK', when, screen, anchors: [{ sel: turnSel(turn.id), place: 'after' }], parts }];
+  return [{ kind: 'answer', label: 'ANSWER AND FEEDBACK', when, screen, of: turn.id, parts }];
 }
 
-// A stepped picture's pauses: a label before each pause question (and its answer after it), or a pause note.
+// A stepped picture's pauses: each question with its answer, or a note.
 function pauseNotes(b, screen) {
   const out = [];
   for (const p of b.pauses || []) {
     const step = `before step ${p.before}`;
     if (isObj(p.turn)) {
       out.push({ kind: 'pause', label: 'PAUSE QUESTION', when: `the picture stops ${step} and asks this when the learner presses Next${p.guess ? '; a guess, no marks' : ''}`, screen,
-        anchors: [{ sel: turnSel(p.turn.id), place: 'before' }, { sel: `#${cssId(b.id)}`, place: 'after' }], parts: [], fallback: questionParts(p.turn) });
-      out.push(...answerNote(p.turn, screen, !!p.guess, `at the pause ${step}`).map((n) => ({ ...n, anchors: [...n.anchors, { sel: `#${cssId(b.id)}`, place: 'after' }] })));
+        of: p.turn.id, parts: questionParts(p.turn) });
+      out.push(...answerNote(p.turn, screen, !!p.guess, `at the pause ${step}`));
     } else if (has(p.note_md)) {
-      out.push({ kind: 'pause-note', label: 'PAUSE NOTE', when: `the picture stops ${step} and shows this when the learner presses Next`, screen, anchors: [{ sel: `#${cssId(b.id)}`, place: 'after' }], parts: [{ md: md(p.note_md) }] });
+      out.push({ kind: 'pause-note', label: 'PAUSE NOTE', when: `the picture stops ${step} and shows this when the learner presses Next`, screen, of: b.id, parts: [{ md: md(p.note_md) }] });
     }
   }
   return out;
@@ -130,13 +124,13 @@ function faultNotes(b, screen) {
   const parts = f.points.map((pt) => ({ label: `${pt.label} (${where(pt)})`, md: `${pt.outcome ? `**Outcome: ${pt.outcome}.** ` : ''}${md(pt.md)}${(pt.skip || []).length ? ` *(${pt.skip.length > 1 ? `Messages ${pt.skip.join(', ')} never happen` : `Message ${pt.skip[0]} never happens`}: drawn faded.)*` : ''}` }));
   if (has(f.ok)) parts.push({ label: 'No fault', md: `**Outcome: ${f.ok}.**` });
   return [{ kind: 'faults', label: 'WHAT EACH FAULT REVEALS', when: `each shows only after the learner picks that fault${f.predict ? ', predicts the outcome' : ''} and plays the exchange`, screen,
-    anchors: [{ sel: `#${cssId(b.id)}`, place: 'after' }], parts }];
+    of: b.id, parts }];
 }
 
 function visualNotes(b, screen) {
   const tasks = (b.tasks || []).filter((t) => has(t.aha_md));
   if (!tasks.length) return [];
-  return [{ kind: 'task-feedback', label: 'TASK FEEDBACK', when: 'each shows when the learner completes that task', screen, anchors: [{ sel: `#${cssId(b.id)}`, place: 'after' }],
+  return [{ kind: 'task-feedback', label: 'TASK FEEDBACK', when: 'each shows when the learner completes that task', screen, of: b.id,
     parts: tasks.map((t) => ({ label: md(t.prompt), md: md(t.aha_md) })) }];
 }
 
@@ -146,10 +140,10 @@ function cellNotes(b, screen) {
   if (has(b.solution)) parts.push({ label: 'Solution (after the check passes, or after the last hint and one more failed run)', md: `\`\`\`python\n${b.solution}\n\`\`\`` });
   if (has(b.success_md)) parts.push({ label: 'When it passes', md: md(b.success_md) });
   if (!parts.length) return [];
-  return [{ kind: 'cell-help', label: 'CODE CELL HELP', when: 'shown as the learner runs the code', screen, anchors: [{ sel: `[data-cell=${q(b.id)}]`, place: 'after' }], parts }];
+  return [{ kind: 'cell-help', label: 'CODE CELL HELP', when: 'shown as the learner runs the code', screen, of: b.id, parts }];
 }
 
-// The skip offer: a button on its screen (hidden in "show all"), a quick check, and the jump passing it offers.
+// The skip offer: a button on its screen, a quick check, and the jump passing it offers.
 function skipNote(sc, screens, screen) {
   const sk = sc.skip;
   if (!isObj(sk)) return [];
@@ -157,13 +151,8 @@ function skipNote(sc, screens, screen) {
   const parts = [{ label: 'The button', md: `“${sk.label || 'Know this already? Check and skip ahead'}”` }];
   if (isObj(sk.turn)) parts.push(...questionParts(sk.turn).map((p) => ({ ...p, label: `Quick check · ${p.label.toLowerCase()}` })), ...answerParts(sk.turn).map((p) => ({ ...p, label: `Quick check · ${p.label.charAt(0).toLowerCase()}${p.label.slice(1)}` })));
   parts.push({ label: 'Passing it offers', md: to >= 0 ? `Skip to screen ${to + 1}, “${screens[to].title}”${to > screen ? `; ${to === screen + 1 ? `screen ${to} folds` : `screens ${screen + 1}–${to} fold`}, and the learner can still open ${to === screen + 1 ? 'it' : 'them'}` : ''}.` : `A jump to ${sk.to}.` });
-  const sec = `[data-screen=${q(sc.id)}]`;
-  return [{ kind: 'skip', label: 'SKIP OFFER', when: 'a button on this screen, opened by the learner; not shown in show all', screen,
-    anchors: [{ sel: `${sec} [data-testid="skip-offer"]`, place: 'after' }, { sel: `${sec} .sc-blocks`, place: 'before' }, ...(sc.turn?.id ? [{ sel: `${sec} ${turnSel(sc.turn.id)}`, place: 'before' }] : [])], parts }];
+  return [{ kind: 'skip', label: 'SKIP OFFER', when: 'a button on this screen, opened by the learner', screen, of: sc.id, parts }];
 }
-
-// An element id as a CSS selector (ids here are plain, but a digit first or a dot would break #id).
-function cssId(id) { return String(id).replace(/[^A-Za-z0-9_-]/g, (c) => `\\${c}`).replace(/^(\d)/, '\\3$1 '); }
 
 function blockNotes(b, screen) {
   if (!isObj(b)) return [];

@@ -95,10 +95,11 @@
   .hs-door { position: absolute; border: 0; background: none; border-radius: var(--r-small); cursor: pointer; }
   .hs-door:focus-visible { outline: 2.5px solid var(--key); outline-offset: -2px; }
   @media (hover: hover) { .hs-door:hover { outline: 2.5px solid var(--key); outline-offset: -2px; background: var(--door-hover); } }
-  .hs-tip { position: fixed; z-index: var(--z-popover); width: 300px; padding: var(--sp-3) var(--sp-4); pointer-events: none; background: var(--panel); border-radius: var(--r-panel); box-shadow: var(--shadow-pop); color: var(--ink); }
-  .hs-tip h3 { font: var(--w-title) var(--fs-lead)/1.2 var(--font-title); margin: 0 0 var(--sp-1); }
-  .hs-tip p { font-size: var(--fs-note); color: var(--ink-2); margin: 0; }
-  .hs-tip small { font-size: var(--fs-note); color: var(--mark); font-weight: 600; }
+  /* beside the room it speaks of and no higher than its floor, so that no floor loses its name */
+  .hs-tip { position: fixed; z-index: var(--z-popover); max-width: 312px; padding: 7px var(--sp-4) 9px; translate: 0 -50%; pointer-events: none; background: var(--panel); border-radius: var(--r-panel); box-shadow: var(--shadow-pop); color: var(--ink); white-space: nowrap; }
+  .hs-tip h3 { font: var(--w-title) var(--fs-lead)/1.2 var(--font-title); margin: 0; }
+  .hs-tip small { display: flex; gap: var(--sp-3); font-size: var(--fs-note); color: var(--mark); font-weight: 600; }
+  .hs-tip small span { color: var(--ink-2); font-weight: 400; }
   .hs-foot { position: fixed; z-index: var(--z-raised); left: clamp(40px, 4.6vw, 96px); bottom: var(--sp-6); display: flex; gap: var(--sp-2_5); }
   .lk-key.lk-quiet { height: 40px; font-weight: 500; padding: 0 var(--sp-4); }
   .lk-key[aria-pressed="true"] { color: var(--mark); box-shadow: var(--ring-mark); }

@@ -52,7 +52,7 @@ describe('batch 5 · show all', () => {
         spec: { options: [{ id: 'a', md: 'In the database', correct: true, why_md: 'The cache said it has no copy.' }, { id: 'b', md: 'In the cache again', why_md: 'It just missed there.' }] }, explain_md: 'A miss sends the read to the database.' } });
     });
     const messages = picOf(t).spec.messages;
-    const s = await openScreen(app, 'light', ROUTE, { setup: serve(t), viewport: LAPTOP });
+    const s = await openScreen(app, 'light', ROUTE, { old: true, setup: serve(t), viewport: LAPTOP });
     const { page } = s;
     try {
       await page.locator('[data-testid="lesson"][data-screens]').waitFor();
@@ -90,7 +90,7 @@ describe('batch 5 · show all', () => {
 
 describe('batch 5 · carried answers', () => {
   test('a long carried history shows one line each; the latest answers are open and the earlier ones fold and open on a tap (item 1)', async () => {
-    const s = await openScreen(app, 'light', ROUTE, { setup: serve(lesson()), viewport: LAPTOP });
+    const s = await openScreen(app, 'light', ROUTE, { old: true, setup: serve(lesson()), viewport: LAPTOP });
     const { page } = s;
     try {
       const lessonEl = page.locator('[data-testid="lesson"][data-screens]');
@@ -114,7 +114,7 @@ describe('batch 5 · carried answers', () => {
 describe('batch 5 · the Last time record', () => {
   test('a screen with hide_record keeps the record out of its sitting\'s Last time card until it is answered (item 3)', async () => {
     const t = lesson((x) => { x.screens.find((y) => y.id === 's-ttl-by-system').hide_record = true; });
-    const s = await openScreen(app, 'light', ROUTE, { setup: serve(t), viewport: LAPTOP });
+    const s = await openScreen(app, 'light', ROUTE, { old: true, setup: serve(t), viewport: LAPTOP });
     const { page } = s;
     try {
       await page.locator('[data-testid="lesson"][data-screens]').waitFor();
@@ -147,7 +147,7 @@ describe('batch 5 · labelled points', () => {
       sc.blocks[0].spec.annotations = [{ series: 'Average read time', x: 90, label: 'at 90%' }, { series: 'Average read time', x: 'end' }];
       sc.blocks.push(PLOT);
     });
-    const s = await openScreen(app, 'light', ROUTE, { setup: serve(t), viewport: LAPTOP });
+    const s = await openScreen(app, 'light', ROUTE, { old: true, setup: serve(t), viewport: LAPTOP });
     const { page } = s;
     try {
       await page.locator('[data-testid="lesson"][data-screens]').waitFor();
@@ -176,7 +176,7 @@ describe('batch 5 · queue time origin', () => {
     Q.params.origin = 'peak_end';
     delete Q.params.x_label;
     const t = lesson((x) => x.screens.find((y) => y.id === 's-what-reaches-the-db').blocks.push(Q));
-    const s = await openScreen(app, 'light', ROUTE, { setup: serve(t), viewport: LAPTOP });
+    const s = await openScreen(app, 'light', ROUTE, { old: true, setup: serve(t), viewport: LAPTOP });
     const { page } = s;
     try {
       await page.locator('[data-testid="lesson"][data-screens]').waitFor();
@@ -204,7 +204,7 @@ describe('batch 5 · queue time origin', () => {
 describe('batch 5 · inline code spaces', () => {
   test('a run of three spaces in inline code is shown as three, in a screen, a chip and a nowrap code (item 16)', async () => {
     const t = lesson((x) => { x.screens.find((y) => y.id === 's-what-reaches-the-db').md += ' Compare `a   b` with `a b`, and a long one: `print("Total   minutes:", hours, "and", more, "and", still_more, "until it wraps")`.'; });
-    const s = await openScreen(app, 'light', ROUTE, { setup: serve(t), viewport: LAPTOP });
+    const s = await openScreen(app, 'light', ROUTE, { old: true, setup: serve(t), viewport: LAPTOP });
     const { page } = s;
     try {
       await page.locator('[data-testid="lesson"][data-screens]').waitFor();

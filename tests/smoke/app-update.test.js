@@ -1,13 +1,12 @@
 // The app update control and the Settings row (app/views/desktop.js), in a browser with window.adhyDesktop.update
 // stubbed the way electron/preload.cjs sets it, driven by states the test sends: Update to 0.2.2 → Downloading
-// update… 43% → Restart to update; it sits above Ask Diya, above the step bar on a lesson (desktop and phone width),
-// Later hides it; a copy that cannot update itself offers the download page; Settings shows "Adhyayan 0.2.1" and
+// update… 43% → Restart to update; it sits above Ask Diya and waits while he is in a lesson; Later hides it; a copy that cannot update itself offers the download page; Settings shows "Adhyayan 0.2.1" and
 // Check for updates. Without the stub (a normal browser), none of it shows. The main process side is in
 // tests/core/app-update.test.js; the real packaged app was walked through by hand (docs/ARCHITECTURE.md, App updates).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { join } from 'node:path';
-import { useApp, openScreen, assertNoErrors, assertNoJargon, routeDone, resize, animationsDone, THEMES } from './harness.js';
+import { useApp, openScreen, assertNoErrors, assertNoJargon, routeDone, animationsDone, THEMES } from './harness.js';
 
 const app = useApp();
 const LESSON = '#/c/system-design/t/sd-dns';
@@ -36,7 +35,7 @@ const apart = (a, b) => a.r <= b.l || b.r <= a.l || a.b <= b.t || b.b <= a.t;
 const emit = (page, s) => page.evaluate((x) => window.__upd.emit(x), s);
 
 for (const theme of THEMES) {
-  test(`S-app-update (${theme}): available → downloading → ready, clear of Ask Diya and the step bar, Later hides it; Settings row; nothing in a browser`, async () => {
+  test(`S-app-update (${theme}): available → downloading → ready, clear of Ask Diya, waiting during a lesson, Later hides it; Settings row; nothing in a browser`, async () => {
     const s = await openScreen(app, theme, '#/', { setup: stub({ status: 'available', current: '0.2.1', version: '0.2.2' }) });
     try {
       const { page } = s;
@@ -59,22 +58,16 @@ for (const theme of THEMES) {
       assert.equal((await page.getByTestId('app-update-action').innerText()).trim(), 'Restart to update');
       await assertNoJargon(page, 'app update: ready');
 
-      // On a lesson, with the step bar at the bottom: above it, at desktop and phone width.
+      // In a lesson it waits; it is there again when he comes out.
       await page.evaluate((h) => { location.hash = h; }, LESSON);
-      await page.getByTestId('lesson').waitFor();
-      const bar = page.locator('.stepbar');
-      await bar.waitFor();
-      assert.ok(apart(await rect(card), await rect(bar)), 'clear of the step bar');
+      await page.locator('.d-page[data-topic]').waitFor();
+      await card.waitFor({ state: 'hidden' });
+      await page.evaluate(() => { location.hash = '#/'; });
+      await card.waitFor();
       await animationsDone(page);
-      if (process.env.ADHY_SHOTS) await page.screenshot({ path: join(process.env.ADHY_SHOTS, `app-update-lesson-${theme}.png`) });
-      await resize(page, { width: 390, height: 844 });
-      assert.ok(apart(await rect(card), await rect(bar)), 'clear of the step bar on a phone');
-      const r = await rect(card);
-      assert.ok(r.l >= 0 && r.r <= 390, `inside a phone screen: ${JSON.stringify(r)}`);
-      if (process.env.ADHY_SHOTS) await page.screenshot({ path: join(process.env.ADHY_SHOTS, `app-update-lesson-phone-${theme}.png`) });
+      if (process.env.ADHY_SHOTS) await page.screenshot({ path: join(process.env.ADHY_SHOTS, `app-update-${theme}.png`) });
       await page.getByTestId('app-update-action').click();
       assert.deepEqual(await page.evaluate(() => window.__upd.calls), ['download', 'restart']);
-      await resize(page, { width: 1280, height: 900 });
 
       // Settings: the version, the state in words, the next step.
       await page.evaluate(() => { location.hash = '#/you/settings'; });

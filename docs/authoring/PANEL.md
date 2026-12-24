@@ -26,10 +26,10 @@ Save the two scripts below once in `WORK/tools/`. Then, from APP:
 # 1. The course order, from the route (never typed by hand: the pilot's first Python brief got it wrong)
 node WORK/tools/panel-order.mjs WT <course> <unit> > UNIT/panel/ORDER.md
 
-# 2. Each lesson rendered at 1440 px, cut into slices, with its text
-node tools/render-lesson.mjs --content WT --course <course> --topic <topic> --out UNIT/panel/render --slices 1800
+# 2. Each lesson rendered, a slice for each screen, with its text
+node tools/render-lesson.mjs --content WT --course <course> --topic <topic> --out UNIT/panel/render
 
-# 3. What "show all" hides: each stepped picture's steps and pause questions
+# 3. Each stepped picture's steps and pause questions
 node WORK/tools/lesson-pauses.mjs WT <topic> > UNIT/panel/pauses/<topic>.md
 ```
 
@@ -65,7 +65,7 @@ console.log(out.join('\n'));
 ```
 
 ```js
-// List what "show all" hides: every stepped picture's steps and its pause questions, screen by screen.
+// Every stepped picture's steps and its pause questions, screen by screen.
 //   node lesson-pauses.mjs <courses repo> <topic>  > <topic>-pauses.md
 // Answers are not printed: the learner answers first, then reads the screen's reveal in the render text.
 import { readFileSync } from 'node:fs';
@@ -175,15 +175,14 @@ are optional. An AI tutor is at the side of the app; you cannot use it here.
 - `render/<topic>-text.txt`: the same page as text, to read precisely.
 - `pauses/<topic>.md`: the steps of each picture that plays step by step, and the questions it pauses on.
 
-**The review view is not the app.** What you have shows **every screen opened at once** (the app's "show all"). So:
+**The pictures are not the app.** You look at each screen; you don't work on it. So:
 
-- **The follow-up after each question is visible straight away.** Treat it as hidden. **Answer each question
-  yourself first, in your notes, then read on.** Write down whether you were right, and how the follow-up felt.
-- **A picture's pause questions do not show** in the slices or the text. They are in `pauses/<topic>.md`. When a
-  screen has a stepped picture, read its steps there, answer each pause question in your notes when you reach it,
-  then go on.
-- **Cards that show your own earlier answers** ("What you worked out", "Your answers") look empty or say "Not answered
-  yet", because nobody typed answers. In the app they show yours. Do not count that against the lesson.
+- **A screen that asks something comes twice**, the second time after the answer. **Answer each question yourself first,
+  in your notes, then turn to the next picture.** Write down whether you were right, and how what came after felt.
+- **A picture that goes step by step** shows its first step, then its last. Its steps and the questions it asks on the way
+  are in `pauses/<topic>.md`: read them there, answer each in your notes when you reach it, then go on.
+- **Where the learner writes something himself** the second picture says "(his answer)", because nobody typed one. In the
+  app it is his own. Do not count that against the lesson.
 - **Minutes and length are not a goal either way.** Judge only whether each screen earns its place for you.
 
 **What to write, per lesson:**

@@ -3,7 +3,7 @@
 // check, of a part of a test and of the test: the same page, on the desk he worked at.
 import { html, Md, useState } from '../../lib.js';
 import { Ic, Key, Mark, Num, Scene, Surface, on } from '../../looks/kit.js';
-import { useCourseStory } from '../../looks/data.js';
+import { useCourseStory, unitOfLesson } from '../../looks/data.js';
 import { useDesk, Frame } from './frame.js';
 import { Words, Block } from './words.js';
 import { Seam, useFacts } from './task.js';
@@ -35,8 +35,9 @@ export const Again = ({ item, children }) => html`<${Md} class="d-block" src=${i
 // answers: [{ key, is: 'ok' | 'ne' | 'wait', title, say, key?: a way to the lesson, more?: () => what opens }] · name: what the list is
 export function Ending({ courseId, topicId, place, kicker, title, says = [], visits = [], onward, others = [], answers = [], name = 'Your answers', scene = null, children, facts, visitsName = 'Worth a second visit', testid = 'result' }) {
   const desk = useDesk(courseId);
-  const { story } = useCourseStory(courseId);
-  const unit = story.units.find((u) => u.lessons.some((l) => l.id === topicId));
+  const view = useCourseStory(courseId);
+  const { story } = view;
+  const unit = unitOfLesson(view, topicId);
   useFacts(desk, 'next', { 'data-done': true, 'data-words-only': !answers.length, ...facts });
   // two long names do not fit side by side at the foot: then the quiet one stands among the others
   const foot = others.length > 0 && String(others[0].words).length + String(onward.words).length <= 48;

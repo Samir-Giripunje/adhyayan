@@ -10,6 +10,8 @@
 // Two clocks, as the lesson says them: the wait of the last job of the peak is the backlog ahead of it ÷ the drain;
 // the time until no jobs wait is the backlog ÷ (drain − arrivals), and only when the drain is faster.
 
+import { niceTicks } from './diagram-layout.js';
+
 const EPS = 1e-9;
 const clean = (x) => (Math.abs(x - Math.round(x)) < 1e-7 ? Math.round(x) : x);
 
@@ -134,4 +136,38 @@ export function queueReadouts(m, { peakWord = 'the peak', origin = null } = {}) 
     warn: c.kind === 'stays' || c.kind === 'grows' });
   if (c.kind === 'grows') out.push({ id: 'grows', label: 'Later jobs wait longer and longer.', value: '', warn: true });
   return out;
+}
+
+// The chart of the queue for a box of a given size: the line, its ticks and the few places worth a name. Drawn by
+// app/views/desk/tools.js. v: { workers, job_s, arrivals }. The height stands for the worst the handles allow (or what the
+// author named), so moving a handle never changes the scale.
+export function queueChart(P, params, v, { w = 800, h = 380 } = {}) {
+  const at = (x) => queueModel({ profile: P.profile, after: x.arrivals, drain: x.workers / x.job_s });
+  const m = at(v), first = at({ workers: P.workers.value, job_s: P.jobS.value, arrivals: P.arrivals.value });
+  const H = P.horizon, org = queueOrigin(P.origin, m.peakEnd) ?? 0, peak = params.peak_word || 'the peak';
+  const end = (c, k) => (Number.isFinite(c[k]) ? c[k] : c.value);
+  const worst = queueModel({ profile: P.profile, after: end(P.arrivals, 'max'), drain: end(P.workers, 'min') / end(P.jobS, 'max') });
+  const high = Number.isFinite(params.y_max) ? params.y_max : niceTicks(0, Math.max(1, ...worst.curve(H).map(([, y]) => y)), 4).at(-1);
+  const low = h < 270, rows = low ? [12, 28, 44] : [16, 36, 56];
+  const yv = niceTicks(0, high, low ? 3 : 4).filter((n) => n <= high), top = high;
+  const l = Math.max(...yv.map((t) => fmtQ(t).length)) * 8 + 16, r = w - 14, t = low ? 72 : 96, b = h - (low ? 40 : 48);
+  const x = (s) => l + (s / H) * (r - l), y = (n) => b - (Math.min(n, top) / top) * (b - t);
+  const path = (q) => q.curve(H).map(([s, n], i) => `${i ? 'L' : 'M'}${x(s).toFixed(1)} ${y(n).toFixed(1)}`).join('');
+  const clock = (s) => `${P.origin == null || org === 0 ? 't = ' : ''}${fmtQ(s - org)} s`;
+  const mark = (id, s, text, row, n, far) => { const px = x(Math.min(s, H)), left = s > H || px > w * 0.6; return { id, x: s > H ? r : px, y: rows[row], to: s > H ? null : y(n), text: s > H ? `${far || text} at ${clock(s)} →` : text && `${text}${id === 'peak' ? '' : ` · ${clock(s)}`}`, anchor: left ? 'end' : 'start', tx: s > H ? r : px + (left ? -7 : 7) }; };
+  const marks = [];
+  if (m.peakEnd > 0) marks.push(mark('peak', m.peakEnd, params.peak_label || `${peak} ends`, 0, 0));
+  if (m.peakEnd > 0 && m.waitLast > 0) { const s = m.peakEnd + m.waitLast; marks.push(mark('last', s, params.last_label || `last job of ${peak} starts`, 1, m.backlogAt(Math.min(s, H)))); }
+  if (m.clear.kind === 'clears') marks.push(mark('clear', m.peakEnd + m.clear.after, 'no jobs waiting', 2, 0));
+  if (m.clear.kind === 'stays' || m.clear.kind === 'grows') marks.push({ id: 'never', x: r, tx: r, y: rows[2], to: null, anchor: 'end', warn: true, text: m.clear.kind === 'stays' ? 'never empties: stays level →' : 'never empties: keeps growing →' });
+  const line = path(m), was = path(first);
+  return {
+    w, h, l, r, t, b, line, was, moved: line !== was, area: `${line}L${r} ${b}L${l} ${b}Z`, marks,
+    yTicks: yv.map((n) => ({ v: n, y: y(n), say: fmtQ(n) })),
+    xTicks: niceTicks(org > 0 ? -org : 0, H - org, 6).filter((s) => s + org <= H && s + org >= 0).map((s) => ({ v: s, x: x(s + org), say: fmtQ(s) })),
+    yName: params.y_label || 'jobs waiting',
+    xName: params.x_label || (P.origin == null || org === 0 ? 'seconds since the start' : org === m.peakEnd ? `seconds after ${peak} ends` : 'seconds'),
+    reads: queueReadouts(m, { peakWord: peak, origin: queueOrigin(P.origin, m.peakEnd) }),
+    says: `${fmtQ(v.workers)} worker${v.workers === 1 ? '' : 's'} × 1 job per ${fmtQ(v.job_s)} s = ${fmtQ(m.drain)} jobs a second`,
+  };
 }

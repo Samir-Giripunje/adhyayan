@@ -9,7 +9,8 @@ import { layoutDiagram, FONT, approxMeasure } from '../core/diagram-layout.js';
 import { playSteps, stepTargets, stepOfKey, diagramText, KIND_WORD, PLAYABLE, steppedFrom, pauseBefore, keepsState, veilCut, veiledKeys } from '../core/diagram.js';
 import { parseTraceback, sourceOf, sourceLines, baseName, readTarget, targetKey, labelKey } from '../core/traceback.js';
 import { Button, IconButton, Overlay } from './kit.js';
-import { Turn, GuessCard, Mark, attempted, turnSig, cleanTurn, cleanGuess, freshTurn } from './turns.js';
+import { cleanPics, pauseDone, turnSig, cleanTurn, freshTurn } from '../core/kept.js';
+import { Turn, GuessCard, Mark } from './turns.js';
 
 // ── text measuring with the real fonts ─────────────────────────────────────────────────────────────────────────────
 let canvas = null;
@@ -437,46 +438,6 @@ function FaultPanel({ faults, pics, onPlace, onPick }) {
 }
 
 // ── the card ───────────────────────────────────────────────────────────────────────────────────────────────────────
-// A stepped picture's saved state (block.start, block.pauses): { at (the frame shown, 0-based), ask (the step whose
-// pause question is open, or null), pauses: { [before]: a turn or guess record with its content signature, or
-// { seen: true } for a note once shown } }, made to fit the picture as it is now. A record comes back only onto the
-// same question (turnSig), as a lesson turn does.
-const isObj = (x) => !!x && typeof x === 'object' && !Array.isArray(x);
-// A sequence with fault toggles adds { fault (the place in use, or null), picks: { [place]: the outcome predicted } };
-// a traceback with a tap question adds { tap: its turn record }.
-export function cleanPics(block, raw) {
-  if (!keepsState(block)) return null;
-  const d = isObj(raw) ? raw : {};
-  const out = {};
-  const start = steppedFrom(block);
-  if (start) {
-    const n = playSteps(block).length;
-    const at = Number.isInteger(d.at) ? Math.max(0, Math.min(n - 1, d.at)) : Math.min(n - 1, start - 1);
-    const pauses = {};
-    for (const p of block.pauses || []) {
-      const rec = isObj(d.pauses) ? d.pauses[p.before] : null;
-      if (!p?.turn && p?.note_md) { if (isObj(rec) && rec.seen === true) pauses[p.before] = { seen: true }; continue; }
-      if (!p?.turn || !isObj(rec) || rec.sig !== turnSig(p.turn)) continue;
-      const c = p.guess ? cleanGuess(p.turn, rec) : cleanTurn(p.turn, rec);
-      if (c) pauses[p.before] = { ...c, sig: rec.sig };
-    }
-    const ask = Number.isInteger(d.ask) && d.ask === at + 2 && pauseBefore(block, at + 1) ? d.ask : null;
-    Object.assign(out, { at, ask, pauses });
-  }
-  const f = block.kind === 'sequence' ? block.spec?.faults : null;
-  if (f) {
-    const ids = (f.points || []).map((p) => p.id);
-    out.fault = d.fault === null || ids.includes(d.fault) ? d.fault : ids.includes(f.start) ? f.start : null;
-    out.picks = Object.fromEntries(Object.entries(isObj(d.picks) ? d.picks : {}).filter(([k, v]) => ids.includes(k) && (f.outcomes || []).includes(v)));
-  }
-  const q = block.kind === 'traceback' ? block.spec?.ask?.turn : null;
-  if (q) {
-    const c = isObj(d.tap) && d.tap.sig === turnSig(q) ? cleanTurn(q, d.tap) : null;
-    out.tap = c ? { ...c, sig: d.tap.sig } : null;
-  }
-  return out;
-}
-export const pauseDone = (p, rec) => !!rec && (!p.turn ? rec.seen === true : p.guess ? rec.s !== 'idle' : attempted(rec));
 // What a stepped picture counts. A memory picture counts steps, not lines: one line can take two steps (x = x + 1:
 // work out the right side, then move the arrow), so "Line 3 of 4" would be wrong for a three-line program.
 const STEP_WORD = { memory: 'Step', sequence: 'Message', flow: 'Arrow' };

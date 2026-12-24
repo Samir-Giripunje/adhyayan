@@ -9,7 +9,7 @@ import { setCtx } from './tutor.js';
 import { ExploreRow, ExploreCard, Emblem, shortTitle, unstarted, gridCols, spanOf } from './explore.js';
 import { useChange, BuildingLine } from './change.js';
 import { useLessons, stateOf } from './generate.js';
-import { nextLessonLine } from '../core/genstate.js';
+import { nextLine, nextButton } from './pages/next-words.js';
 import { Button, Input, Chip, Card, Loading, Skeleton, SkeletonText } from './kit.js';
 import { pollMs } from '../core/poll.js';
 import { useCatalog, CatalogSection, UpdatesLine } from './catalog.js';
@@ -51,10 +51,14 @@ export function useBuild() {
   return b;
 }
 
+// Something changed on disk: read the courses again. Asked for while they are being read, they are read once more, since
+// the reading that is under way may have passed the changed file already.
 let refreshing = null;
+let once = false;
 export function refreshCourses() {
+  once = true;
   refreshing ||= (async () => {
-    try { forgetCourseIndex(); replaceCourses(await loadCourses()); } finally { refreshing = null; }
+    try { while (once) { once = false; forgetCourseIndex(); replaceCourses(await loadCourses()); } } finally { refreshing = null; once = false; }
   })();
   return refreshing;
 }
@@ -108,12 +112,13 @@ export async function startGoal(goal, catalogue) {
 
 const GOAL_IDEAS = ['SQL', 'DSA for interviews', 'Machine learning'];
 
-function GoalBox({ compact, courses = [] }) {
+function GoalBox({ compact, courses = [], onTyped }) {
   const { content } = useStore();
   const [goal, setGoal] = useState('');
   const [sending, setSending] = useState(false);
   const [note, setNote] = useState(null);
   const ref = useRef();
+  useEffect(() => { onTyped?.(!!goal.trim()); }, [!goal.trim()]);
   const catalogue = content.courses.catalogue || [];
   const fill = (x) => { setGoal(x); ref.current?.focus(); };
   const submit = async (e) => {
@@ -143,6 +148,7 @@ function GoalBox({ compact, courses = [] }) {
 export function HomePage() {
   const { content, state } = useStore();
   useEffect(() => setCtx({ topic: null, course: null, layer: null, beat: null, beatTitle: '', section: 'Home', selection: '' }), []);
+  const [typed, setTyped] = useState(false);
   const b = useBuild();
   useCourseRefresh(b);
   const { cat } = useCatalog();
@@ -161,8 +167,8 @@ export function HomePage() {
   if (!ids.length) {
     // nobody has started a course: the street, with a house for each, and above it the box that asks what to learn
     const Street = viewOf('StreetView', settings);
-    return html`<${Street} first ids=${content.courses.ids} started=${[]} heading="What do you want to learn?">${{
-      top: html`<p class="lede">Type a subject. You get a step-by-step course, from the basics to interview level.</p><${GoalBox} courses=${explore} />`,
+    return html`<${Street} first lit=${!typed} ids=${content.courses.ids} started=${[]} heading="What do you want to learn?">${{
+      top: html`<p class="lede">Type a subject. You get a step-by-step course, from the basics to interview level.</p><${GoalBox} courses=${explore} onTyped=${setTyped} />`,
       bottom: html`<div class="page v2-page home-more"><${UpdatesLine} />
       ${mine && html`<section class="my-courses" data-testid="my-courses"><h2 class="h-sm">Your courses</h2>${mine}</section>`}
       <${CatalogSection} />
@@ -232,14 +238,6 @@ export function BuildPage({ id }) {
 }
 
 
-export function nextLine(n, state = 'none') {
-  if (n.finished && !['activity', 'project'].includes(n.item?.kind)) return 'You have finished every topic. Reviews keep it fresh.';
-  if (n.unwritten) return nextLessonLine(state, !!n.practice);
-  if (!n.item) return n.later ? `Done for today. Next time: ${n.later.title}` : 'Done for today.';
-  return `Next: ${n.copy.title}${n.copy.min ? ` · ${n.copy.min} min` : ''}`;
-}
-
-export const nextButton = (n) => (n.item ? 'Continue' : n.practice ? 'Practice' : n.unwritten ? 'Continue' : n.later ? 'Keep going' : 'Open course');
 // From Home, an unwritten next lesson opens the prompt to generate it; the course page offers Generate itself.
 const homeHref = (n, courseId) => (n.unwritten && !n.practice ? `#/next/${courseId}` : n.href);
 

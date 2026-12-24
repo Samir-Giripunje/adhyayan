@@ -1,4 +1,5 @@
 import { traceCells } from './stock.js';
+import { rng, shuffle } from './util.js';
 
 export const RENDERERS = ['choice', 'value', 'order', 'match', 'grid', 'parts', 'code', 'text'];
 export const COMPLEXITY_CLASSES = ['O(1)', 'O(log n)', 'O(n)', 'O(n log n)', 'O(n²)', 'O(n³)', 'O(2ⁿ)'];
@@ -206,4 +207,10 @@ export function shownCode(item) {
   if (!item.code) return null;
   const fenced = [...String(item.prompt_md || '').matchAll(/```[^\n]*\n([\s\S]*?)```/g)].some((m) => bare(m[1]) === bare(item.code));
   return fenced ? null : item.code;
+}
+
+// ── how a choice is laid out ── the same order for the same learner and question
+export const AR = { a: 'Both true, and R explains A', b: 'Both true, but R does not explain A', c: 'A is true, R is false', d: 'A is false, R is true' };
+export function displayOptions(item, seed) {
+  return item.kind === 'assert_reason' ? item.options : shuffle(item.options, rng(seed ? `opts:${seed}:${item.id}` : `opts:${item.id}`));
 }

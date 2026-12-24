@@ -233,14 +233,14 @@
   .d-page .d-foot[data-long] .d-key { font-size: 14.5px; line-height: 1.2; white-space: normal; text-align: start; }
 
   /* a table is a listing: hair lines, the head small and quiet, no frame */
-  .d-page :is(.d-table table, .d-compare table, :is(.d-read, .d-pieces) .md table) { display: table; width: 100%; margin: 0; border-collapse: separate; border-spacing: 0; border: 0; border-radius: var(--r-box); overflow: hidden; background: var(--panel); font-size: 15.5px; line-height: 1.45; }
-  .d-page :is(.d-read, .d-pieces) :is(th, td) { padding: 8px 14px; border: 0; text-align: left; vertical-align: top; }
-  .d-page :is(.d-read, .d-pieces) thead th { padding: 9px 14px 6px; color: var(--ink-3); font-size: 12.5px; font-weight: 600; }
-  .d-page :is(.d-read, .d-pieces) :is(td, tbody th) { border-top: 1px solid var(--hair); }
-  .d-page :is(.d-read, .d-pieces) .md table:not(:last-child) { margin-bottom: .95em; }
-  .d-page :is(.d-read, .d-pieces) table:has(th:nth-child(4)) { font-size: 14px; }
-  .d-page :is(.d-read, .d-pieces) table:has(th:nth-child(4)) :is(th, td) { padding-inline: 8px; }
-  .d-page :is(.d-read, .d-pieces) tbody tr:hover :is(td, th) { background: var(--hair); }
+  .d-page :is(.d-table table, .d-compare table, :is(.d-read, .d-pieces, .d-tool-rows) .md table) { display: table; width: 100%; margin: 0; border-collapse: separate; border-spacing: 0; border: 0; border-radius: var(--r-box); overflow: hidden; background: var(--panel); font-size: 15.5px; line-height: 1.45; }
+  .d-page :is(.d-read, .d-pieces, .d-tool-rows) :is(th, td) { padding: 8px 14px; border: 0; text-align: left; vertical-align: top; }
+  .d-page :is(.d-read, .d-pieces, .d-tool-rows) thead th { padding: 9px 14px 6px; color: var(--ink-3); font-size: 12.5px; font-weight: 600; }
+  .d-page :is(.d-read, .d-pieces, .d-tool-rows) :is(td, tbody th) { border-top: 1px solid var(--hair); }
+  .d-page :is(.d-read, .d-pieces, .d-tool-rows) .md table:not(:last-child) { margin-bottom: .95em; }
+  .d-page :is(.d-read, .d-pieces, .d-tool-rows) table:has(th:nth-child(4)) { font-size: 14px; }
+  .d-page :is(.d-read, .d-pieces, .d-tool-rows) table:has(th:nth-child(4)) :is(th, td) { padding-inline: 8px; }
+  .d-page :is(.d-read, .d-pieces, .d-tool-rows) tbody tr:hover :is(td, th) { background: var(--hair); }
   .d-page .d-compare figcaption { margin-bottom: 7px; color: var(--ink-2); font-size: 15px; font-weight: 600; }
   .d-page .d-compare tbody th { color: var(--ink-3); font-size: 14.5px; font-weight: 600; }
   .d-page .d-compare :is(td, th) + :is(td, th) { border-left: 1px dashed var(--line-2); }
@@ -307,16 +307,62 @@
   .d-notes { color: var(--ink-2); font-size: 15.5px; }
   .d-more-to-read { margin-top: 24px; }
 
+  /* ── where it goes wrong ── a place, and beside it what comes of it */
+  .d-page .d-fault > span:first-of-type { flex: 1; text-align: left; }
+  .d-fault-end { font-size: 14px; text-align: right; }
+  .d-page .d-fault-asks { margin: 14px 0 8px; font: 650 var(--fs-text)/1.4 var(--font-text); }
+  .d-drawing .dg-fz { --fz: var(--bad); }
+  .d-drawing .dg-fz.k-slow { --fz: var(--own); }
+  .d-drawing .dg-fz-dot { fill: var(--panel); stroke: var(--ink-3); }
+  .d-drawing .dg-fz.is-on .dg-fz-dot { fill: var(--fz); stroke: var(--panel); }
+  .d-drawing .dg-fz-glyph { stroke: var(--panel); }
+  .d-drawing .dg-svg.has-fault .dg-item.is-skipped { opacity: .28; }
+
+  /* ── a numbered step of the text and its part of the picture ── */
+  .d-page .d-read li[data-step] { border-radius: 6px; transition: background .15s; }
+  .d-page .d-read li[data-step][data-lit] { background: var(--raise-2, var(--raise)); box-shadow: 0 0 0 5px var(--raise-2, var(--raise)), -20px 0 0 5px var(--raise-2, var(--raise)); }
+
+  /* ── what is shown again, what was added, what to read on in ── */
+  .d-page .d-from { display: flex; align-items: center; gap: 9px; margin: 0; padding: 10px 16px; border-bottom: 1px solid var(--hair); color: var(--ink-3); font-size: 14px; }
+  .d-from .d-ic { width: 14px; height: 14px; }
+  .d-board > .d-from { flex: none; align-self: stretch; }
+  .d-desk[data-spare] .d-board:has(> .d-from) .d-pieces { margin-block: auto; }
+  .d-page .d-from .d-link { color: var(--ink-2); }
+  .d-page .d-from .d-link:hover { color: var(--ink); }
+  .d-page .d-added { padding: 12px 18px 14px; border-left: 3px solid var(--own); border-radius: 0 12px 12px 0; background: var(--panel); }
+  .d-page .d-added .d-callout-name { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; color: var(--own-ink); font: 500 13px var(--font-code); }
+  .d-added .d-callout-name::before { content: "#"; }
+  .d-added .d-callout-name .d-quiet { order: 3; flex: none; margin: -6px -8px -6px auto; padding: 5px 9px; font: 500 14px var(--font-text); }
+  .d-page .d-added h3 { margin-bottom: 3px; font: 650 var(--fs-text)/1.4 var(--font-text); letter-spacing: 0; }
+  .d-page .d-added[data-is="out"] { padding: 8px 18px; border-color: var(--line-2); background: none; color: var(--ink-3); font-size: 15px; }
+  .d-page .d-added .d-link { color: var(--ink-2); }
+  .d-page .d-by { margin-top: 10px; font-size: 13.5px; }
+  .d-small-drawing { min-height: 120px; margin-top: 10px; }
+  .d-deeper { border-top: 1px solid var(--hair); }
+  .d-deeper:last-child { border-bottom: 1px solid var(--hair); }
+  .d-deeper-name { display: flex; align-items: center; gap: 10px; width: 100%; padding: 11px 2px; color: var(--ink); font: 600 var(--fs-text)/1.4 var(--font-text); text-align: left; }
+  .d-deeper-name .d-ic { flex: none; width: 15px; height: 15px; color: var(--ink-3); }
+  .d-deeper-name:hover { background: var(--panel); }
+  .d-deeper .block-wrap { margin-left: 8px; padding: 0 0 14px 18px; border-left: 1px solid var(--line-2); }
+  .d-asked-before { margin-top: 24px; }
+  .d-asked-before h3, .d-will h3 { margin-bottom: 6px; font-size: 1.1875rem; }
+  .d-asked-before li { padding: 9px 0; border-top: 1px solid var(--hair); }
+  .d-asked-before ul { margin-bottom: 10px; }
+  .d-will { margin-top: 22px; }
+  .d-will li { position: relative; padding: 9px 0 9px 28px; border-top: 1px solid var(--hair); }
+  .d-will li::before { content: ""; position: absolute; left: 4px; top: 12px; bottom: 12px; width: 3px; border-radius: 3px; background: var(--line-2); }
+  .d-to-write { display: grid; gap: 12px; }
+
   .d-read { animation: code-come .28s ease-out; }
   .d-page .d-read:focus-visible { outline: 0; }
-  .d-page :is(.d-read, .d-pieces) :is(blockquote) { margin: 0 0 16px; padding: 2px 0 2px 18px; border: 0; border-left: 3px solid var(--line-2); background: none; color: var(--ink-2); }
-  .d-page :is(.d-read, .d-pieces) .md :is(ul, ol) { margin: 0 0 16px; padding-left: 1.4em; }
-  .d-page :is(.d-read, .d-pieces) .md ul { list-style: none; }
-  .d-page :is(.d-read, .d-pieces) .md ul > li { position: relative; }
-  .d-page :is(.d-read, .d-pieces) .md ul > li::before { content: ""; position: absolute; left: -1.15em; top: .75em; width: 9px; height: 2px; background: var(--ink-3); }
-  .d-page :is(.d-read, .d-pieces) .md ol { list-style: decimal; }
-  .d-page :is(.d-read, .d-pieces) .md li { margin: 0 0 6px; padding: 0; }
-  .d-page :is(.d-read, .d-pieces) .d-prose h3 { margin: 22px 0 8px; font-size: 1.1875rem; }
+  .d-page :is(.d-read, .d-pieces, .d-tool-rows) :is(blockquote) { margin: 0 0 16px; padding: 2px 0 2px 18px; border: 0; border-left: 3px solid var(--line-2); background: none; color: var(--ink-2); }
+  .d-page :is(.d-read, .d-pieces, .d-tool-rows) .md :is(ul, ol) { margin: 0 0 16px; padding-left: 1.4em; }
+  .d-page :is(.d-read, .d-pieces, .d-tool-rows) .md ul { list-style: none; }
+  .d-page :is(.d-read, .d-pieces, .d-tool-rows) .md ul > li { position: relative; }
+  .d-page :is(.d-read, .d-pieces, .d-tool-rows) .md ul > li::before { content: ""; position: absolute; left: -1.15em; top: .75em; width: 9px; height: 2px; background: var(--ink-3); }
+  .d-page :is(.d-read, .d-pieces, .d-tool-rows) .md ol { list-style: decimal; }
+  .d-page :is(.d-read, .d-pieces, .d-tool-rows) .md li { margin: 0 0 6px; padding: 0; }
+  .d-page :is(.d-read, .d-pieces, .d-tool-rows) .d-prose h3 { margin: 22px 0 8px; font-size: 1.1875rem; }
 
   /* a screen that is done: the line over the foot runs to its end, and the bead with it, to Next */
   .d-foot { position: relative; }
@@ -388,6 +434,105 @@
   .d-over .d-ic { width: 14px; height: 14px; color: var(--mark); }
 
   /* ── >>> ── the same dark ground as his program: what he types and what comes back are one text */
+  /* ── something to try ── the graph is an output like any other; amber is what he sets, lime what comes of it */
+  .d-page .d-tool { grid-area: 1 / 1 / -1 / -1; }
+  .d-tool > .d-niche, .d-asks > .d-niche { display: none; }
+  /* (captions of the lessons name these: the first curve is blue, the second orange) */
+  .d-page :is(.d-tool, .d-graph) { --series-1: var(--syn-name); --series-2: var(--syn-number); --series-3: var(--syn-text); --series-4: var(--syn-keyword); }
+  .d-worth { gap: 1px; margin: 0 20px; border-radius: var(--r-box) var(--r-box) 0 0; overflow: hidden; }
+  .d-worth div { display: flex; flex-direction: column-reverse; padding: 12px 18px 10px; background: var(--print); box-shadow: inset 0 3px 0 var(--c); }
+  .d-worth dt { color: var(--ink-2); font-size: 14px; }
+  .d-worth dd { color: var(--c); font: 600 1.75rem/1.25 var(--font-code); letter-spacing: -.02em; }
+  .d-page .d-graph { margin: 1px 20px 0; padding: 12px 18px 8px; border-radius: 0 0 var(--r-box) var(--r-box); background: var(--print); }
+  .d-graph text { fill: var(--ink-2); font: 500 12.5px var(--font-code); }
+  .d-page .d-graph-axis { font: 400 13px var(--font-text); }
+  .d-graph-grid path { stroke: var(--hair); }
+  .d-graph-base { stroke: var(--line-2); stroke-width: 1.5; }
+  .d-graph .d-curve path { stroke: var(--c); stroke-width: 2.6; stroke-linejoin: round; }
+  .d-graph .d-curve path[data-was] { stroke-width: 1.5; stroke-dasharray: 4 5; opacity: .6; }
+  .d-graph-mark path { stroke: var(--ink-3); stroke-dasharray: 3 5; }
+  .d-graph-at path { stroke: var(--ink-3); stroke-width: 1.4; }
+  .d-graph-at circle { fill: var(--print); stroke: var(--c); stroke-width: 3; }
+  .d-graph-at rect { fill: var(--raise-2); stroke: var(--line-2); }
+  .d-page .d-graph-at text { fill: var(--ink); font-weight: 650; }
+  .d-handles { gap: 10px 32px; padding: 16px 22px 14px; }
+  .d-handle-name { color: var(--ink-2); font-size: 14.5px; }
+  .d-handle output { color: var(--own-ink); font: 600 1.125rem/1.3 var(--font-code); }
+  .d-page .d-handle input { height: 28px; outline: 0; }
+  .d-handle input:focus-visible::-webkit-slider-thumb { outline: 2px solid var(--own); outline-offset: 5px; }
+  .d-handle input::-webkit-slider-runnable-track { height: 6px; border-radius: 3px; background: linear-gradient(var(--own) 0 0) left / var(--at) 100% no-repeat, var(--raise-2); }
+  .d-handle input::-webkit-slider-thumb { appearance: none; width: 14px; height: 24px; margin-top: -9px; border-radius: 5px; background: var(--own); box-shadow: 0 0 0 3px var(--panel); }
+  .d-handle[data-is="at"] output { color: var(--ink-2); }
+  .d-handle[data-is="at"] input::-webkit-slider-runnable-track { background: var(--raise-2); }
+  .d-handle[data-is="at"] input::-webkit-slider-thumb { background: var(--ink-3); }
+  .d-handle-stops { margin: 0 7px; color: var(--ink-3); font: 500 12.5px/1.2 var(--font-code); }
+  .d-graph { --under: var(--print); }
+  .d-graph-point circle { fill: var(--print); stroke: var(--c); stroke-width: 2; }
+  .d-tool-goal { padding: 0 20px 12px; margin-top: -6px; color: var(--ink-2); font-size: 15px; }
+  .d-tries { padding: 4px 8px; background: var(--raise); }
+  .d-try { gap: 12px; padding: 11px 12px; font-size: var(--fs-ui); line-height: 1.5; }
+  .d-try:not([data-done]) { box-shadow: inset 3px 0 0 var(--own); }
+  .d-try > .d-ic { width: 17px; height: 17px; margin: 3px 2px 0 4px; color: var(--own-ink); }
+  .d-try b { color: var(--own-ink); font: 600 14px var(--font-code); }
+  .d-tool .d-picture-more { padding-top: 10px; }
+  .d-page .d-tool-stage { margin: 0 20px 14px; padding: 14px 18px; border-radius: var(--r-box); background: var(--print); }
+  .d-by-row { gap: 4px; }
+  .d-by { width: 28px; height: 28px; border-radius: 7px; background: var(--raise-2); color: var(--own-ink); font: 600 17px/1 var(--font-code); }
+  .d-by:hover { box-shadow: inset 0 0 0 1.5px var(--own); }
+  .d-by:focus-visible { outline: 2px solid var(--own); outline-offset: 2px; }
+  .d-by:disabled { opacity: .35; }
+  /* a queue: each second of it is a bar of the output, so what waits is a hatched field under its line */
+  .d-graph .d-curve path[data-under] { stroke: none; fill: color-mix(in oklab, var(--c) 14%, transparent); }
+  .d-graph-mark[data-warn] text { fill: var(--own-ink); }
+  .d-page .d-worth div[data-warn] { box-shadow: inset 0 3px 0 var(--own); }
+  .d-worth div[data-warn] dd { color: var(--own-ink); }
+  .d-worth dd { white-space: nowrap; }
+  .d-tool-sum { margin: 0 20px; padding: 10px 18px; background: var(--print); box-shadow: inset 0 1px 0 var(--hair); color: var(--ink-2); font: 500 14px/1.4 var(--font-code); }
+  .d-page .d-graph[data-kind="queue"] { border-radius: var(--r-box) var(--r-box) 0 0; }
+  .d-graph[data-kind="queue"] ~ .d-worth { border-radius: 0 0 var(--r-box) var(--r-box); }
+  .d-graph[data-kind="queue"] ~ .d-worth div { justify-content: flex-end; box-shadow: inset 0 1px 0 var(--hair); }
+  .d-tool-answer { gap: 14px; }
+  /* row by row: printed lines; the newest has the lime edge of what has just run */
+  .d-page .d-tool-rows { margin: 0 20px; border-radius: var(--r-box) var(--r-box) 0 0; background: var(--print); }
+  .d-page .d-tool-rows table { border-radius: 0; background: none; box-shadow: none; }
+  .d-page .d-tool-rows thead th { background: var(--raise); }
+  .d-page .d-tool-rows td { font: 500 14.5px/1.4 var(--font-code); }
+  .d-page .d-tool-rows tr[data-now] td { background: var(--raise); color: var(--ink); }
+  .d-page .d-tool-rows tr[data-now] td:first-child { box-shadow: inset 3px 0 0 var(--mark-line); }
+  .d-page .d-tool-rows tr[data-is] td { color: var(--own-ink); }
+  .d-page .d-tool-rows tr[data-is="next"] td:first-child { box-shadow: inset 3px 0 0 var(--own); }
+  /* a sum: names that get a value, and the last of them is what the program returns */
+  .d-sum { margin: 4px 20px 16px; border-radius: var(--r-box); background: var(--print); overflow: hidden; }
+  .d-sum div { gap: 24px; padding: 13px 18px; box-shadow: inset 0 1px 0 var(--hair); }
+  .d-sum dt { color: var(--ink-2); font-size: 15px; }
+  .d-sum dd { color: var(--syn-number); font: 600 1.25rem/1.3 var(--font-code); }
+  .d-sum div[data-last] { padding-block: 18px; background: var(--raise); box-shadow: inset 3px 0 0 var(--mark-line); }
+  .d-sum div[data-last] dt { color: var(--ink); font-weight: 600; }
+  .d-sum div[data-last] dd { color: var(--mark); font-size: 1.9rem; }
+  .d-sum-in { grid-template-columns: 1fr; gap: 14px; padding-top: 4px; }
+
+  /* ── a question that has the desk ── */
+  .d-asks { grid-area: 1 / 1 / -1 / -1; }
+  .d-desk[data-shows="asks"] { background: radial-gradient(circle at 1px 1px, var(--line) 1px, transparent 1.5px) 0 0 / 24px 24px, var(--panel); }
+  .d-desk[data-shows="asks"][data-spare] .d-asks { justify-content: center; }
+  .d-desk[data-shows="asks"][data-spare] .d-asks-box { flex: 0 1 auto; padding: 30px 44px 56px; }
+  .d-asks-box { padding: 28px 32px; }
+  .d-page .d-asks .block-wrap { margin: 0; }
+  .d-page .d-asks .block-wrap + .block-wrap { margin-top: 22px; }
+  .d-page .d-asks .d-question { margin: 0; padding: 22px 24px 24px; background: var(--ground); }
+  .d-page .d-asks .d-question h2 { font: 650 1.25rem/1.4 var(--font-title); }
+  .d-page .d-asks .d-typed { margin-top: 18px; }
+  .d-page .d-asks .d-typed .d-blank { width: 9ch; padding: 8px 14px; background: var(--panel); font: 600 1.5rem/1.3 var(--font-code); }
+  .d-page .d-asks .d-typed label > span { color: var(--ink-2); font: 500 1rem var(--font-code); }
+  .d-page .d-asks .d-after { margin: 0; padding: 18px 24px; border-radius: 14px; background: var(--panel); box-shadow: inset 0 0 0 1px var(--line); }
+  .d-page .d-asks .d-slider { margin-top: 20px; }
+  .d-pad-name { margin-top: 16px; margin-bottom: 7px; color: var(--ink-2); font-size: 14px; }
+  .d-pad { border-radius: var(--r-box); background: linear-gradient(90deg, transparent 60%, var(--deep-line) 60%), var(--deep); color: var(--deep-ink); overflow: hidden; }
+  .d-page .d-pad:focus-within { box-shadow: 0 0 0 2px var(--own); }
+  .d-page .d-pad textarea { outline: 0; font-family: var(--font-code); font-size: 1rem; caret-color: var(--deep-own); }
+  .d-page .d-pad-sum { margin-right: 6px; padding: 1px 10px; border-radius: 6px; color: var(--deep-run); font: 600 1rem/1.6 var(--font-code); }
+  .d-page .d-pad-sum:not(:disabled):hover { background: var(--deep-run-wash); }
+
   .d-page :is(.d-prompt, .d-picture, .d-given) { grid-area: 1 / 1 / -1 / -1; }
   .d-page :is(.d-prompt, .d-picture, .d-given, .d-other) > .d-niche { display: none; }
   .d-talk { padding: 16px 20px; background: var(--deep); color: var(--deep-ink); font: 400 var(--fs-code)/1.7 var(--font-code); box-shadow: inset 0 10px 14px -12px rgb(0 0 0 / .8); scrollbar-color: var(--deep-ink-3) transparent; }
@@ -506,9 +651,6 @@
   .d-picture-printed .d-soft { padding: 2px 14px 0; font: 400 14px/1.6 var(--font-text); }
   .d-picture-printed .d-rows li::before { content: none; }
   .d-rows li[data-new] { box-shadow: inset 2px 0 0 var(--mark); }
-  .d-pause { max-height: 48%; padding: 12px 20px 0; overflow: auto; }
-  .d-page .d-pause .d-block { margin: 0; background: var(--raise); }
-  .d-pause .d-option { background: var(--panel); }
   .d-picture-foot { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 0 14px; margin-top: 14px; padding: 9px 14px 9px 10px; background: var(--raise); }
   .d-picture-says:first-child { grid-column: 1 / 3; padding-left: 10px; }
   .d-picture-says:only-child { grid-column: 1 / -1; }
@@ -535,7 +677,6 @@
   .d-page .d-take { height: 38px; }
   .d-given .d-code { display: flex; flex-direction: column; }
   .d-page .d-given pre { flex: 1; border-radius: 0; }
-  .d-given .d-code-bar { display: none; }
 
   @media (max-height: 760px) {
     .d-match td { height: 32px; padding-block: 3px; }
@@ -545,6 +686,15 @@
     .d-page .d-picture-name { padding: 11px 18px 8px; }
     .d-picture .d-drawing { margin-top: 10px; padding: 10px 14px; }
     .d-question { padding: 12px 16px 14px; }
+    .d-tool-goal { padding-bottom: 6px; font-size: 15px; }
+    .d-worth div { flex-direction: row-reverse; align-items: baseline; justify-content: space-between; gap: 12px; padding-block: 8px 4px; }
+    .d-graph[data-kind="queue"] ~ .d-worth div { flex-direction: column-reverse; align-items: stretch; gap: 0; }
+    .d-tool-sum { padding-block: 5px; }
+    .d-worth dd { font-size: 1.375rem; }
+    .d-page .d-graph { padding-top: 4px; }
+    .d-handles { padding-block: 10px 8px; }
+    .d-try { padding-block: 7px; }
+    .d-tool .d-picture-more { padding-block: 6px 8px; line-height: 1.4; }
     .d-page .d-option { padding-block: 8px; margin-top: 5px; }
     .d-page .d-ready { min-height: 90px; }
   }

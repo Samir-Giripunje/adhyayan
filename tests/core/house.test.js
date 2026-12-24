@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { planModel } from '../../app/core/model.js';
 import { coursePath } from '../../app/core/next.js';
-import { courseStory, lamp, placeOf, roomLamps, finishedSay, homeLead, whereLine, greeting, part, tonight } from '../../app/core/house.js';
+import { courseStory, lamp, placeOf, roomLamps, finishedSay, finishedExtra, homeLead, whereLine, greeting, part, tonight } from '../../app/core/house.js';
 import { foldEvidence, emptyEvidence } from '../../app/core/evidence.js';
 import { projectState } from '../../app/core/project.js';
 import { atDay, dateOf } from '../../app/core/cal.js';
@@ -130,4 +130,12 @@ test('a lesson may carry one line for the unit list: text of at most 90 characte
   const empty = structuredClone(unit);
   empty.topics[0].line = '';
   assert.ok(validator()('unit', empty).length > 0, 'an empty line is refused');
+});
+
+test('an extra lesson is said to be read, and no lamp is said to be lit for it', () => {
+  const x = finishedExtra('Lambda', true, ['one', 'two', 'three', 'four']);
+  assert.deepEqual([x.lit, x.title.join(' '), x.name], [true, 'You read an extra lesson.', 'Lambda']);
+  assert.equal(x.points.length + x.more.length, 4);
+  assert.doesNotMatch(JSON.stringify(x), /lamp/i);
+  assert.deepEqual(finishedExtra('Lambda', false, ['one']).points, []);
 });

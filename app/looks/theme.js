@@ -1,7 +1,12 @@
 // Night or morning, and the key that changes it: the same for every look.
 import { html, useState, useEffect } from '../lib.js';
-import { useStore, setSetting } from '../store.js';
-import { applyTheme } from '../views/you.js';
+import { setSetting } from '../store.js';
+
+export function applyTheme(theme) {
+  const root = document.documentElement;
+  if (theme === 'system') root.removeAttribute('data-theme');
+  else root.setAttribute('data-theme', theme);
+}
 
 const dark = () => {
   const t = document.documentElement.getAttribute('data-theme');
