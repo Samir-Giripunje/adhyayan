@@ -108,3 +108,11 @@ export function keepNumbered(src) {
   }
   return out.join('\n');
 }
+
+// A short signature of a piece of content, kept beside what the learner saved against it.
+export function hashOf(x) {
+  const str = JSON.stringify(x ?? null);
+  let h = 0x811c9dc5;
+  for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 0x01000193); }
+  return (h >>> 0).toString(36);
+}

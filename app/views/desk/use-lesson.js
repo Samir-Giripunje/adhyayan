@@ -13,7 +13,7 @@ const draftKey = (courseId, topicId) => `screens:${courseId}:${topicId}`;
 // A screen stays done as long as its job is the same.
 const jobSig = (s) => hashOf(s.blocks.map(({ block: b }) => (b.type === 'code_cell' ? cellSig(b) : b.type === 'steps' ? b.items.map((x) => x.when || 0) : 0)));
 
-export function useLesson({ courseId, topicId, L, finished = false, keep = true }) {
+export function useLesson({ courseId, topicId, L, finished = false, keep = true, carried = null }) {
   const key = draftKey(courseId, topicId);
   const stops = useMemo(() => stopsOf(L), [L]);
   const read = () => {
@@ -23,7 +23,7 @@ export function useLesson({ courseId, topicId, L, finished = false, keep = true 
     // a finished lesson is opened to look back at it: from its beginning, not at its last page
     // what he did on a screen that is worked on in files and a terminal (work-screen.js)
     const work = isObj(raw?.work) ? raw.work : {};
-    return { ...restoreScreens(raw, L, finished), done, work, stop: finished && raw?.stop === 'end' ? '1' : raw?.stop ?? (finished ? '1' : null) };
+    return { ...restoreScreens(raw, L, finished, carried), done, work, stop: finished && raw?.stop === 'end' ? '1' : raw?.stop ?? (finished ? '1' : null) };
   };
   const [st, setSt] = useState(read);
   const now = useRef(st);

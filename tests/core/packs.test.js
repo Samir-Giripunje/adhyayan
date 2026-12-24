@@ -13,12 +13,13 @@ import { createHash, randomBytes } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { writeZip, readZip, crc32, ZipError } from '../../bridge/zip.mjs';
 import { collectCourse, packBytes, readPack, PackError, contentHash, sha256, packName } from '../../bridge/pack.mjs';
-import { planImport, applyImport, removeCourse, listInstalled, blockMap, ensureRoot, readRegistry } from '../../bridge/install.mjs';
+import { planImport, applyImport, removeCourse, listInstalled, blockMap, carriedCells, ensureRoot, readRegistry } from '../../bridge/install.mjs';
 import { fetchIndex, downloadPack, checkUrl } from '../../bridge/remote.mjs';
 import { createPacks } from '../../bridge/packs.mjs';
 import { createBridge, listen } from '../../bridge/server.mjs';
 import { layout } from '../../bridge/paths.mjs';
 import { reanchorBlock } from '../../app/core/migrate.js';
+import { cellSig } from '../../app/core/cell.js';
 import { validator } from '../../tools/node.mjs';
 import { CONTENT, flowLesson } from '../content.mjs';
 import { tmp, scratch, childTmpEnv } from '../tmp.js';
@@ -286,6 +287,18 @@ function bumped(root, id, version, edit = () => {}) {
   wj(p, c);
   return make(root, id);
 }
+
+test('a code box whose check changed keeps what was typed: its earlier signatures go into reanchor.json', () => {
+  const cell = (id, code, tests, extra = {}) => ({ type: 'code_cell', id, code, check: { tests }, ...extra });
+  const topic = (...blocks) => ({ screens: [{ blocks }] });
+  const before = topic(cell('a', 'x = 1', ['one']), cell('b', 'y = 1', ['one']), cell('c', 'z = 1', ['one']), cell('r', 'q = 1', ['one'], { readonly: true }));
+  const after = topic(cell('a', 'x = 1', ['two']), cell('b', 'y = 2', ['two']), cell('c', 'z = 1', ['one']), cell('r', 'q = 1', ['two'], { readonly: true }));
+  const first = carriedCells(undefined, before, after);
+  assert.deepEqual(Object.keys(first), ['a'], 'not a changed starter, not an unchanged box, not a box nothing can be typed in');
+  assert.deepEqual(first.a, [cellSig(before.screens[0].blocks[0])]);
+  const later = topic(cell('a', 'x = 1', ['three']));
+  assert.deepEqual(carriedCells(first, after, later).a, [...first.a, cellSig(after.screens[0].blocks[0])], 'signatures from two updates ago still count');
+});
 
 test('versions: an older one is refused unless forced; the same one changes nothing', () => {
   const dest = emptyRoot();

@@ -146,11 +146,11 @@ export function LessonPage({ courseId, topicId, stop, sample = false }) {
   if (L.screens && c.units?.[c.course.placements[topicId].unit]?.page === 'desk') {
     const end = () => { if (sample) { location.hash = preview; return; } finish(true, `#/lamp/${courseId}/${topicId}`); };
     return html`<${LessonDesk} key=${`${courseId}:${topicId}:${hashOf([topic.format, topic.recall, topic.screens])}`} courseId=${courseId} courseTitle=${c.course.title} topicId=${topicId} topic=${topic} L=${L} sample=${sample} bridges=${bridges} orphans=${orphans}
-      wanted=${stop} base=${sample ? `#/sample/${courseId}/${topicId}` : `#/c/${courseId}/t/${topicId}`} notes=${short || sample || gap ? notes : null} finish=${end} finished=${!!tp?.beats?.has(L.beat?.id)} />`;
+      wanted=${stop} base=${sample ? `#/sample/${courseId}/${topicId}` : `#/c/${courseId}/t/${topicId}`} notes=${short || sample || gap ? notes : null} finish=${end} finished=${!!tp?.beats?.has(L.beat?.id)} carriedSigs=${c.reanchor?.cells?.[topicId]} />`;
   }
   if (L.screens) {
     return html`<${ScreenLesson} key=${`${courseId}:${topicId}:${hashOf([topic.format, topic.recall, topic.screens])}`} courseId=${courseId} courseTitle=${c.course.title} topicId=${topicId} topic=${topic} L=${L} sample=${sample} bridges=${bridges} orphans=${orphans}
-      head=${head} meta=${meta} notes=${notes} n=${n} finish=${finish} finished=${!!tp?.beats?.has(L.beat?.id)} />`;
+      head=${head} meta=${meta} notes=${notes} n=${n} finish=${finish} finished=${!!tp?.beats?.has(L.beat?.id)} carriedSigs=${c.reanchor?.cells?.[topicId]} />`;
   }
   if (L.flow) {
     return html`<${FlowLesson} key=${`${courseId}:${topicId}:${hashOf([topic.hook, topic.flow])}`} courseId=${courseId} topicId=${topicId} topic=${topic} L=${L} sample=${sample} bridges=${bridges} orphans=${orphans}

@@ -9,7 +9,7 @@ import { OpenTurn, cleanOpen } from './open.js';
 import { Button, IconButton, Segmented, Select, Input, Textarea } from './kit.js';
 import { CodeBlock, CodeBox } from './code.js';
 import { pyTokens } from '../core/codehtml.js';
-import { unmark as plain } from '../core/util.js';
+import { unmark as plain, hashOf } from '../core/util.js';
 import { Tick } from './ui.js';
 
 const S = (b) => b?.spec || {};
@@ -25,12 +25,7 @@ export const attempted = (rec) => !!rec && (rec.s !== 'idle' || rec.n > 0);
 // ── saved state against changed content ─────────────────────────────────────────────────────────────────────────────
 // A saved answer comes back only onto the same question: the page keeps a short signature of the content beside each
 // saved state (hashOf), and a value of the wrong shape for the question as it is now never reaches a form.
-export function hashOf(x) {
-  const str = JSON.stringify(x ?? null);
-  let h = 0x811c9dc5;
-  for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 0x01000193); }
-  return (h >>> 0).toString(36);
-}
+export { hashOf };
 export const turnSig = (block) => hashOf({ form: block?.form, spec: block?.spec ?? null });
 const isObj = (x) => !!x && typeof x === 'object' && !Array.isArray(x);
 const isStr = (x) => typeof x === 'string';

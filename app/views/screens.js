@@ -48,7 +48,9 @@ export const thenKey = (s) => `${stepKey(s)}:then`;
 const sitKey = (L, sit) => L.steps[sit.from] ? stepKey(L.steps[sit.from]) : `sit${sit.n}`;
 
 // A saved draft, made to fit the lesson as it is now. at: screens revealed (1…N), N + 1 once the recap is out.
-export function restoreScreens(raw, L, finished) {
+// carried: after a course update, the cells whose starter did not change, with the signatures they had before
+// (reanchor.json, bridge/install.mjs). What was typed in one comes back; its verdict is for the new check to give.
+export function restoreScreens(raw, L, finished, carried = null) {
   const d = isObj(raw) ? raw : {};
   const N = L.steps.length;
   const turns = {}, skips = {}, cells = {}, pics = {}, recall = {}, jumped = {}, sitRecaps = {}, opened = {};
@@ -58,7 +60,14 @@ export function restoreScreens(raw, L, finished) {
     keep(turns, k, s.turn?.block, isObj(d.turns) ? d.turns[k] : null, s.guess);
     keep(turns, thenKey(s), s.then?.block, isObj(d.turns) ? d.turns[thenKey(s)] : null, s.then?.guess);
     keep(skips, k, s.skip?.block, isObj(d.skips) ? d.skips[k] : null, false);
-    for (const c of cellsOf(s)) { const cs = isObj(d.cells) ? d.cells[c.id] : null; if (isObj(cs) && cs.sig === cellSig(c)) { const x = cleanCell(c, cs); if (x) cells[c.id] = { ...x, sig: cs.sig }; } }
+    for (const c of cellsOf(s)) {
+      const cs = isObj(d.cells) ? d.cells[c.id] : null;
+      if (!isObj(cs)) continue;
+      const same = cs.sig === cellSig(c);
+      if (!same && !carried?.[c.id]?.includes(cs.sig)) continue;
+      const x = cleanCell(c, same || cs.s === 'idle' ? cs : { ...cs, s: 'ran' });
+      if (x) cells[c.id] = { ...x, sig: cellSig(c) };
+    }
     for (const p of picsOf(s)) { const ps = isObj(d.pics) ? d.pics[p.id] : null; if (isObj(ps) && ps.sig === picSig(p)) { const x = cleanPics(p, ps); if (x) pics[p.id] = { ...x, sig: ps.sig }; } }
     if (isObj(d.jumped) && d.jumped[k] === true) jumped[k] = true;
     for (const x of s.blocks) if (folds(x.block) && isObj(d.opened) && d.opened[x.id] === foldSig(x.block)) opened[x.id] = d.opened[x.id];
@@ -95,13 +104,13 @@ function Carried({ block, topic, L, st, testid = 'carried' }) {
   </section>`;
 }
 
-export function ScreenLesson({ courseId, courseTitle, topicId, topic, L, sample, bridges, orphans, head, meta, notes, n, finish, finished }) {
+export function ScreenLesson({ courseId, courseTitle, topicId, topic, L, sample, bridges, orphans, head, meta, notes, n, finish, finished, carriedSigs }) {
   const key = draftKey(courseId, topicId);
   const steps = L.steps;
   const N = steps.length;
   const RECAP = N + 1;
   const sittings = L.sittings;
-  const [st, setSt] = useState(() => restoreScreens(sample ? null : getDraft(key), L, finished));
+  const [st, setSt] = useState(() => restoreScreens(sample ? null : getDraft(key), L, finished, carriedSigs));
   const stRef = useRef(st);
   stRef.current = st;
   const placeOf = (at) => (at >= RECAP ? 'recap' : stepKey(steps[at - 1]));

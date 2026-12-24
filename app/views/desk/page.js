@@ -24,10 +24,10 @@ const NONE = [];
 
 // wanted: the stop in the address, if there is one. base: the address of the lesson without it.
 // finish(): the learner has come to the end and says so. keep: his answers are kept (not in the sample, not with a trial).
-export function LessonDesk({ courseId, courseTitle, topicId, topic, L, wanted, base, trial = null, sample = false, bridges = NONE, orphans = NONE, notes = null, finish, finished = false }) {
+export function LessonDesk({ courseId, courseTitle, topicId, topic, L, wanted, base, trial = null, sample = false, bridges = NONE, orphans = NONE, notes = null, finish, finished = false, carriedSigs = null }) {
   const desk = useDesk(courseId);
   const { look, light, root, api, stage } = desk;
-  const les = useLesson({ courseId, topicId, L, finished, keep: !sample && !trial });
+  const les = useLesson({ courseId, topicId, L, finished, keep: !sample && !trial, carried: carriedSigs });
   const { stops } = les;
   const [first] = useState(() => les.open(wanted));
   const found = wanted == null ? first : stops.findIndex((x) => x.at === String(wanted));

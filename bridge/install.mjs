@@ -28,6 +28,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, s
 import { dirname, join } from 'node:path';
 import { PackError, filesUnder, readIndexFile, sha256, ruleFor, writtenOf, assetsOf, ASSET } from './pack.mjs';
 import { lessonBeats } from '../app/core/lesson.js';
+import { cellSig } from '../app/core/cell.js';
 
 export const REGISTRY = '.courses.json';
 // Kept from the installed course folder on an update: never in a course file, so the new version cannot bring them.
@@ -163,7 +164,21 @@ export function blockMap(before, after) {
   return out;
 }
 
-function nextReanchor(prev, course, from, to, maps, topicsAfter) {
+// A code cell whose starter is the same but whose check changed: the signatures the learner's saved code may carry, so
+// that the lesson page gives the code back instead of the starter (app/views/screens.js restoreScreens).
+export function carriedCells(prev, before, after) {
+  const cells = (t) => new Map((t.screens || []).flatMap((s) => s.blocks || []).filter((b) => b.type === 'code_cell' && b.id).map((b) => [b.id, b]));
+  const was = cells(before), out = {};
+  for (const [id, b] of cells(after)) {
+    const old = was.get(id);
+    if (!old || old.code !== b.code || b.readonly) continue;
+    const sigs = [...new Set([...(prev?.[id] || []), cellSig(old)])].filter((x) => x !== cellSig(b));
+    if (sigs.length) out[id] = sigs;
+  }
+  return out;
+}
+
+function nextReanchor(prev, course, from, to, maps, topicsAfter, carried) {
   const blocks = { ...(prev?.blocks || {}) };
   for (const [t, map] of Object.entries(maps)) {
     const cur = { ...(blocks[t] || {}) };
@@ -172,7 +187,9 @@ function nextReanchor(prev, course, from, to, maps, topicsAfter) {
     for (const k of Object.keys(cur)) if (topicsAfter[t] && !topicsAfter[t].has(cur[k])) delete cur[k];
     if (Object.keys(cur).length) blocks[t] = cur; else delete blocks[t];
   }
-  return { schema: 'adhy.reanchor/1', course, updates: [...(prev?.updates || []), { from, to }], blocks };
+  const cells = { ...(prev?.cells || {}) };
+  for (const [t, c] of Object.entries(carried)) if (Object.keys(c).length) cells[t] = c; else delete cells[t];
+  return { schema: 'adhy.reanchor/1', course, updates: [...(prev?.updates || []), { from, to }], blocks, ...(Object.keys(cells).length ? { cells } : {}) };
 }
 
 const swapIn = (moves, from, to, trash) => {
@@ -249,17 +266,18 @@ export function applyImport(root, pack, { force = false, code = null, source = '
     // Lesson patches on blocks the new lessons no longer have: map them to the nearest surviving block.
     let reanchor = existsSync(join(cdir, 'reanchor.json')) ? readJson(join(cdir, 'reanchor.json')) : null;
     if (plan.action !== 'install') {
-      const maps = {}, after = {};
+      const maps = {}, after = {}, carried = {};
       for (const c of plan.lessons.changed) {
         const before = readJson(join(root, 'atlas', 'topics', c.id, 'topic.json'));
         const next = pack.json.get(`atlas/topics/${c.id}/topic.json`);
         const map = blockMap(before, next);
+        carried[c.id] = carriedCells(reanchor?.cells?.[c.id], before, next);
         after[c.id] = new Set(lessonBeats(next).flatMap((b) => b.blocks.map((x) => x.id)));
         if (Object.keys(map).length || reanchor?.blocks?.[c.id]) maps[c.id] = map;
       }
-      if (Object.keys(maps).length || reanchor) reanchor = nextReanchor(reanchor, id, plan.from, plan.version, maps, after);
+      if (Object.keys(maps).length || Object.values(carried).some((x) => Object.keys(x).length) || reanchor) reanchor = nextReanchor(reanchor, id, plan.from, plan.version, maps, after, carried);
     }
-    if (reanchor && Object.keys(reanchor.blocks).length) write(`courses/${id}/reanchor.json`, `${JSON.stringify(reanchor, null, 2)}\n`);
+    if (reanchor && (Object.keys(reanchor.blocks).length || reanchor.cells)) write(`courses/${id}/reanchor.json`, `${JSON.stringify(reanchor, null, 2)}\n`);
     else reanchor = null;
     // Swap the folders in.
     swapIn(moves, join(stage, 'courses', id), cdir, join(trash, 'course'));

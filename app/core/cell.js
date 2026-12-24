@@ -17,6 +17,7 @@
 import { words, mdText, FLOW_CAPS } from './lesson.js';
 import { normOutput } from './turn.js';
 import { givenIssues, givenText } from './given.js';
+import { hashOf } from './util.js';
 
 export const CELL_ID = /^cc-[a-z0-9-]+$/;
 // the learner's file may stand in one folder, a package (stall/receipt.py)
@@ -425,6 +426,8 @@ export function tracebackParts(error) {
 // the same cell (the signature covers the starter and the check), and a value of the wrong shape never reaches the page.
 export const freshCell = (block) => ({ code: String(block?.code ?? ''), s: 'idle', runs: 0, fails: 0, hints: 0, late: 0, sol: false });
 const nat = (x) => (Number.isInteger(x) && x >= 0 ? x : 0);
+// A saved cell comes back only onto the same content: its starter, its check, whether it can be written in.
+export const cellSig = (b) => hashOf({ code: b.code, check: b.check ?? null, readonly: !!b.readonly });
 export function cleanCell(block, rec) {
   if (!isCell(block) || !rec || typeof rec !== 'object' || Array.isArray(rec)) return null;
   if (!['idle', 'ran', 'wrong', 'right'].includes(rec.s) || typeof rec.code !== 'string') return null;

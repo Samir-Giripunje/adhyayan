@@ -22,7 +22,7 @@ import { Button, Card, Tag, Segments } from './kit.js';
 import { Turn, GuessCard, RecapCard, attempted, turnSig, cleanTurn, cleanGuess, hashOf } from './turns.js';
 import { cleanPics } from './diagram.js';
 import { Held } from './screens.js';
-import { isCell, isTask, cleanCell, cellTried, folds } from '../core/cell.js';
+import { isCell, isTask, cleanCell, cellTried, folds, cellSig } from '../core/cell.js';
 import { keepsState, picShape } from '../core/diagram.js';
 
 // A try step's turn card already says "Your turn", so the step has no kicker of its own.
@@ -37,7 +37,7 @@ const cellOf = (s) => (isCell(s.block?.block) ? s.block.block : null);
 const picOf = (s) => (keepsState(s.block?.block) ? s.block.block : null);
 const foldOf = (s) => (folds(s.block?.block) ? s.block.block : null);
 // A saved cell or picture comes back only onto the same content: a cell's starter and check, a picture's steps.
-export const cellSig = (b) => hashOf({ code: b.code, check: b.check ?? null, readonly: !!b.readonly });
+export { cellSig };
 export const picSig = (b) => hashOf(picShape(b));
 // A collapsed code block the learner opened stays open while its code is the same.
 export const foldSig = (b) => hashOf({ code: b.code, lang: b.lang });
