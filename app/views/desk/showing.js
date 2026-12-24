@@ -9,7 +9,7 @@ import { Board, useBoard } from './board.js';
 import { Picture } from './picture.js';
 import { Tool, useTried } from './tool.js';
 
-const From = ({ from }) => html`<p class="d-from" data-testid="desk-from"><${Ic} n="left" /><span>${from.back === 1 ? 'From the last screen' : `From ${from.back} screens back`}: <a class="d-link" href=${from.href}>${from.title}</a></span></p>`;
+export const From = ({ from }) => html`<p class="d-from" data-testid="desk-from"><${Ic} n="left" /><span>${from.back === 1 ? 'From the last screen' : `From ${from.back} screens back`}: <a class="d-link" href=${from.href}>${from.title}</a></span></p>`;
 
 export function Showing({ entries, from, les, topic, ctx, sample, scene }) {
   const thing = deskOf({ blocks: entries.map((x) => x.block) }).find((x) => x.kind === 'picture' || x.kind === 'tool');

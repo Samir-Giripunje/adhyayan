@@ -131,6 +131,8 @@ const walk = (look, theme, size) => async () => {
 
   // "Last time": what it was about, and, once this screen's own question is answered, what he worked out
   const last = page.getByTestId('last-time');
+  assert.equal(await last.getAttribute('open'), null, 'folded, so the screen\'s own words come first');
+  await last.locator('summary').click();
   assert.match(await last.innerText(), /Last time[\s\S]*A hit costs 1 ms/);
   assert.match(await page.getByTestId('last-time-held').innerText(), /once you have answered the question below/);
   assert.equal(await last.getByTestId('carried').count(), 0);

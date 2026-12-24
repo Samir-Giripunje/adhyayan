@@ -276,6 +276,9 @@ function fillIssues(block, s, bad, C) {
     if (b.numeric && num(b.answer) == null) bad(`blank ${id} is numeric but its answer "${b.answer}" is not a number`);
     if (b.accept != null && b.accept.some((a) => !String(a ?? '').trim())) bad(`blank ${id} accepts an empty answer`);
     if (b.tolerance != null && !(Number.isFinite(b.tolerance) && b.tolerance >= 0)) bad(`blank ${id}: tolerance must be a number ≥ 0`);
+    if (has(b.why_md) && words(b.why_md) > C.why) bad(`blank ${id}'s why_md is ${words(b.why_md)} words (at most ${C.why})`);
+    // whole words only: a short answer such as "2" must not forbid "20"
+    if (has(b.why_md) && ` ${normText(mdText(b.why_md)).replace(/[^\w.]+|\.(?!\d)/g, ' ')} `.includes(` ${normText(b.answer)} `)) bad(`blank ${id}'s why_md says the answer`);
   }
   for (const k of slots) if (!blanks.some((b) => String(b.id) === k)) bad(`{{${k}}} in the text has no blank`);
 }

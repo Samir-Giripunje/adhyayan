@@ -213,3 +213,18 @@ test('a sequence too wide for its pane takes the smaller type before it is shrun
   const L = layoutSequence(spec, { width: 680, room: { w: 700, h: 500 } });
   assert.equal(L.compact, true);
 });
+
+test('a bar\'s note stands over its own bar, clear of every bar and note; long category names wrap', () => {
+  const spec = { type: 'bar', x: { label: 'ratio', categories: ['no cache at all', 'half the reads served from it', 'nine in ten', 'all but one in a hundred'] }, y: { label: 'queries', unit: 'q' },
+    series: [{ label: 'never ask', values: [300, 300, 300, 300] }, { label: 'misses', values: [1700, 860, 170, 17] }],
+    annotations: [0, 1, 2, 3].map((x) => ({ series: 'misses', x, label: `${[1700, 860, 170, 17][x]} q` })) };
+  const L = layoutChart(spec, { width: 640 });
+  const bars = L.series.flatMap((s) => s.bars);
+  const boxes = L.annotations.map((a) => ({ x: a.label.bx, y: a.label.y, w: a.label.w, h: a.label.h }));
+  assert.equal(boxes.length, 4);
+  boxes.forEach((b, i) => {
+    assert.ok(!bars.some((r) => boxesOverlap(b, r)), `note ${i} is over a bar`);
+    assert.ok(!boxes.some((o, j) => j !== i && boxesOverlap(b, o)), `note ${i} is over a note`);
+  });
+  assert.ok(L.xTicks.some((t) => t.lines.length > 1), 'a long name takes two lines');
+});

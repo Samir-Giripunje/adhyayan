@@ -61,7 +61,7 @@ export function LessonScreen({ s, les, L, topic, ctx, trial, prompt, stage, root
   const then = s.then?.block || null;
   // nothing to work with but the question: that has the desk. A question that is all there is stays where the words are.
   const asks = bare_ && !board.pieces.length && !!turn && !!(s.text || s.blocks.length);
-  const again = bare_ && !board.pieces.length && !asks ? besideOf(L, s) : null; // these words go on from what an earlier screen showed
+  const again = bare_ && !board.pieces.length ? besideOf(L, s) : null; // these words go on from what an earlier screen showed
   const shownAgain = useMemo(() => again && [again.text && { id: again.text.id, block: { type: 'prose', md: again.text.md } }, ...again.blocks].filter(Boolean), [again]);
 
   // what a later screen starts his file from: where no solution says what this screen changes, that does
@@ -297,7 +297,8 @@ export function LessonScreen({ s, les, L, topic, ctx, trial, prompt, stage, root
     </${Words}>
     <div class="d-seam" role="separator" aria-orientation="vertical" aria-label="Width of the words" tabindex="0" ...${seam}></div>
     ${bare_ && board.pieces.length ? html`<${Board} board=${board} ctx=${ctx} more=${more} askable=${!sample} scene=${scene} />`
-    : asks ? html`<${Asks} box=${asksBox} ctx=${ctx} askable=${!sample} scene=${scene} form=${turn.form} name=${guess ? 'Your guess' : 'The question'}>${questions}</${Asks}>`
+    : asks ? html`<${Asks} box=${asksBox} ctx=${ctx} askable=${!sample} scene=${scene} form=${turn.form} name=${guess ? 'Your guess' : 'The question'}
+        earlier=${again && { entries: shownAgain.filter((x) => x.block.type !== 'prose'), from: { title: again.title, href: hrefOf(again), back: s.i - again.i } }}>${questions}</${Asks}>`
     : again ? html`<${Showing} entries=${shownAgain} from=${{ title: again.title, href: hrefOf(again), back: s.i - again.i }} les=${les} topic=${topic} ctx=${ctx} sample=${sample} scene=${scene} />`
     : bare_ ? html`<${Scene} of="beside" ...${scene} />`
     : html`<div class="d-desk" data-compares=${on(shown === 'file' && !trial && cell.check?.output != null)} data-shows=${shown === 'file' ? 'file' : shown?.startsWith('given') ? 'given' : shown === 'prompt' ? 'prompt' : tools.some((t) => t.id === shown) ? 'tool' : 'picture'}>

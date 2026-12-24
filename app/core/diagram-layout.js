@@ -627,8 +627,13 @@ export function layoutChart(spec, { measure = approxMeasure, width = 680 } = {})
   const multi = series.length > 1 && type !== 'bar' && !narrow; // on a phone the legend alone names the lines
   const endW = multi ? Math.max(...series.map((s) => measure(s.label, FONT.small))) + 16 : 0;
   const plot = { x: Math.ceil(tickW + 14), y: 34, w: 0, h: 0 };
-  plot.w = W - plot.x - 14 - endW;
-  plot.h = H - plot.y - 46;
+  // the last number under the axis is centred on its mark: it needs half its width to the right
+  const lastW = !cats && xT.length ? measure(xT[xT.length - 1][1], FONT.sub) / 2 + 4 : 0;
+  plot.w = W - plot.x - Math.max(14, lastW) - endW;
+  // a category's name keeps to its own place under the axis: it takes a second or third line before it runs into the next
+  const names = cats ? xT.map(([, l]) => wrapText(l, plot.w / cats.length - 8, FONT.sub, measure, 3)) : null;
+  const under = names ? (Math.max(...names.map((n) => n.length)) - 1) * LH.edge : 0;
+  plot.h = H - plot.y - 46; // (the chart grows by the extra lines: its drawing keeps its height)
   const sx = (v) => plot.x + ((v - x0) / (x1 - x0 || 1)) * plot.w;
   const sy = (v) => plot.y + plot.h - ((v - y0) / (y1 - y0 || 1)) * plot.h;
   const unit = (a) => (a?.unit ? ` (${a.unit})` : '');
@@ -662,10 +667,39 @@ export function layoutChart(spec, { measure = approxMeasure, width = 680 } = {})
     { x: 0, y: 0, w: measure(`${spec.y?.label || ''} (${spec.y?.unit || ''})`, FONT.small) + 12, h: 22 }];
   const hits = (b) => segs.reduce((n, [p0, p1]) => { for (let k = 0; k <= 24; k++) { const t = k / 24; const X = p0.x + (p1.x - p0.x) * t, Y = p0.y + (p1.y - p0.y) * t; if (X > b.x - 3 && X < b.x + b.w + 3 && Y > b.y - 3 && Y < b.y + b.h + 3) n++; } return n; }, 0);
   const hitSeg = (b) => hits(b) > 0;
+  // A bar's value stands over its own bar. Where a taller neighbour or another value is in the way, it moves up (and to the
+  // side) until it is clear, with a thin line down to its bar. The unit is in the axis title, so a bare value is a number.
+  function barLabel(a, i, bar, r) {
+    const ax = bar.x + bar.w / 2;
+    const text = a.label === `${fmtNum(r.y)}${spec.y?.unit ? ` ${spec.y.unit}` : ''}` ? fmtNum(r.y) : a.label;
+    const tight = text.replace(/(\d) (?=[^\d\s]+$)/, '$1\u0001'); // "2 min" never parts
+    let lines, lw, lh, pick = null;
+    // as wide as it likes first, then narrower: a narrow one fits between taller neighbours
+    for (const max of [150, 100, 70]) {
+      lines = wrapText(tight, max, FONT.small, measure, 4).map((l) => l.replace('\u0001', ' '));
+      lw = widest(lines, FONT.small, measure) + 4 + (a.step ? 22 : 0);
+      lh = lines.length * LH.edge;
+      for (let up = 0; !pick && bar.y - 6 - lh - up >= 20; up += 6) {
+        const y = bar.y - 6 - lh - up;
+        // over its bar first, then further to a side, where a short neighbour leaves room
+        pick = [ax - lw / 2, bar.x, bar.x + bar.w - lw, ...[30, 60, 90, 120].flatMap((d) => [ax - lw / 2 + d, ax - lw / 2 - d])].map((x) => ({ x, y, w: lw, h: lh })).find((b) => b.x >= plot.x && b.x + b.w <= W - 2 && !taken.some((t) => overlap(t, b, 3)));
+      }
+      if (pick) break;
+    }
+    pick ||= { x: Math.max(plot.x, Math.min(W - 2 - lw, ax - lw / 2)), y: Math.max(20, bar.y - 6 - lh), w: lw, h: lh };
+    taken.push(pick);
+    const tx = pick.x + (a.step ? 22 : 0) + (lw - (a.step ? 22 : 0)) / 2;
+    const leader = bar.y - (pick.y + lh) > 9 ? { x: r1(Math.max(pick.x + 6, Math.min(pick.x + lw - 6, ax))), y: r1(pick.y + lh + 2), x2: r1(ax), y2: r1(bar.y - 2) } : null;
+    return { key: `a:${i}`, i, step: a.step, x: r1(ax), y: r1(bar.y), bar: true, leader, label: { x: r1(tx), y: r1(pick.y), anchor: 'middle', lines, w: lw, h: lh, bx: r1(pick.x) } };
+  }
   const ann = (spec.annotations || []).map((a0, i) => {
     const r = resolveAnnotation(spec, a0);
     if (r.error) return null; // the gate refuses it; the page never draws it
     const a = { ...a0, x: r.x, y: r.y, label: r.label ?? '' };
+    // on a bar, the point is the top of its own bar, not the middle of the category's group
+    const of = type === 'bar' && r.derived ? sOut[a0.series == null ? 0 : typeof a0.series === 'number' ? a0.series : series.findIndex((q) => q.label === a0.series)] : null;
+    const bar = of?.bars[of.data.findIndex((d) => d[0] === r.x)];
+    if (bar) return barLabel(a, i, bar, r);
     const ax = sx(a.x), ay = sy(a.y);
     const lines = wrapText(a.label, Math.min(170, Math.max(110, plot.w * 0.45)), FONT.small, measure, 3);
     const lw = widest(lines, FONT.small, measure) + (a.step ? 22 : 0);
@@ -676,15 +710,15 @@ export function layoutChart(spec, { measure = approxMeasure, width = 680 } = {})
       return { x, y, w: lw, h: lh, anchor: h > 0 ? 'start' : h < 0 ? 'end' : 'middle', tx: h > 0 ? ax + 10 + (a.step ? 22 : 0) : h < 0 ? ax - 10 : ax };
     });
     const inside = (b) => b.x >= plot.x - 4 && b.x + b.w <= W - 4 && b.y >= 4 && b.y + b.h <= plot.y + plot.h - 2;
-    const free = (b) => !taken.some((t) => overlap(t, b, 2));
+    const free = (b) => !taken.some((t) => overlap(t, b, 8)); // (8: the page's letters may run wider than the measure here)
     const pick = spots.find((b) => inside(b) && !hitSeg(b) && free(b))
       || spots.filter((b) => inside(b) && free(b)).sort((a, b) => hits(a) - hits(b))[0] || spots.find(inside) || spots[0];
     taken.push(pick);
     return { key: `a:${i}`, i, step: a.step, x: r1(ax), y: r1(ay), label: { x: r1(pick.tx), y: r1(pick.y), anchor: pick.anchor, lines, w: lw, h: lh, bx: r1(pick.x) } };
   }).filter(Boolean);
   return {
-    kind: 'chart', type, width: W, height: H, plot,
-    xTicks: xT.map(([v, l]) => ({ x: r1(sx(v)), label: l })), yTicks: yLab.map(([v, l]) => ({ y: r1(sy(v)), label: l })),
+    kind: 'chart', type, width: W, height: H + under, plot,
+    xTicks: xT.map(([v, l], i) => ({ x: r1(sx(v)), label: l, lines: names ? names[i] : [l] })), yTicks: yLab.map(([v, l]) => ({ y: r1(sy(v)), label: l })),
     xTitle: `${spec.x?.label || ''}${unit(spec.x)}`, yTitle: `${spec.y?.label || ''}${unit(spec.y)}`,
     series: sOut, annotations: ann, baseline: r1(sy(Math.max(y0, 0))),
   };

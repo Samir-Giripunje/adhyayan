@@ -74,15 +74,16 @@ export function LessonDesk({ courseId, courseTitle, topicId, topic, L, wanted, b
   const sit = s && L.sittings.find((x) => x.from === s.i && x.n > 1);
   const back = saysLastTime(sit, sit && carriedTurns(topic).length, before, at);
   const carried = back ? carriedTurns(topic).filter((c) => c.screen < sit.from).map((c) => ({ id: c.turn.id, label: c.label, where: L.steps[c.screen].title, text: carriedText(c.turn, les.turn(L.steps[c.screen], c.then)) })) : [];
+  const worked = carried.filter((c) => c.text != null); // a record of what he skipped tells him nothing
   // one screen of the part may ask him for something he wrote down before: his answers come back once it is answered
   const asker = sit?.hideRecord != null ? L.steps[sit.hideRecord] : null;
   const held = !!asker && !les.isDone(asker) && !!asker.turn && phaseOf(asker.turn.block, asker.guess, les.turn(asker)) !== 'done';
   // he went on without a guess: what the first screen would have told him then stands over the second one
   const missed = L.opening && s?.n === 2 && !['locked', 'skipped'].includes(les.turn(L.steps[0])?.s) ? L.opening : null;
   const lead = html`${s?.n === 1 && notes && html`<div class="d-block d-notes">${notes}</div>`}
-    ${back && html`<div class="d-block d-last-time" data-testid="last-time"><h2>Last time</h2>${sit.recap_md && html`<${Block} block=${{ type: 'prose', md: sit.recap_md }} />`}
-      ${carried.length > 0 && (held ? html`<p class="d-soft" data-testid="last-time-held">What you worked out comes back here once you have answered ${asker === s ? 'the question below' : `“${asker.title}”`}.</p>`
-        : html`<${Block} block=${{ type: 'carried', title: 'What you worked out' }} rows=${carried} />`)}</div>`}
+    ${back && (sit.recap_md || held || worked.length > 0) && html`<details class="d-block d-last-time" data-testid="last-time"><summary><h2>Last time</h2></summary>${sit.recap_md && html`<${Block} block=${{ type: 'prose', md: sit.recap_md }} />`}
+      ${carried.length > 0 && held ? html`<p class="d-soft" data-testid="last-time-held">What you worked out comes back here once you have answered ${asker === s ? 'the question below' : `“${asker.title}”`}.</p>`
+        : worked.length > 0 && html`<${Block} block=${{ type: 'carried', title: 'What you worked out' }} rows=${worked} />`}</details>`}
     ${missed && html`<div class="d-block d-last-time" data-testid="desk-missed"><h2>The answer, in short</h2><${Item} id=${missed.id} ...${ctx}><${Block} block=${{ type: 'prose', md: missed.md }} /></${Item}></div>`}`;
 
   const shared = { les, L, topic, ctx, stage, root, back: to(at - 1), onward, sample, hrefOf: (x) => `${base}/${x.n}` };

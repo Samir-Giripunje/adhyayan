@@ -133,7 +133,7 @@ function ChartSvg({ L, ctx, spec }) {
   const u = (a) => (a?.unit ? ` ${a.unit}` : '');
   return html`
     ${L.yTicks.map((t) => html`<g class="dg-grid" key=${`y${t.y}`}><line x1=${p.x} x2=${p.x + p.w} y1=${t.y} y2=${t.y} /><text x=${p.x - 8} y=${t.y + 4} text-anchor="end">${t.label}</text></g>`)}
-    ${L.xTicks.map((t) => html`<g class="dg-grid x" key=${`x${t.x}`}><line x1=${t.x} x2=${t.x} y1=${p.y + p.h} y2=${p.y + p.h + 4} /><text x=${t.x} y=${p.y + p.h + 18} text-anchor="middle">${t.label}</text></g>`)}
+    ${L.xTicks.map((t) => html`<g class="dg-grid x" key=${`x${t.x}`}><line x1=${t.x} x2=${t.x} y1=${p.y + p.h} y2=${p.y + p.h + 4} />${Lines({ x: t.x, y: p.y + p.h + 18, lines: t.lines, lh: 15 })}</g>`)}
     <line class="dg-axis" x1=${p.x} x2=${p.x + p.w} y1=${L.baseline} y2=${L.baseline} />
     <text class="dg-atitle" x=${p.x - 4 < 0 ? 0 : 2} y="16">${L.yTitle}</text>
     <text class="dg-atitle" x=${p.x + p.w} y=${L.height - 6} text-anchor="end">${L.xTitle}</text>
@@ -145,7 +145,8 @@ function ChartSvg({ L, ctx, spec }) {
       ${s.end && html`<text class="dg-slabel" x=${s.end.x} y=${s.end.y + 4}>${s.label}</text>`}
     </g>`)}
     ${L.annotations.map((a, k) => html`<g ...${itemProps(a.key, ctx, L.series.length + k)} class=${cx('dg-item dg-ann', ctx.lit.has(a.key) && 'is-lit')} key=${a.key}>
-      <circle class="dg-ann-dot" cx=${a.x} cy=${a.y} r="5" />
+      ${!a.bar && html`<circle class="dg-ann-dot" cx=${a.x} cy=${a.y} r="5" />`}
+      ${a.leader && html`<line class="dg-leader" x1=${a.leader.x} y1=${a.leader.y} x2=${a.leader.x2} y2=${a.leader.y2} />`}
       ${Lines({ x: a.label.x, y: a.label.y + 12, lines: a.label.lines, lh: 15, cls: 'dg-atext', anchor: a.label.anchor })}
       ${a.step && html`<${Badge} x=${a.label.bx + 9} y=${a.label.y + 8} n=${a.step} />`}
     </g>`)}
@@ -252,7 +253,7 @@ export function Body({ block, at, width, room, hotKeys, onHover, zoom, svgRef, f
   if (block.kind === 'image') return html`<img class="dg-img" src=${s.src} alt=${block.alt} width=${s.width} height=${s.height} decoding="async" />`;
   if (block.kind === 'traceback') return html`<${TracebackView} spec=${s} width=${width} ...${tb || {}} />`;
   const svg = html`<${DiagramSvg} block=${block} width=${width} room=${room} play=${at} hotKeys=${hotKeys} onHover=${onHover} zoom=${zoom} svgRef=${svgRef} fault=${fault} onFault=${onFault} cut=${cut} />`;
-  if (block.kind === 'chart' && (s.series || []).length > 1) return html`<div class="dg-legend" aria-hidden="true">${s.series.map((x, k) => html`<span><i class=${`dg-sw s-${k % 4}`}></i>${x.label}</span>`)}</div>${svg}`;
+  if (block.kind === 'chart' && (s.series || []).length > 1) return html`<div class="dg-legend" data-type=${s.type || 'line'} aria-hidden="true">${s.series.map((x, k) => html`<span><i class=${`dg-sw s-${k % 4}`}></i>${x.label}</span>`)}</div>${svg}`;
   if (block.kind !== 'memory') return svg;
   const steps = s.steps || [];
   const snap = at >= 0 ? frames[at].snapshot : steps.length - 1;

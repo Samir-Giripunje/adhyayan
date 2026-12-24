@@ -77,16 +77,26 @@ test('never inside a run: going into recall or a practice set switches at once; 
   } finally { await s.close(); }
 });
 
+// The rise lasts under a second, and a busy machine looks later than that: the page itself notes it as the list appears.
+const spyEnter = (ctx) => ctx.addInitScript(() => {
+  new MutationObserver((_, watch) => {
+    const items = [...document.querySelectorAll('.pg-plots.enter-on .enter-item')];
+    if (!items.length) return;
+    window.__enter = { animations: items.reduce((n, el) => n + el.getAnimations().length, 0), delays: items.map((e) => getComputedStyle(e).animationDelay) };
+    watch.disconnect();
+  }).observe(document, { subtree: true, childList: true, attributes: true, attributeFilter: ['class'] });
+});
+
 test('lists rise in once: catalogue cards animate on first render, then never replay', async () => {
-  const s = await openWith(app, 'light', '#/', practiced());
+  const s = await openWith(app, 'light', '#/', practiced(), { setup: spyEnter });
   const { page } = s;
   try {
-    await page.getByTestId('explore-card').first().waitFor();
-    assert.ok(await anims(page, '.pg-plots.enter-on .enter-item') > 0, 'catalogue cards rise in');
-    const delays = await page.locator('.pg-plots .enter-item').evaluateAll((els) => els.map((e) => getComputedStyle(e).animationDelay));
+    await page.waitForFunction(() => window.__enter);
+    const { animations, delays } = await page.evaluate(() => window.__enter);
+    assert.ok(animations > 0, 'catalogue cards rise in');
     assert.ok(delays.every((d) => parseFloat(d) <= 0.24 + 1e-6), `a short stagger, capped (${delays.join(' ')})`);
-    await page.locator('.pg-plots.enter-on').waitFor({ state: 'detached', timeout: 900 }).catch(() => {}); // it goes after 700 ms; the old fixed wait was 900
-    assert.equal(await page.locator('.pg-plots.enter-on').count(), 0, 'the enter class is gone, so re-renders do not replay it');
+    await page.getByTestId('explore-card').first().waitFor();
+    await page.locator('.pg-plots.enter-on').waitFor({ state: 'detached' }); // the class goes, so re-renders do not replay it
     assertNoErrors(s.errors);
   } finally { await s.close(); }
 });

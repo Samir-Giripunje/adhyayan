@@ -109,18 +109,46 @@ export const asHeading = (md) => { const t = String(md || '').trim(); return t.l
 // The learner's own question as the heading, when the words end in one that can be read before the rest of them:
 // { head, rest } (rest: the words left to stand under it). A short prompt is all heading. head null: the words keep their
 // order and no big heading is made up over them ("Which one?" says nothing).
-const TAIL = /(?:^|[.!?:]["')*]?\s+|\n\n)((?:`[^`\n]*`|[^.!?`\n]|[.](?=\S))+\?)[ \t]*$/;
-const ASKS = /(?:^|[.!?]["')*]?[ \t]+|\n\n)((?:`[^`\n]*`|[^.!?`\n]|[.](?=\S))+\?)(?=\s|$)/g;
-const LEANS = /\b(it|its|they|them|their|this|these|those|that|then|here|so|same|instead|either|neither|else|other|both|he|she|his|her|him)\b|\bthe (two|three|first|second|third|rest|step|one|last one)\b|\b(now|which can|one\?)/i;
-const EMPTY = new Set('which what who how why where when is are was were does do did will would should can could may the a an of in on to and or but now also one answer right true best correct happens happen print prints printed output show shows say says be you your has have had must if anything with choice reason fine helps happened added worth more'.split(' '));
+const TAIL = /(?:^|[.!?:]["')*”’]*\s+|\n\n)((?:`[^`\n]*`|[^.!?`\n]|[.](?![\s"'”’)*]|$))+\?)[ \t]*$/;
+// (the same, taking a full stop before a quotation mark as part of the sentence: for a question that needs the quotation)
+const QUOTING = /(?:^|[.!?:]["')*]?\s+|\n\n)((?:`[^`\n]*`|[^.!?`\n]|[.](?=\S))+\?)[ \t]*$/;
+const ASKS_QUOTING = /(?:^|[.!?]["')*]?[ \t]+|\n\n)((?:`[^`\n]*`|[^.!?`\n]|[.](?=\S))+\?)(?=\s|$)/g;
+const paired = (x) => (x.match(/"/g) || []).length % 2 === 0 && (x.match(/“/g) || []).length === (x.match(/”/g) || []).length;
+const ASKS = /(?:^|[.!?]["')*”’]*[ \t]+|\n\n)((?:`[^`\n]*`|[^.!?`\n]|[.](?![\s"'”’)*]|$))+\?)(?=\s|$)/g;
+// Words that point back at something said before. A heading is read first, so a question that leans on them cannot be one.
+const LEANS = /\b(it|its|they|them|their|this|these|those|that|then|here|so|same|either|neither|instead|else|other|both|he|she|his|her|him)\b|\bthe (two|three|first|second|third|rest|step|one|last one)\b|\b(which can|(which|this|that|last|without|with|for|of|to|need|needs|has|have|add|use) one\?)|\bnow\b/;
+// The same words where they point at nothing outside the question: these are taken out before LEANS looks.
+const ORDINARY = [
+  /\bso that\b/g,
+  // "the server that holds the key", "a check that never runs": not "does that", "at that count", "stops that"
+  /\b(?!(?:do|does|did|is|are|was|at|in|on|of|for|with|to|from|by|about|after|before|and|or|but|if|when|why|what|how|stop|stops|fix|fixes|make|makes|cause|causes)\b)[\w'-]+,? that (?=(?:is|are|was|were|has|have|had|does|do|did|can|could|will|would|should|must|may|might|never|not|also|still|only|already|always|the|a|an|no|every|each|you|we|code|[a-z]+(?:s|ed))\b)/g,
+  /(?<=\bhow (?:many|much|long|big)\b[^,?]*)\b(?:is|are) that\b/g, // "How many requests a second is that at the peak?"
+  /\bthe first (?=(?!one\b)[a-z0-9_])/g, // "the first byte"; "the second place" is one the words have named
+  /\b(?:at )?the same (?=instant\b|time\b|moment\b|[^?]*\b(?:as|under|and)\b)/g,
+  /\bboth (?=(?:[\w'-]+ ){1,3}and\b)/g,
+  /\beither (?=(?:[\w'-]+ ){1,4}or\b)/g,
+  /\b(?:anything|anyone|everything|everyone|nothing|nobody|something|someone) else\b/g,
+  /\b(?:each other|other than)\b|(?<!\b(?:the|what) )\bother(?= [a-z])/g,
+  /(?<!\b(?:do|does|did|say|says|think) )\bso\b/g,
+  /(?<=(?:,|\band) )then\b/g,
+  /\bthis course(?:'s)?\b/g,
+];
+// "it" is the question's own thing when the question has named it: "… fix the program so that it prints 5?", "If a server dies, … its …"
+const NAMED = [/(\b(?:a|an|the|each|every) [\w'-]+\b[^?]*\b(?:so that|when|if|before|after|while|until|because) (?:[\w'-]+ )??)(?:it|its|they)\b/, /(^(?:if|when) (?:a|an|the|each|every) [^,]*,[^?]*?)\b(?:it|its|they)\b/];
+const EMPTY = new Set('which what who how why where when is are was were does do did will would should can could may the a an of in on to and or but now also one answer right true best correct happens happen print prints printed output show shows say says be you your has have had must if anything with choice reason fine helps happened added worth more what\'s'.split(' '));
+const HOW_LONG = /\bin (?:(?:one|two|three|four|a few) (?:or (?:two|three|four) )?)?(?:sentences?|words)\b/g; // how to answer says nothing about what is asked
 export function standsAlone(q) {
-  const t = String(q).replace(/`[^`]*`/g, ' code ').toLowerCase();
-  return !LEANS.test(t) && !/^\s*(and|but|or|so|now|also)\b/.test(t) && (t.match(/[a-z_']+/g) || []).filter((w) => !EMPTY.has(w)).length > 1;
+  const t = String(q).replace(/`[^`]*`/g, ' code ').replace(/\*\*/g, '').replace(/\s+/g, ' ').trim().toLowerCase();
+  let own = NAMED.reduce((x, re) => x.replace(re, '$1 '), t);
+  for (const re of ORDINARY) own = own.replace(re, ' ');
+  // "now" is an ordinary word, except at the end, where it points at what has changed: "Which limit is reached first now?"
+  if (!/\bnow\?$/.test(own)) own = own.replace(/\bnow\b/g, ' ');
+  return !LEANS.test(own) && !/^(and|but|or|so|now|also)\b/.test(t) && (t.replace(HOW_LONG, ' ').match(/[a-z_']+/g) || []).filter((w) => !EMPTY.has(w)).length > 1;
 }
 // A question the words begin with is the heading, also with "this" in it: nothing stood before it. With a program beside
 // them, "What does this print?" is one wherever it stands.
-const FIRST = /^((?:`[^`\n]*`|[^.!?`\n]|[.](?=\S))+\?)(?=\s|$)/;
-const PRINTS = /(?:^|[.!?]["')*]?[ \t]+|\n\n)(What does (?:this(?: program| script| code)?|it) print\?)(?=\s|$)/;
+const FIRST = /^((?:`[^`\n]*`|[^.!?`\n]|[.](?![\s"'”’)*]|$))+\?)(?=\s|$)/;
+const PRINTS = /(?:^|[.!?]["')*”’]*[ \t]+|\n\n)(What does (?:this(?: program| script| code)?|it) print\?)(?=\s|$)/;
 const saysSomething = (q) => !/\bone\?$/.test(q) && (q.replace(/`[^`]*`/g, ' code ').toLowerCase().match(/[a-z_']+/g) || []).some((w) => !EMPTY.has(w));
 // (only where it stood is closed up: the blank lines inside a program are its own)
 function without(t, at, q) {
@@ -132,18 +160,22 @@ export function headingOf(md, { beside = false } = {}) {
   const whole = asHeading(t);
   if (whole) return { head: whole, rest: '' };
   const first = FIRST.exec(t)?.[1];
-  if (first && first.length <= 110 && !/^([-*|#>]|\d+\.)/.test(first) && saysSomething(first)) return { head: first, rest: t.slice(first.length).trim() };
+  if (first && first.length <= 110 && paired(first) && !/^([-*|#>]|\d+\.)/.test(first) && saysSomething(first)) return { head: first, rest: t.slice(first.length).trim() };
   const prose = t.replace(/```[\s\S]*?(```|$)/g, (f) => ' '.repeat(f.length));
   const prints = (beside || /(^|\n)```(python|py)\b/.test(t)) && PRINTS.exec(prose); // (several programs stand beside it too)
   if (prints) return { head: prints[1], rest: without(t, prints.index + prints[0].indexOf(prints[1]), prints[1]) };
   const m = TAIL.exec(t);
   const q = m?.[1].trim();
-  const fits = (x) => x && x.length <= 110 && !/^([-*|#>]|\d+\.)/.test(x) && standsAlone(x);
-  if (fits(q)) return { head: q, rest: t.slice(0, t.lastIndexOf(q)).trimEnd() };
+  const fits = (x) => x && x.length <= 130 && !/^([-*|#>]|\d+\.)/.test(x) && standsAlone(x);
+  const quoting = fits(q) ? q : QUOTING.exec(t)?.[1].trim(); // "A teammate says: "Add an NS record." What is the fix?" asks as one
+  if (fits(q) || (quoting !== q && fits(quoting) && paired(quoting))) return { head: quoting, rest: t.slice(0, t.lastIndexOf(quoting)).trimEnd() };
   if (q) return { head: null, rest: t };
   // the question may come first, the program or what it printed after it: the last question in the text outside them
-  const asked = [...prose.matchAll(ASKS)].at(-1);
-  if (!asked || !fits(asked[1].trim())) return { head: null, rest: t };
+  let asked = [...prose.matchAll(ASKS)].at(-1);
+  if (!asked || !fits(asked[1].trim())) {
+    asked = [...prose.matchAll(ASKS_QUOTING)].at(-1);
+    if (!asked || !fits(asked[1].trim()) || !paired(asked[1])) return { head: null, rest: t };
+  }
   const at = asked.index + asked[0].indexOf(asked[1]);
   return { head: asked[1].trim(), rest: without(t, at, asked[1]) };
 }
