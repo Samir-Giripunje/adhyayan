@@ -465,3 +465,9 @@ export function turnFeedbackWords(block) {
   if (block?.form === 'open') text.push(...(s.rubric || []).map((r) => r?.md), s.model_md, s.pushback?.md, s.pushback?.model_md);
   return words(text.filter((x) => x != null).map(mdText).join(' '));
 }
+
+// ── a slider's number as it is shown ──
+const decs = (x) => (String(x ?? '').split('.')[1] || '').length;
+export const fmtNum = (s, v) => (Number.isFinite(+v) ? (+v).toFixed(Math.max(decs(s.step), decs(s.min))) : '');
+export const unitGap = (u) => (!u ? '' : /^[%°]/.test(u) ? u : ` ${u}`);
+export const withUnit = (s, v) => `${fmtNum(s, v)}${unitGap(s.unit)}`;

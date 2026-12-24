@@ -102,6 +102,8 @@ export const variantFor = (block, mine) => {
   return vs.find((v) => v.system === mine) || vs.find((v) => covers(v.system, mine)) || vs[0] || null;
 };
 // A first guess at the learner's system from the browser (they can change it; the choice is kept in settings).
+// The learner's system: what they picked once, else what this computer looks like.
+export const mySystem = (settings) => (LEARNER_SYSTEMS.includes(settings?.system) ? settings.system : guessSystem());
 export function guessSystem(nav = typeof navigator !== 'undefined' ? navigator : {}) {
   const p = `${nav.userAgentData?.platform || ''} ${nav.platform || ''} ${nav.userAgent || ''}`.toLowerCase();
   if (/win/.test(p)) return 'windows-cmd';

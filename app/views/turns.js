@@ -2,99 +2,20 @@
 // and in a screen lesson an open answer: app/views/open.js), the guess that opens it and the points that close it. Nothing here is scored or recorded as an answer: app/core/turn.js grades a
 // turn only to say "Right." or to show the answer. A wrong check gets the reason and another go; after two, "Show me".
 // Styles: app/css/flow.css. Every form is in the style guide (#/dev/kit?dev=1, "Lesson flow").
-import { html, useState, useEffect, useRef, Md, mdToHtml, cx, Icon } from '../lib.js';
+import { html, useState, useEffect, useRef, Md, cx, Icon } from '../lib.js';
 import { optionVerdict } from '../core/items.js';
-import { gradeTurn, recased, answerOfTurn, initialTurn, snap, normOutput, normText, isTyped, fmtAmount, moveItem, orderMoved, ORDER_HINT } from '../core/turn.js';
-import { OpenTurn, cleanOpen } from './open.js';
+import { gradeTurn, answerOfTurn, initialTurn, snap, normOutput, normText, isTyped, fmtAmount, moveItem, orderMoved, ORDER_HINT, fmtNum, withUnit, unitGap } from '../core/turn.js';
+import { freshTurn, attempted, turnSig, cleanTurn, cleanGuess } from '../core/kept.js';
+import { ChoiceMd } from './desk/choice.js';
+import { OpenTurn } from './open.js';
 import { Button, IconButton, Segmented, Select, Input, Textarea } from './kit.js';
 import { CodeBlock, CodeBox } from './code.js';
 import { pyTokens } from '../core/codehtml.js';
-import { unmark as plain, hashOf } from '../core/util.js';
+import { unmark as plain } from '../core/util.js';
 import { Tick } from './ui.js';
 
+export { freshTurn, attempted, turnSig, cleanTurn, cleanGuess };
 const S = (b) => b?.spec || {};
-const decs = (x) => (String(x ?? '').split('.')[1] || '').length;
-export const fmtNum = (s, v) => (Number.isFinite(+v) ? (+v).toFixed(Math.max(decs(s.step), decs(s.min))) : '');
-const unitGap = (u) => (!u ? '' : /^[%°]/.test(u) ? u : ` ${u}`);
-export const withUnit = (s, v) => `${fmtNum(s, v)}${unitGap(s.unit)}`;
-
-// One state per turn, saved with the learner's place: v (the value), s (idle · wrong · right · shown), n (wrong checks).
-export const freshTurn = (block) => ({ v: initialTurn(block), s: 'idle', n: 0 });
-export const attempted = (rec) => !!rec && (rec.s !== 'idle' || rec.n > 0);
-
-// ── saved state against changed content ─────────────────────────────────────────────────────────────────────────────
-// A saved answer comes back only onto the same question: the page keeps a short signature of the content beside each
-// saved state (hashOf), and a value of the wrong shape for the question as it is now never reaches a form.
-export { hashOf };
-export const turnSig = (block) => hashOf({ form: block?.form, spec: block?.spec ?? null });
-const isObj = (x) => !!x && typeof x === 'object' && !Array.isArray(x);
-const isStr = (x) => typeof x === 'string';
-export function validTurnValue(block, v) {
-  const s = S(block);
-  switch (block?.form) {
-    case 'pick': {
-      const ids = new Set((s.options || []).map((o) => o.id));
-      return s.multi ? Array.isArray(v) && v.every((x) => ids.has(x)) && new Set(v).size === v.length : v === '' || (isStr(v) && ids.has(v));
-    }
-    case 'number': return s.typed === true ? isStr(v) && v.length <= 80 : typeof v === 'number' && Number.isFinite(v) && v >= s.min && v <= s.max;
-    case 'open': return isObj(v) && isStr(v.text) && (v.again == null || isStr(v.again)) && (v.ticks == null || (isObj(v.ticks) && Object.values(v.ticks).every((x) => typeof x === 'boolean')));
-    case 'order': {
-      const ids = (s.items || []).map((x) => x.id);
-      return Array.isArray(v) && v.length === ids.length && new Set(v).size === v.length && ids.every((id) => v.includes(id));
-    }
-    case 'sort': {
-      const items = new Set((s.items || []).map((x) => x.id));
-      const buckets = new Set((s.buckets || []).map((b) => b.id));
-      return isObj(v) && Object.keys(v).every((k) => items.has(k) && buckets.has(v[k]));
-    }
-    case 'fill': return isObj(v) && Object.keys(v).every((k) => {
-      const b = (s.blanks || []).find((x) => String(x.id) === k);
-      return !!b && isStr(v[k]) && (!b.options || v[k] === '' || b.options.map(String).includes(v[k]));
-    });
-    case 'output': return isStr(v) && (!s.options || v === '' || s.options.includes(v));
-    default: return false;
-  }
-}
-// A saved turn as it can be shown now, or null (then the turn starts fresh).
-export function cleanTurn(block, rec) {
-  if (block?.form === 'open') return cleanOpen(block, rec, validTurnValue(block, rec?.v));
-  if (!isObj(rec) || !['idle', 'wrong', 'right', 'shown'].includes(rec.s)) return null;
-  const n = Number.isInteger(rec.n) && rec.n >= 0 ? rec.n : 0;
-  if (rec.s === 'shown') return { v: answerOfTurn(block), s: 'shown', n };
-  if (!validTurnValue(block, rec.v)) return null;
-  const g = gradeTurn(block, rec.v);
-  if (rec.s === 'right' && !g.correct) { const v = recased(block, rec.v); return v ? { v, s: 'right', n } : null; }
-  if (rec.s === 'wrong' && !g.complete) return null;
-  return { v: rec.v, s: rec.s, n };
-}
-export function cleanGuess(block, rec) {
-  if (!isObj(rec) || !['idle', 'locked', 'skipped'].includes(rec.s)) return null;
-  const ok = validTurnValue(block, rec.v);
-  if (rec.s === 'skipped') return { v: ok ? rec.v : initialTurn(block), s: 'skipped' };
-  if (!ok || (rec.s === 'locked' && !gradeTurn(block, rec.v).complete)) return null;
-  return { v: rec.v, s: rec.s };
-}
-
-// Text inside a choice (a button, a row that moves, a sort item): formatting only. Links and glossary terms become
-// plain text, so there is never a control inside a control.
-const plainCache = new Map();
-function choiceHtml(src) {
-  const key = String(src ?? '');
-  if (plainCache.has(key)) return plainCache.get(key);
-  const t = document.createElement('template');
-  t.innerHTML = mdToHtml(key, true);
-  for (const el of t.content.querySelectorAll('a, button, input, select, textarea, label, details, summary, [tabindex], [href]')) {
-    const span = document.createElement('span');
-    if (el.classList.contains('term')) span.className = 'term-text';
-    span.append(...el.childNodes);
-    el.replaceWith(span);
-  }
-  const out = t.innerHTML;
-  plainCache.set(key, out);
-  return out;
-}
-export const ChoiceMd = ({ src }) => html`<span class="md-inline fl-choice-md" dangerouslySetInnerHTML=${{ __html: choiceHtml(src) }}></span>`;
-
 // "Try again" keeps what was right and clears what was not.
 function keepRight(block, v, marks) {
   const s = S(block);

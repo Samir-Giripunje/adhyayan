@@ -1,7 +1,7 @@
 // The stops of a lesson that are no screens: the warm-up before it, the end of a part, and what to keep at the end.
 import { html, Md, useState, useLayoutEffect } from '../../lib.js';
 import { Key, Mark, Scene } from '../../looks/kit.js';
-import { Item } from '../flow.js';
+import { Item } from './item.js';
 import { Deeper } from '../topic.js';
 import { AskedBefore } from '../section.js';
 import { BridgeBlock } from '../lesson.js';

@@ -9,7 +9,7 @@ import { OWN_FILES, fileHref, lessonPlace, peekOf } from '../../looks/data.js';
 import { Beads } from '../../looks/rows.js';
 import { pyLines } from '../../core/codehtml.js';
 import { lastRun, lastLines, when } from './ran.js';
-import { nextLine, nextButton } from '../home.js';
+import { nextLine, nextButton } from './next-words.js';
 import { useLessons, stateOf } from '../generate.js';
 import { useChange, BuildingLine } from '../change.js';
 import { ownFile } from '../../files.js';

@@ -6,7 +6,7 @@ import { html, useRef, useState, Md } from '../../lib.js';
 import { metKcs } from '../../learner.js';
 import { finishedSay, tonight } from '../../core/house.js';
 import { useCourseStory } from '../../looks/data.js';
-import { nextButton } from '../home.js';
+import { nextButton } from './next-words.js';
 import { useStore } from '../../store.js';
 import { usePages, World, Guide } from '../../looks/pages.js';
 import { useLight } from '../../looks/theme.js';

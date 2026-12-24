@@ -1,7 +1,8 @@
 import { PY_MODE, ensurePythonMode } from '../core/pymode.js';
 import { labelVisible } from '../core/tracker.js';
 import { html, useState, useEffect, useRef, Md, cx, Icon, rng, shuffle } from '../lib.js';
-import { gradeItem, isAnswered, emptyResponse, rendererFor, leftRows, rightChoices, COMPLEXITY_CLASSES, normBigO, optionVerdict, shownCode } from '../core/items.js';
+import { gradeItem, isAnswered, emptyResponse, rendererFor, leftRows, rightChoices, COMPLEXITY_CLASSES, normBigO, optionVerdict, shownCode, displayOptions, AR } from '../core/items.js';
+import { fetchHeldOut } from '../held-out.js';
 import { moveItem, ORDER_HINT } from '../core/turn.js';
 import { traceCells } from '../core/stock.js';
 import { runPython, warmPython } from '../runner.js';
@@ -14,14 +15,8 @@ import { Tick, ticked } from './ui.js';
 import { CodeBox, shownKind } from './code.js';
 
 export const KIND_LABEL = { single: 'Single choice', multi: 'Multiple correct', numeric: 'Numerical', passage: 'Passage', assert_reason: 'Assertion–Reason', match: 'Match the columns', order: 'Put in order', predict_output: 'Predict the output', trace: 'Trace the table', complexity: 'Complexity', estimate: 'Estimate', pattern_id: 'Name the pattern', case: 'Your call', debug: 'Debug', code: 'Code', design: 'Design', explain: 'Explain' };
-export const AR = { a: 'Both true, and R explains A', b: 'Both true, but R does not explain A', c: 'A is true, R is false', d: 'A is false, R is true' };
-
 export function Rung({ n }) {
   return html`<span class="rung-pips" title=${`Rung L${n}`}>${[1, 2, 3, 4, 5].map((i) => html`<i class=${cx(i <= n && 'on', `r${i}`)}></i>`)}<small>L${n}</small></span>`;
-}
-
-export function displayOptions(item, seed) {
-  return item.kind === 'assert_reason' ? item.options : shuffle(item.options, rng(seed ? `opts:${seed}:${item.id}` : `opts:${item.id}`));
 }
 
 function ChoiceR({ item, value, set, res, locked, seed }) {
@@ -154,11 +149,6 @@ function TextR({ item, value, set, res, locked }) {
 }
 
 const RENDER = { choice: ChoiceR, value: ValueR, order: OrderR, match: MatchR, grid: GridR, parts: PartsR, code: CodeR, text: TextR };
-
-export async function fetchHeldOut(item) {
-  const [file, key] = (item.tests?.held_out_ref || '').split('#');
-  try { const r = await fetch(`atlas/topics/${item.topic}/${file}`, { cache: 'no-cache' }); return r.ok ? (await r.json())[key] || [] : []; } catch { return []; }
-}
 
 export function rendererOf(item, profiles) {
   return RENDER[rendererFor(item, profiles || { kinds: KINDS_FALLBACK }) || RENDERER_BY_KIND[item.kind]] || null;

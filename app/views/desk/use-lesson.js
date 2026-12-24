@@ -3,9 +3,9 @@
 // which screens are done.
 import { useState, useRef, useMemo } from '../../lib.js';
 import { getDraft, setDraft } from '../../store.js';
-import { restoreScreens, thenKey } from '../screens.js';
-import { cellSig, picSig, foldSig } from '../flow.js';
-import { turnSig, hashOf } from '../turns.js';
+import { restoreScreens, thenKey, turnSig, picSig, foldSig } from '../../core/kept.js';
+import { cellSig } from '../../core/cell.js';
+import { hashOf } from '../../core/util.js';
 import { stopsOf, openAt } from '../../core/stops.js';
 
 const isObj = (x) => !!x && typeof x === 'object' && !Array.isArray(x);

@@ -16,7 +16,7 @@ import { Button, Card, Chip, Tag, EmptyState, Loading, Skeleton, SkeletonText } 
 import { FlowLesson } from './flow.js';
 import { LessonDesk } from './desk/page.js';
 import { ScreenLesson } from './screens.js';
-import { hashOf } from './turns.js';
+import { hashOf } from '../core/util.js';
 
 export function bridgesFor(derived, topic, migration, moved = null) {
   const blocks = new Set((topic.parts || []).flatMap((p) => p.beats.flatMap((b) => b.blocks.map((x) => x.id))));

@@ -1,12 +1,13 @@
 import { useEffect } from './lib.js';
-import { getState, getContent, getDerived, setSetting, now } from './store.js';
+import { getState, getContent, getDerived, setSetting, now, todayIndex } from './store.js';
+import { unitTestState } from './core/unittest.js';
 import { todayPlan, recordPlan, itemDone, itemLookup, servableItems } from './plan.js';
 import { papersFor } from './core/obligations.js';
 import { nextTopics, setCap } from './core/planner.js';
 import { freezeSet, isCodeTask, codeMinutes, codeTasks, exitRows, askable } from './core/assemble.js';
 import { isWritten, writtenMinutes } from './core/written.js';
 import { dateOf } from './core/cal.js';
-import { nextStep, stepCopy, testNote, coursePath, lessonName, dueActivities, aheadOf, topicDone } from './core/next.js';
+import { nextStep, stepCopy, testNote, coursePath, lessonName, dueActivities, aheadOf, topicDone, earlierWords } from './core/next.js';
 import { dueProject, dueMixed } from './core/project.js';
 import { sectionsOf, poolFor, skippedOf, handsOnOn, anchorOf } from './core/sections.js';
 import { statusOf, KINDS } from './kinds/index.js';
@@ -178,4 +179,23 @@ export function onwardFrom(courseId, after, opts) {
 
 export function useRecordPlan(courseId, n) {
   useEffect(() => { if (n.fresh) recordPlan(n.plan); }, [courseId, n.fresh, n.plan.total, n.plan.D_day]);
+}
+
+// What "what's next" for the course is called and where it goes (the same words as the result screens' Next link).
+// `after`: the lessons just left; when those are ahead of the plan, `plan` is the way back to it.
+export function courseNext(courseId, after = null, opts) {
+  const { n, ahead } = onwardFrom(courseId, after, opts);
+  if (ahead) return { label: ahead.label, href: ahead.href, n, plan: { label: earlierWords(n), href: `#/next/${courseId}` } };
+  const label = n.item ? `Next: ${n.copy.title}` : n.unwritten ? 'Next lesson' : n.later ? `Next time: ${n.later.title}` : 'Back to your course';
+  return { label, href: `#/next/${courseId}`, n };
+}
+
+// The unit test's start link: when the plan has it, or when every lesson is done and the learner is ahead of the plan.
+export function testHrefFor(n, E, courseId, unitId) {
+  const model = n.model;
+  const it = [n.item, ...(n.plan?.items || [])].find((x) => x?.kind === 'paper' && x.ob?.kind === 'unit' && (x.ob.unit || model.info[x.ob.entries?.[0]?.id]?.unit) === unitId);
+  if (it) return hrefFor(it, model, E, courseId);
+  const s = unitTestState(model, E, unitId, todayIndex());
+  if (s.status === 'started') return `#/test/${s.attempt}`;
+  return s.status === 'due' || s.status === 'early' ? `#/test/start/${encodeURIComponent(`unit:${unitId}`)}` : null;
 }

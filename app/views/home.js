@@ -9,7 +9,7 @@ import { setCtx } from './tutor.js';
 import { ExploreRow, ExploreCard, Emblem, shortTitle, unstarted, gridCols, spanOf } from './explore.js';
 import { useChange, BuildingLine } from './change.js';
 import { useLessons, stateOf } from './generate.js';
-import { nextLessonLine } from '../core/genstate.js';
+import { nextLine, nextButton } from './pages/next-words.js';
 import { Button, Input, Chip, Card, Loading, Skeleton, SkeletonText } from './kit.js';
 import { pollMs } from '../core/poll.js';
 import { useCatalog, CatalogSection, UpdatesLine } from './catalog.js';
@@ -232,14 +232,6 @@ export function BuildPage({ id }) {
 }
 
 
-export function nextLine(n, state = 'none') {
-  if (n.finished && !['activity', 'project'].includes(n.item?.kind)) return 'You have finished every topic. Reviews keep it fresh.';
-  if (n.unwritten) return nextLessonLine(state, !!n.practice);
-  if (!n.item) return n.later ? `Done for today. Next time: ${n.later.title}` : 'Done for today.';
-  return `Next: ${n.copy.title}${n.copy.min ? ` · ${n.copy.min} min` : ''}`;
-}
-
-export const nextButton = (n) => (n.item ? 'Continue' : n.practice ? 'Practice' : n.unwritten ? 'Continue' : n.later ? 'Keep going' : 'Open course');
 // From Home, an unwritten next lesson opens the prompt to generate it; the course page offers Generate itself.
 const homeHref = (n, courseId) => (n.unwritten && !n.practice ? `#/next/${courseId}` : n.href);
 

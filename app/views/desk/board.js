@@ -5,7 +5,7 @@ import { html, useRef, useEffect, useLayoutEffect, useMemo } from '../../lib.js'
 import { Ic, Scene, Surface, on } from '../../looks/kit.js';
 import { quietMotion } from '../../motion.js';
 import { boardOf, boardOfItem } from '../../core/board.js';
-import { Item } from '../flow.js';
+import { Item } from './item.js';
 import { Block } from './words.js';
 
 export const useBoard = (entries, deps) => useMemo(() => boardOf(entries.filter(Boolean)), deps);

@@ -6,9 +6,8 @@ import { Ic, Key, Mark, Surface, on } from '../../looks/kit.js';
 import { codeHtml, pyLines } from '../../core/codehtml.js';
 import { kindOf, blockKind, joinsAbove, kindLabel, copyText } from '../../core/codekind.js';
 import { folds, foldSummary } from '../../core/cell.js';
-import { SYSTEMS, LEARNER_SYSTEMS, covers, variantFor } from '../../core/screens.js';
-import { mySystem } from '../systems.js';
-import { Item } from '../flow.js';
+import { SYSTEMS, LEARNER_SYSTEMS, covers, variantFor, mySystem } from '../../core/screens.js';
+import { Item } from './item.js';
 
 const Prose = ({ block }) => html`<${Md} class="d-block d-prose" src=${block.md} />`;
 

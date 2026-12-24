@@ -15,15 +15,16 @@ import { html, useState, useEffect, useRef, Md, cx, Icon } from '../lib.js';
 import { getDraft, setDraft } from '../store.js';
 import { quietMotion } from '../motion.js';
 import { Block, BridgeBlock, Worked } from './lesson.js';
+import { Item } from './desk/item.js';
 import { useBeatCtx, Deeper } from './topic.js';
 import { AskedBefore } from './section.js';
 import { StepBar, useScreenBack } from './stepbar.js';
 import { Button, Card, Tag, Segments } from './kit.js';
-import { Turn, GuessCard, RecapCard, attempted, turnSig, cleanTurn, cleanGuess, hashOf } from './turns.js';
-import { cleanPics } from './diagram.js';
+import { Turn, GuessCard, RecapCard } from './turns.js';
+import { attempted, turnSig, cleanTurn, cleanGuess, cleanPics, picSig, foldSig } from '../core/kept.js';
 import { Held } from './screens.js';
 import { isCell, isTask, cleanCell, cellTried, folds, cellSig } from '../core/cell.js';
-import { keepsState, picShape } from '../core/diagram.js';
+import { keepsState } from '../core/diagram.js';
 
 // A try step's turn card already says "Your turn", so the step has no kicker of its own.
 const KICKER = { example: 'Example', worked: 'Worked example' };
@@ -36,14 +37,8 @@ const workedOf = (s) => (s.block?.block.type === 'worked_example' ? s.block.bloc
 const cellOf = (s) => (isCell(s.block?.block) ? s.block.block : null);
 const picOf = (s) => (keepsState(s.block?.block) ? s.block.block : null);
 const foldOf = (s) => (folds(s.block?.block) ? s.block.block : null);
-// A saved cell or picture comes back only onto the same content: a cell's starter and check, a picture's steps.
-export { cellSig };
-export const picSig = (b) => hashOf(picShape(b));
-// A collapsed code block the learner opened stays open while its code is the same.
-export const foldSig = (b) => hashOf({ code: b.code, lang: b.lang });
-
 // A saved draft, made to fit the lesson as it is now.
-export function restore(raw, L, finished) {
+function restore(raw, L, finished) {
   const d = isObj(raw) ? raw : {};
   const RECAP = L.steps.length + 1;
   const turns = {}, worked = {}, cells = {}, pics = {}, opened = {};
@@ -73,13 +68,6 @@ export function restore(raw, L, finished) {
   let recap = d.recap === true && at === RECAP;
   if (finished) { at = RECAP; recap = true; }
   return { at, guess, turns, worked, cells, pics, opened, recap, all: d.all === true };
-}
-
-// A block in the page: the wrapper the tutor, notes and the selection toolbar know, then its tutor explanations.
-export function Item({ id, beat, topic, bridges, children, class: klass }) {
-  const index = beat?.blocks.findIndex((x) => x.id === id) ?? -1;
-  const mine = bridges.filter((b) => b.anchor.block === id && b.status !== 'reverted');
-  return html`<div class=${cx('block-wrap', klass)} id=${id} data-block-id=${id} data-block-index=${index} data-content>${children}</div>${mine.map((br) => html`<${BridgeBlock} key=${br.id} br=${br} topic=${topic} layer=${beat?.part} />`)}`;
 }
 
 function Continue({ next, skip, onClick }) {

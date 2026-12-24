@@ -8,7 +8,7 @@ import { caseRows, casesTest, readCases } from '../../core/cases.js';
 import { forFile, taskFile } from '../../core/task.js';
 import { givenOf } from '../../core/given.js';
 import { programOf } from '../../core/cell.js';
-import { fetchHeldOut } from '../items.js';
+import { fetchHeldOut } from '../../held-out.js';
 
 const LOST = 'The rest of the checks could not be loaded, so this does not count yet. Your program is kept: press Run again in a moment.';
 

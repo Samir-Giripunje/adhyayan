@@ -22,64 +22,23 @@ import { useBeatCtx, Deeper } from './topic.js';
 import { AskedBefore } from './section.js';
 import { StepBar, useScreenBack } from './stepbar.js';
 import { Button, Tag, Segments } from './kit.js';
-import { Turn, GuessCard, RecapCard, attempted, turnSig, cleanTurn, cleanGuess } from './turns.js';
-import { Item, cellSig, picSig, foldSig } from './flow.js';
-import { cleanPics } from './diagram.js';
+import { Turn, GuessCard, RecapCard } from './turns.js';
+import { attempted, turnSig, picSig, foldSig, thenKey, sitKey, restoreScreens } from '../core/kept.js';
+import { Item } from './desk/item.js';
 import { inCheck } from './tutor.js';
 import { go } from '../learner.js';
-import { isCell, isTask, cleanCell, cellTried, folds } from '../core/cell.js';
+import { isCell, isTask, cellTried, folds, cellSig } from '../core/cell.js';
 import { blockKind, joinsAbove } from '../core/codekind.js';
 import { steppedFrom } from '../core/diagram.js';
 import { carriedTurns, carriedText, compactCarried } from '../core/screens.js';
 
 const draftKey = (courseId, topicId) => `screens:${courseId}:${topicId}`;
-const isObj = (x) => !!x && typeof x === 'object' && !Array.isArray(x);
-const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
 const stepKey = (s) => s.key;
 const cellsOf = (s) => s.blocks.map((x) => x.block).filter((b) => isCell(b));
 const picsOf = (s) => s.blocks.map((x) => x.block).filter((b) => b.type === 'diagram' && steppedFrom(b));
 // In the whole lesson, what follows a question not yet tried is its reply: it opens on a click.
 export function Held({ on, children }) {
   return on ? html`<details class="held" data-testid="held"><summary>Show what comes after your answer</summary>${children}</details>` : children;
-}
-const cleanAny = (block, rec, guess) => (guess ? cleanGuess(block, rec) : cleanTurn(block, rec));
-// a screen's second turn (then) is kept beside its first, under the screen's key with ":then"
-export const thenKey = (s) => `${stepKey(s)}:then`;
-const sitKey = (L, sit) => L.steps[sit.from] ? stepKey(L.steps[sit.from]) : `sit${sit.n}`;
-
-// A saved draft, made to fit the lesson as it is now. at: screens revealed (1…N), N + 1 once the recap is out.
-// carried: after a course update, the cells whose starter did not change, with the signatures they had before
-// (reanchor.json, bridge/install.mjs). What was typed in one comes back; its verdict is for the new check to give.
-export function restoreScreens(raw, L, finished, carried = null) {
-  const d = isObj(raw) ? raw : {};
-  const N = L.steps.length;
-  const turns = {}, skips = {}, cells = {}, pics = {}, recall = {}, jumped = {}, sitRecaps = {}, opened = {};
-  const keep = (into, k, block, saved, guess) => { if (block && isObj(saved) && saved.sig === turnSig(block)) { const c = cleanAny(block, saved, guess); if (c) into[k] = { ...c, sig: saved.sig }; } };
-  for (const s of L.steps) {
-    const k = stepKey(s);
-    keep(turns, k, s.turn?.block, isObj(d.turns) ? d.turns[k] : null, s.guess);
-    keep(turns, thenKey(s), s.then?.block, isObj(d.turns) ? d.turns[thenKey(s)] : null, s.then?.guess);
-    keep(skips, k, s.skip?.block, isObj(d.skips) ? d.skips[k] : null, false);
-    for (const c of cellsOf(s)) {
-      const cs = isObj(d.cells) ? d.cells[c.id] : null;
-      if (!isObj(cs)) continue;
-      const same = cs.sig === cellSig(c);
-      if (!same && !carried?.[c.id]?.includes(cs.sig)) continue;
-      const x = cleanCell(c, same || cs.s === 'idle' ? cs : { ...cs, s: 'ran' });
-      if (x) cells[c.id] = { ...x, sig: cellSig(c) };
-    }
-    for (const p of picsOf(s)) { const ps = isObj(d.pics) ? d.pics[p.id] : null; if (isObj(ps) && ps.sig === picSig(p)) { const x = cleanPics(p, ps); if (x) pics[p.id] = { ...x, sig: ps.sig }; } }
-    if (isObj(d.jumped) && d.jumped[k] === true) jumped[k] = true;
-    for (const x of s.blocks) if (folds(x.block) && isObj(d.opened) && d.opened[x.id] === foldSig(x.block)) opened[x.id] = d.opened[x.id];
-  }
-  for (const r of L.recall) keep(recall, r.block.id, r.block, isObj(d.recall) ? d.recall[r.block.id] : null, true);
-  for (const sit of L.sittings) if (sit.recap && isObj(d.sitRecaps) && d.sitRecaps[sitKey(L, sit)] === true) sitRecaps[sitKey(L, sit)] = true;
-  let at = d.place === 'recap' ? N + 1 : L.steps.find((s) => stepKey(s) === d.place)?.n;
-  if (at == null) at = clamp(Number.isInteger(d.at) ? d.at : 1, 1, N + 1);
-  let recap = d.recap === true && at === N + 1;
-  let recallDone = !L.recall.length || d.recallDone === true || at > 1;
-  if (finished) { at = N + 1; recap = true; recallDone = true; }
-  return { at, recallDone, recall, turns, skips, jumped, cells, pics, opened, recap, sitRecaps, all: d.all === true };
 }
 
 // The answers a carried block shows again, kept short: one line for each answer, and an answer that is longer opens to its

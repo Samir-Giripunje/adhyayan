@@ -7,9 +7,9 @@
 //   a question checked when he asks for it. Not right: the reason, and another go; after two, "Show me".
 import { html, Md, useRef, useState, useEffect } from '../../lib.js';
 import { Ic, Key, Mark, on } from '../../looks/kit.js';
-import { ChoiceMd, cleanTurn, cleanGuess, freshTurn, fmtNum, withUnit } from '../turns.js';
-import { cleanOpen, freshOpen } from '../open.js';
-import { gradeTurn, answerOfTurn, initialTurn, isTyped, moveItem, fmtAmount, snap, normOutput } from '../../core/turn.js';
+import { ChoiceMd } from './choice.js';
+import { cleanTurn, cleanGuess, freshTurn, cleanOpen, freshOpen } from '../../core/kept.js';
+import { gradeTurn, answerOfTurn, initialTurn, isTyped, moveItem, fmtAmount, snap, normOutput, fmtNum, withUnit } from '../../core/turn.js';
 import { pyTokens } from '../../core/codehtml.js';
 import { unmark as plain } from '../../core/util.js';
 import { getState } from '../../store.js';

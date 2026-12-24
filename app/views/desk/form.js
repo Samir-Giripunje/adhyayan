@@ -7,8 +7,8 @@ import { leftRows, rightChoices, optionVerdict, COMPLEXITY_CLASSES, normBigO, re
 import { traceCells } from '../../core/stock.js';
 import { afterVerdict } from '../../core/task.js';
 import { unmark as plain } from '../../core/util.js';
-import { displayOptions, AR } from '../items.js';
-import { ChoiceMd } from '../turns.js';
+import { displayOptions, AR } from '../../core/items.js';
+import { ChoiceMd } from './choice.js';
 import { Order } from './question.js';
 
 

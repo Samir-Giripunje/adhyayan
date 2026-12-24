@@ -10,8 +10,8 @@ import { layoutMemory, approxMeasure } from '../../core/diagram-layout.js';
 import { playSteps, steppedFrom, pauseBefore, veilCut, diagramText, PLAYABLE } from '../../core/diagram.js';
 import { targetKey } from '../../core/traceback.js';
 import { pyLines } from '../../core/codehtml.js';
-import { Body, cleanPics, measure, useFonts, pauseDone } from '../diagram.js';
-import { turnSig, cleanTurn, freshTurn } from '../turns.js';
+import { Body, measure, useFonts } from '../diagram.js';
+import { turnSig, cleanTurn, freshTurn, cleanPics, pauseDone } from '../../core/kept.js';
 import { phaseOf } from '../../core/stops.js';
 import { Question } from './question.js';
 
