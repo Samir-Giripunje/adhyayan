@@ -206,21 +206,23 @@ function sizeNode(n, kind, measure, horizontal, tall) {
 
 // tall: for a picture of few boxes in a large room: the sign over the name, and the words on the arrows in short lines
 // Where the words on two arrows would cover each other, the boxes stand further apart, until they don't.
-function placeGraph(g, spec, kind, measure, orient, tall = false) {
+function placeGraph(g, spec, kind, measure, orient, tall = false, snug = 0) {
   let first = null;
   for (const more of [0, 24, 48, 80, 120, 170]) {
-    const L = placeOnce(g, spec, kind, measure, orient, tall, more);
+    const L = placeOnce(g, spec, kind, measure, orient, tall, more, snug);
     const words = L.edges.map((e) => e.label).filter(Boolean);
     if (!words.some((a, i) => words.slice(i + 1).some((b) => overlap(a, b)))) return L;
     first ||= L;
   }
   return first;
 }
-function placeOnce(g, spec, kind, measure, orient, tall, more) {
+function placeOnce(g, spec, kind, measure, orient, tall, more, snug) {
   const H = orient === 'LR';
   const groups = (kind === 'architecture' ? spec.zones : spec.groups) || [];
   const { layers, chains } = orderLayers(g.nodes, g.dag, g.layer, groups);
   const sized = Object.fromEntries(g.nodes.map((n) => [n.id, { ...n, ...sizeNode(n, kind, measure, H, tall) }]));
+  // the closest way: boxes less padded and a thinner edge round the whole
+  if (snug === 2) for (const x of Object.values(sized)) x.h = Math.max(36, x.h - 10);
   const labelBox = (e) => {
     if (!e.label) return null;
     const lines = wrapText(e.label, tall ? 70 : 130, FONT.edge, measure, tall ? 3 : 2);
@@ -241,7 +243,7 @@ function placeOnce(g, spec, kind, measure, orient, tall, more) {
   const GPAD_ = 14, GLABEL_ = 22;
   const gapAfter = layers.map((_, li) => {
     if (li === layers.length - 1) return 0;
-    let need = H ? (tall ? 54 : 64) : 52;
+    let need = H ? (tall || snug ? 54 : 64) : [52, 30, 22][snug || 0];
     for (const e of g.edges) {
       const chain = chains.get(e.pairOf ?? e.i) || [];
       const a = g.layer[chain[0]], b = g.layer[chain[chain.length - 1]];
@@ -249,7 +251,7 @@ function placeOnce(g, spec, kind, measure, orient, tall, more) {
       const box = lbl[e.i];
       if (!box) continue;
       const twin = g.edges.find((x) => x.pairOf === (e.pairOf ?? e.i) || (e.pairOf != null && x.i === e.pairOf));
-      need = Math.max(need, H ? box.w + (tall ? 26 : 34) : (twin ? 2 * box.h + 20 : box.h + 34));
+      need = Math.max(need, H ? box.w + (tall || snug ? 26 : 34) : (twin ? 2 * box.h + 20 : box.h + [34, 16, 8][snug || 0]));
     }
     // top to bottom: the next layer's group label and the groups' padding sit in this gap too
     if (!H) need += (layers[li].some((id) => groupOf[id] != null) ? GPAD_ : 0) + (layers[li + 1].some((id) => groupOf[id] != null) ? GPAD_ + GLABEL_ : 0);
@@ -279,7 +281,7 @@ function placeOnce(g, spec, kind, measure, orient, tall, more) {
     return { at, size: c };
   });
   layers.forEach((l, li) => { const off = (maxCross - spans[li].size) / 2; l.forEach((id) => { crossAt[id] = spans[li].at[id] + off; }); });
-  const M = 20;
+  const M = snug === 2 ? 4 : 20;
   const topPad = !H && groups.length ? GLABEL : 0;
   const box = (id) => {
     const li = g.layer[id] ?? +layers.findIndex((l) => l.includes(id));
@@ -384,30 +386,55 @@ const FEW = 5;
 export const bigOf = (L) => ((L.nodes?.length || 9) <= FEW ? 1.62 : BIG);
 export const scaleIn = (L, room) => Math.min(bigOf(L), room.w / L.width, room.h / L.height);
 
-// room: { w, h } the picture has a whole pane to itself. One of few boxes then stands in it as large as it can.
+// room: { w, h } the picture has a whole pane to itself. One of few boxes then stands in it as large as it can. One that
+// would not stand whole in it with letters at their own size is drawn closer together, or the other way round.
 export function layoutGraph(spec, { kind = 'flow', measure = approxMeasure, width = 680, orient, room } = {}) {
   const g = buildGraph(spec);
   const want = orient || spec.direction || 'LR';
   if (room && g.nodes.length <= FEW) {
     const plain = layoutGraph(spec, { kind, measure, width, orient });
     const tall = placeGraph(g, spec, kind, measure, plain.orient, true);
-    return scaleIn(tall, room) > scaleIn(plain, room) * 1.04 ? tall : plain;
+    return whole(scaleIn(tall, room) > scaleIn(plain, room) * 1.04 ? tall : plain);
   }
   const a = placeGraph(g, spec, kind, measure, want);
-  if (orient || spec.direction === 'TB' || a.width <= width) return a;
-  const b = placeGraph(g, spec, kind, measure, want === 'LR' ? 'TB' : 'LR');
-  const scale = (L) => Math.min(1, width / L.width);
-  // keep the author's direction while it reads at 85% or more; otherwise turn it if that fits better
-  return scale(a) < 0.85 && scale(b) > scale(a) + 0.02 ? b : a;
+  if (orient) return a;
+  if (room) return whole(a.width <= Math.max(width, room.w) ? a : turned(a));
+  if (spec.direction === 'TB' || a.width <= width) return a;
+  return turned(a);
+
+  function turned(first) {
+    if (spec.direction === 'TB') return first;
+    const b = placeGraph(g, spec, kind, measure, want === 'LR' ? 'TB' : 'LR');
+    const scale = (L) => Math.min(1, width / L.width);
+    // keep the author's direction while it reads at 85% or more; otherwise turn it if that fits better
+    return scale(first) < 0.85 && scale(b) > scale(first) + 0.02 ? b : first;
+  }
+  function whole(first) {
+    const fits = (L) => L.width <= room.w && L.height <= room.h;
+    if (!room || fits(first)) return first;
+    const other = first.orient === 'LR' ? 'TB' : 'LR';
+    const ways = [[first.orient, 1], [first.orient, 2], [other, 0], [other, 1], [other, 2]].map(([o, snug]) => placeGraph(g, spec, kind, measure, o, false, snug));
+    const found = ways.find(fits);
+    if (found) return found;
+    // nothing stands whole: the narrowest way that keeps the letters' size, and of those the least tall
+    return [first, ...ways].filter((L) => L.width <= room.w).sort((x, y) => x.height - y.height)[0] || first;
+  }
 }
 
 // ── sequence ────────────────────────────────────────────────────────────────────────────────────────────────────────
 // Compact type for a narrow screen: labels one step smaller, so a five-party exchange still reads at 390 px.
 export const COMPACT = { label: { size: 12, weight: 600 }, sub: { size: 11, mono: true }, edge: { size: 11, weight: 500 }, small: { size: 11, weight: 500 } };
-export function layoutSequence(spec, { measure = approxMeasure, width = 680 } = {}) {
+export function layoutSequence(spec, opts = {}) {
+  const L = sequenceAt(spec, opts);
+  // too wide even with the lanes close: the smaller type, which is still 11 px, before the whole is shrunk
+  if (L.compact || L.width <= Math.max(opts.width || 680, opts.room?.w || 0)) return L;
+  const c = sequenceAt(spec, { ...opts, compact: true });
+  return c.width < L.width ? c : L;
+}
+function sequenceAt(spec, { measure = approxMeasure, width = 680, compact = false } = {}) {
   const ps = spec.participants || [];
   const ix = Object.fromEntries(ps.map((p, i) => [p.id, i]));
-  const narrow = width < 520;
+  const narrow = compact || width < 520;
   const F = narrow ? COMPACT : FONT;
   const lh = narrow ? { label: 15, sub: 14, edge: 14 } : { label: LH.label, sub: LH.sub, edge: LH.edge };
   const lane = (width - 32) / Math.max(1, ps.length);

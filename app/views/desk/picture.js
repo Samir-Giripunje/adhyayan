@@ -20,6 +20,20 @@ import { fit } from '../../core/picture-fit.js';
 import { Question } from './question.js';
 import { useRoom } from './small.js';
 
+// Whether the box cuts off the end of its drawing: then the page says so, and offers the whole.
+function useGoesOn(box) {
+  const [on_, set] = useState(false);
+  useLayoutEffect(() => {
+    const el = box.current;
+    if (!el) return undefined;
+    const look = () => set(el.scrollHeight > el.clientHeight + 4);
+    const watch = new ResizeObserver(look);
+    for (const x of [el, ...el.children]) watch.observe(x);
+    look();
+    return () => watch.disconnect();
+  });
+  return on_;
+}
 const COUNT = { memory: 'Step', sequence: 'Message', flow: 'Arrow' };
 const BIG = 1.42;     // a drawing is never blown up further than this
 const isText = (v) => /^[rbf]?['"]/.test(String(v));
@@ -157,6 +171,7 @@ export function Picture({ block, state, onState, lit, shown = true, again, child
   const p = pictureAt(block, state);
   const box = useRef();
   const room = useRoom(box);
+  const goesOn = useGoesOn(box);
   const { spec } = block;
   const L = useLayoutOf(block);
   const [large, setLarge] = useState(false);               // a wide drawing with small words may take the whole window
@@ -178,6 +193,15 @@ export function Picture({ block, state, onState, lit, shown = true, again, child
   const walked = p.stepped && (p.leads || state?.free != null);
   // a fault he puts further down is brought into view
   useEffect(() => { if (pics?.fault && room.w > 0) box.current.querySelector('.dg-fz.is-on')?.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }, [pics?.fault, room.w > 0]);
+  // walked through a drawing taller than its room: the arrow he is at stays in view (the names of a sequence stay on top)
+  useEffect(() => {
+    if (!walked || block.kind === 'memory' || !box.current) return;
+    const el = box.current, m = el.querySelector('svg:not(.dg-heads) .is-lit:has(.dg-mtext, .dg-ntext, .dg-atext)');
+    if (!m) return;
+    const r = m.getBoundingClientRect(), b = el.getBoundingClientRect(), heads = el.querySelector('.dg-heads')?.getBoundingClientRect().height || 0;
+    if (r.bottom > b.bottom - 8) el.scrollTop += r.bottom - b.bottom + 24;
+    else if (r.top < b.top + heads) el.scrollTop -= b.top + heads - r.top + 8;
+  }, [p.at, room.h, goesOn]);
   const linked = useLinked(block, box, { step: walked ? f?.step ?? null : null, shown });
   const memory = block.kind === 'memory';
   const step = memory ? spec.steps[p.at] : null;
@@ -201,9 +225,10 @@ export function Picture({ block, state, onState, lit, shown = true, again, child
         <p class="d-picture-says" aria-live="polite"><span class="d-picture-count">${COUNT[block.kind] || 'Step'} ${p.at + 1} of ${p.frames.length}</span> <span>${f?.caption}</span></p>
         <${Key} name="step" after="right" lit=${lit === 'step'} place="step" disabled=${p.last} data-testid="desk-step" onClick=${next}>${p.open ? 'Skip this one' : `Next ${(COUNT[block.kind] || 'Step').toLowerCase()}`}</${Key}>`
       : html`<p class="d-picture-says">${block.caption_md && html`<${Md} inline src=${block.caption_md} />`}${block.kind === 'image' && html` <span class="d-soft">${[spec.credit, spec.licence].filter(Boolean).join(' · ')}</span>`}</p>
-        ${block.kind === 'image' && (large || spec.width > room.w * 1.08) && html`<${Key} name="larger" data-testid="desk-larger" onClick=${() => setLarge(!large)}>${large ? 'Back to the lesson' : 'Larger'}</${Key}>`}
         ${resting && html`<${Key} name="step" after="right" data-testid="desk-step-through" onClick=${() => go({ free: 0 })}>Step through it</${Key}>`}`}
+      ${(large || (block.kind === 'image' && spec.width > room.w * 1.08)) && html`<${Key} name="larger" data-testid="desk-larger" onClick=${() => setLarge(!large)}>${large ? 'Back to the lesson' : 'Larger'}</${Key}>`}
     </footer>
+    ${goesOn && !large && block.kind !== 'image' && html`<p class="d-picture-more" data-testid="desk-goes-on">The picture goes on below. <button type="button" class="d-link" data-testid="desk-see-whole" onClick=${() => setLarge(true)}>See it whole</button></p>`}
     ${p.stepped && !resting && block.caption_md && html`<p class="d-picture-more"><${Md} inline src=${block.caption_md} /></p>`}
     ${lines.length > 0 && html`<details class="d-in-words"><summary>In words</summary><ol>${lines.map((l) => html`<li>${l}</li>`)}</ol></details>`}
   </${Surface}>`;

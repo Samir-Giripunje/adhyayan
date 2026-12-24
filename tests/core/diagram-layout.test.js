@@ -197,3 +197,19 @@ test('the words on two arrows never cover each other: the boxes stand further ap
   const words = layoutGraph(spec, { width: 460 }).edges.map((e) => e.label);
   for (const [i, a] of words.entries()) for (const b of words.slice(i + 1)) assert.ok(!boxesOverlap(a, b), `${a.lines} / ${b.lines}`);
 });
+
+test('a picture too tall for its pane is drawn closer together before anything of it is cut off', () => {
+  const spec = { direction: 'TB', nodes: ['a', 'b', 'c', 'd', 'e', 'f', 'g'].map((id) => ({ id, label: `Step ${id}` })), edges: ['ab', 'bc', 'cd', 'de', 'ef', 'fg'].map((e) => ({ from: e[0], to: e[1] })) };
+  const usual = layoutGraph(spec, {});
+  const room = { w: 700, h: usual.height - 60 };
+  const snug = layoutGraph(spec, { room, width: 680 });
+  assert.ok(snug.height <= room.h && snug.width <= room.w, `${snug.width}×${snug.height} in ${room.w}×${room.h}`);
+  assert.equal(layoutGraph(spec, { room: { w: 700, h: 2000 }, width: 680 }).height, usual.height, 'with room enough nothing changes');
+});
+
+test('a sequence too wide for its pane takes the smaller type before it is shrunk', () => {
+  const participants = ['Fan browser', 'Edge proxy', 'App server', 'Payment service', 'NAT gateway', 'Payment company'].map((label, i) => ({ id: `p${i}`, label, sub: '10.0.0.12' }));
+  const spec = { participants, messages: [{ from: 'p0', to: 'p5', label: 'charge' }] };
+  const L = layoutSequence(spec, { width: 680, room: { w: 700, h: 500 } });
+  assert.equal(L.compact, true);
+});

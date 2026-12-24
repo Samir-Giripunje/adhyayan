@@ -460,6 +460,8 @@
   .d-drawing :is(.dg-mtext, .dg-atext, .dg-glabel) { fill: var(--ink-2); stroke: var(--panel); }
   .d-drawing .dg-note rect { fill: var(--well); stroke: var(--line-2); }
   .d-drawing .dg-ntext { font-size: 11.5px; fill: var(--ink-2); }
+  .d-drawing .dg-compact .dg-label { font-size: var(--fs-xs); }
+  .d-drawing .dg-compact .dg-ntext { font-size: var(--fs-2xs); }
   .d-drawing .dg-dim .dg-item:not(.is-lit, .dg-part) { opacity: .3; }
   .d-drawing .dg-dim .dg-item[data-past]:not(.is-lit) { opacity: 1; }
   .d-drawing .dg-item.is-lit .dg-wire { stroke: var(--dg-hot); stroke-width: 2.6; }
