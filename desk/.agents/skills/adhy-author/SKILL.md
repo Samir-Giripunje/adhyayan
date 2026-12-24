@@ -237,7 +237,7 @@ More examples, one per kind: `desk/.agents/skills/adhy-visual/SKILL.md`.
 
 ### Widgets
 
-A widget (`block` of an `explain` or `example` step) earns its place only when moving it produces the insight; otherwise use a typed diagram, or none. `{ type: "visual", id: "v-<slug>", widget, params, title?, goal_md, alt (≥ 20 chars), tasks: [{ id: "t1", prompt, when, aha_md }] }`. A **new lesson** uses one of the twelve **generic** widgets below. When **revising** a lesson that already has a purpose-built widget of its course, keep it (its `widget`, `params` and tasks) and only fix task wording that refers to things the lesson no longer has. `when` is `{ "all": [conditions] }` or `{ "any": [conditions] }`, condition `{ var, op: < <= > >= == != between, value }`. **Gate G6:** every task is false at the initial params and reachable by deliberate input; give 1–3 tasks.
+A widget (`block` of an `explain` or `example` step) earns its place only when moving it produces the insight; otherwise use a typed diagram, or none. `{ type: "visual", id: "v-<slug>", widget, params, title?, goal_md, alt (≥ 20 chars), tasks: [{ id: "t1", prompt, when, aha_md }] }`. A **new lesson** uses one of the thirteen **generic** widgets below. When **revising** a lesson that already has a purpose-built widget of its course, keep it (its `widget`, `params` and tasks) and only fix task wording that refers to things the lesson no longer has. `when` is `{ "all": [conditions] }` or `{ "any": [conditions] }`, condition `{ var, op: < <= > >= == != between, value }`. **Gate G6:** every task is false at the initial params and reachable by deliberate input; give 1–3 tasks.
 
 | widget | params | state vars | initial state |
 |---|---|---|---|
@@ -253,6 +253,7 @@ A widget (`block` of an `explain` or `example` step) earns its place only when m
 | `plot` | `x: { label, min, max }`, `y?`, `sliders: [{ name, label, min, max, step, value }]`, `curves: [{ label, expr in x and slider names }]` | each slider | the slider values |
 | `queue-sim` | `profile: [{ until, rate }]` (the peak), `arrivals` (a second, after it), `workers`, `job_s` (each a number or a slider `{ value, min, max, step, label? }`), `horizon`, `y_max?`, `peak_word?`, `peak_label?`, `last_label?`, `x_label?`, `y_label?`, `answer?` (a "This is my answer" button label) | `workers`, `job_s`, `arrivals`, `drain`, `backlog_end`, `wait_last`, `clears_after` (0 never builds up, −1 never), `grows`, `stays`, `answered` | from the params; `answered` 0 |
 | `hash-ring` | `size`, `servers: [{ id, label?, pos }]`, `spare?` (servers the learner can switch on), `keys: [{ id, label?, pos }]`, `compare_mod?` | `servers`, `moved`, `moved_pct`, `mod_moved`, `max_load`, `added`, `removed` | nothing moved, nothing added or removed |
+| `quorum-boxes` | `copies` (3 to 5 names), `old`, `new`, `saved?`, `asked?`, `save_label?`, `ask_label?`, `hears_label?` | `saved`, `asked` (how many), `hears_new`, `hears_old` (0/1), `tried` (choices tried at these two sizes), `missed` (1 if one heard only the old) | the `saved` and `asked` given; that choice counts as tried |
 
 ### Also required
 

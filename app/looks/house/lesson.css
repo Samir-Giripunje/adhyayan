@@ -582,6 +582,18 @@
   .d-tool .d-picture-more { padding-top: 8px; border-top: 1px solid var(--line); }
   .d-tool-stage { padding: 6px 22px 16px; }
   .d-by-row { gap: 6px; }
+  /* copies: a box that got the save is a lit window; asking one puts a ring round it */
+  .d-tool .gv-quorum { --qb-got: var(--mark); --qb-ask: var(--syn-call); --qb-miss: var(--bad); }
+  .d-tool .qb-copy { background: var(--well); }
+  .d-tool .qb-copy[data-got] { background: linear-gradient(180deg, var(--trace-wash), var(--well)); border-color: var(--mark-line); }
+  .d-tool .qb-tap { border-radius: var(--r-key); background: var(--raise); color: var(--ink-2); }
+  .d-tool .qb-tap:focus-visible { outline: 2.5px solid var(--mark-line); }
+  .d-tool .qb-tap[data-row="saved"][aria-pressed="true"] { background: var(--warm); border-color: var(--key-2); color: var(--key-ink); box-shadow: var(--key-edge); }
+  .d-tool .qb-tap[data-row="asked"][aria-pressed="true"] { color: var(--ink); background: color-mix(in oklab, var(--qb-ask) 22%, var(--well)); border-color: var(--qb-ask); }
+  @media (hover: hover) { .d-tool .qb-tap:hover { filter: brightness(1.08); } }
+  .d-tool .qb-answer { background: var(--well); }
+  .d-tool .qb-board { padding-top: 4px; border-top: 1px solid var(--line); }
+  @media (max-height: 859px) { .d-page .d-tool[data-kind="quorum-boxes"] > .d-tool-stage { padding-block: 6px 8px; } .d-tool[data-kind="quorum-boxes"] .d-tool-goal { padding-bottom: 6px; } }
   .d-by { width: 30px; height: 30px; border-radius: 50%; background: var(--raise); box-shadow: inset 0 0 0 1px var(--line-2); color: var(--ink); font: 600 17px/1 var(--font-text); }
   .d-by:hover { background: var(--raise-2); }
   .d-by:focus-visible { outline: 2.5px solid var(--mark-line); outline-offset: 2px; }

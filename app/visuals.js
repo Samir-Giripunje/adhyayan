@@ -2,6 +2,7 @@ import { html, useState, useEffect, useRef, useMemo, Md, cx, clamp } from './lib
 import { evalOutputs, compileExpr } from './core/expr.js';
 import { queueModel, queueParams, queueControls, queueVars, queueReadouts, queueOrigin, fmtQ } from './core/queue.js';
 import { ringParams, ringState, ringVars } from './core/ring.js';
+import { quorumParams, quorumHears, quorumSizes, quorumTry, quorumBoard, quorumVars } from './core/quorum.js';
 import { niceTicks, fmtNum } from './core/diagram-layout.js';
 import { plotLabelled, plotMarkers } from './core/vstate.js';
 import { Button } from './views/kit.js';
@@ -328,6 +329,66 @@ function HashRingBody({ P, onState }) {
   </div>`;
 }
 
+// ── quorum boxes ───────────────────────────────────────────────────────────────────────────────────────────────────
+// Copies of one value side by side (app/core/quorum.js). The learner taps which of them got a save and which a read
+// asks, sees at once what the read hears, and a board keeps count of what they have tried. It states no rule: the
+// finding is theirs. Each column is one copy, so a box and its two keys stand under each other.
+const PIPS_MAX = 36;
+function QuorumBoxes({ params = {}, onState }) {
+  let P;
+  try { P = quorumParams(params); } catch (e) { return html`<p class="small warn-text">These copies cannot be drawn (${e.message}).</p>`; }
+  return html`<${QuorumBody} P=${P} onState=${onState} />`;
+}
+function QuorumBody({ P, onState }) {
+  const start = () => ({ saved: P.saved, asked: P.asked, log: quorumTry({}, P.saved, P.asked) });
+  const [s, setS] = useState(start);
+  const vars = quorumVars(s.saved, s.asked, s.log);
+  const touch = useReport(onState, vars, [s.saved.join(), s.asked.join(), vars.tried]);
+  const tap = (which, name) => {
+    touch();
+    setS((was) => {
+      const next = { ...was, [which]: P.copies.filter((c) => (c === name ? !was[which].includes(c) : was[which].includes(c))) };
+      return { ...next, log: quorumTry(was.log, next.saved, next.asked) };
+    });
+  };
+  const reset = () => { touch(); setS(start()); };
+  const hears = quorumHears(s.saved, s.asked);
+  const is = !s.asked.length ? 'none' : hears.new && hears.old ? 'both' : hears.new ? 'new' : 'old';
+  const said = { none: 'Nobody was asked.', both: `${P.new} and ${P.old}`, new: `only ${P.new}`, old: `only ${P.old}` }[is];
+  const holds = (c) => (s.saved.includes(c) ? P.new : P.old);
+  const board = quorumBoard(P, s.log);
+  const atStart = s.saved.join() === P.saved.join() && s.asked.join() === P.asked.join() && board.length <= 1 && (board[0]?.tried ?? 0) <= 1;
+  const row = (which, label, on, off) => html`<span class="qb-label" data-row=${which}>${label}</span>
+    ${P.copies.map((c) => { const yes = s[which].includes(c); return html`<button type="button" class="qb-tap" key=${`${which}-${c}`} data-row=${which} data-id=${c} data-testid=${`qb-${which === 'saved' ? 'save' : 'ask'}`} aria-pressed=${yes} aria-label=${`${label}: ${c}`} onClick=${() => tap(which, c)}><i class="qb-tick" aria-hidden="true"></i><span aria-hidden="true">${yes ? on : off}</span></button>`; })}`;
+  return html`<div class="gv gv-quorum" data-testid="quorum-boxes" data-hears=${is} style=${`--cols:${P.copies.length}`}>
+    <div class="qb-grid">
+      <span class="qb-label qb-head">Copies now</span>
+      ${P.copies.map((c) => html`<div class="qb-copy" key=${c} data-testid="qb-copy" data-id=${c} data-got=${s.saved.includes(c) ? '' : undefined} data-asked=${s.asked.includes(c) ? '' : undefined}>
+        <span class="qb-name">${c}</span><b class="qb-value">${holds(c)}</b><span class="qb-age">${s.saved.includes(c) ? 'new' : 'old'}</span></div>`)}
+      ${row('saved', P.saveLabel, 'got it', 'didn’t')}
+      ${row('asked', P.askLabel, 'asked', 'not asked')}
+    </div>
+    <div class="qb-answer" data-hears=${is} data-testid="qb-hears" role="status" aria-live="polite" aria-atomic="true">
+      <span class="qb-answer-l">${P.hearsLabel}</span>
+      <strong class="qb-answer-v">${said}</strong>
+      <span class="qb-from">${s.asked.map((c) => html`<span class="qb-chip" key=${c} data-new=${s.saved.includes(c) ? '' : undefined}>${c} says <b>${holds(c)}</b></span>`)}</span>
+    </div>
+    <div class="qb-board" data-testid="qb-board">
+      <div class="qb-board-head"><h3>What you have tried</h3>
+        ${board.length > 0 && html`<p class="qb-legend" aria-hidden="true"><span class="qb-pips"><i data-pick="new"></i>heard ${P.new}</span><span class="qb-pips"><i data-pick="old"></i>only ${P.old}</span></p>`}
+        <${Button} size="sm" variant="ghost" icon="undo" data-testid="qb-reset" disabled=${atStart} onClick=${reset}>Start again</${Button}></div>
+      ${board.length === 0 ? html`<p class="qb-empty">Ask a copy and it is noted here.</p>` : html`<ul>${board.map((l) => {
+    const verdict = l.onlyOld ? `only ${P.old} in ${l.onlyOld}` : l.tried === l.total ? `never only ${P.old}` : `no “only ${P.old}” yet`;
+    return html`<li key=${l.size} data-testid="qb-line" data-size=${l.size} data-now=${s.asked.length && l.size === quorumSizes(s.saved, s.asked) ? '' : undefined} data-missed=${l.onlyOld ? '' : undefined} data-all=${l.tried === l.total ? '' : undefined}>
+          <span class="qb-pair">save on ${l.saved}, asked ${l.asked}</span>
+          <span class="qb-pips" aria-hidden="true">${l.total <= PIPS_MAX ? Array.from({ length: l.total }, (_, i) => html`<i data-pick=${i >= l.tried ? undefined : l.picks[i] ? 'new' : 'old'}></i>`) : html`<span class="qb-bar" style=${`--at:${(l.tried / l.total) * 100}%`}></span>`}</span>
+          <span class="qb-count">${l.tried} of ${l.total}</span>
+          <span class="qb-verdict">${verdict}</span></li>`;
+  })}</ul>`}
+    </div>
+  </div>`;
+}
+
 export const GENERIC = {
   calc: { Component: Calc, vars: { '<input>': 'each input by name', '<output>': 'each output by name' }, params: 'inputs: [{name, label, value, step?, min?, max?}], outputs: [{name, label, expr, digits?}]', generic: true },
   flow: { Component: Flow, vars: { step: 'current step (0-based, −1 before start)', visited: 'steps visited' }, params: 'steps: [{label, detail_md?}]', generic: true },
@@ -341,4 +402,5 @@ export const GENERIC = {
   timeline: { Component: Timeline, vars: { step: 'current event (0-based)' }, params: 'events: [{label, md?}]', generic: true },
   'queue-sim': { Component: QueueSim, vars: { workers: 'workers', job_s: 'seconds per job', arrivals: 'arrivals a second after the peak', drain: 'jobs started a second', backlog_end: 'jobs waiting when the peak ends', wait_last: 'seconds the last job of the peak waits', clears_after: 'seconds after the peak until no job waits (0 never builds up, −1 never)', grows: '1 if the backlog grows for ever', stays: '1 if it never shrinks', answered: 'workers at the last “This is my answer” (0 before)' }, params: 'profile: [{until, rate}], arrivals, workers, job_s (each a number or {value, min, max, step, label}), horizon, origin? ("start", "peak_end" or seconds: the one time zero for the chart, its markers and the readouts), y_max?, peak_word?, peak_label?, last_label?, x_label?, y_label?, answer?', generic: true },
   'hash-ring': { Component: HashRing, vars: { servers: 'servers on', moved: 'keys moved since the start', moved_pct: 'moved as % of keys', mod_moved: 'keys hash mod N would move', max_load: 'most keys on one server', added: 'spare servers switched on', removed: 'starting servers switched off' }, params: 'size, servers: [{id, label?, pos}], spare?: [...], keys: [{id, label?, pos}], compare_mod?', generic: true },
+  'quorum-boxes': { Component: QuorumBoxes, vars: { saved: 'copies that got the save', asked: 'copies the read asks', hears_new: '1 if the read hears the new value', hears_old: '1 if the read hears the old value', tried: 'different choices tried at the present pair of sizes', missed: '1 if one of those heard only the old value' }, params: 'copies (3 to 5 names), old, new, saved?, asked?, save_label?, ask_label?, hears_label?', generic: true },
 };

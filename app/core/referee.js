@@ -1,3 +1,4 @@
+import { quorumWords } from './quorum.js';
 import { diagramSummary } from './diagram.js';
 import { gradeItem } from './items.js';
 import { isV2, isFlow, v2Parts, flowParts, mdText, V2_FIELDS, FLOW_FIELDS, V2_BEAT } from './lesson.js';
@@ -197,7 +198,8 @@ function questionText(q, answers) {
   return `${q.prompt_md}${(q.options || []).length ? `\n${q.options.map((o) => `- ${o.id}) ${o.md}${answers ? ` ${o.correct ? '(correct)' : ''} ${o.why_md || ''}` : ''}`).join('\n')}` : ''}`;
 }
 
-const visualText = (v) => (v.type === 'diagram' ? diagramSummary(v) : v.type === 'compare' ? `**${v.title}** | ${(v.columns || []).join(' | ')}\n${(v.rows || []).map((r) => r.join(' | ')).join('\n')}` : `[visual: ${v.widget}] ${mdText(v.goal_md)} (${v.alt})`);
+const toolWords = (v) => (v.widget === 'quorum-boxes' ? ` ${quorumWords(v.params)}` : '');
+const visualText = (v) => (v.type === 'diagram' ? diagramSummary(v) : v.type === 'compare' ? `**${v.title}** | ${(v.columns || []).join(' | ')}\n${(v.rows || []).map((r) => r.join(' | ')).join('\n')}` : `[visual: ${v.widget}] ${mdText(v.goal_md)} (${v.alt})${toolWords(v)}`);
 function v2Text(t, { answers }) {
   const v = t.how?.visual;
   return [`# ${t.title}`, `\n## Answer\n${mdText(t.answer)}`, t.example && `\n## Example\n${mdText(t.example)}`,
@@ -269,7 +271,7 @@ export function lessonText(topic, { answers = false } = {}) {
           case 'worked_example': lines.push(`**Worked example: ${x.title}** ${x.problem_md}\n${(x.steps || []).map((s, i) => `${i + 1}. ${typeof s === 'string' ? s : s.md || s.text || JSON.stringify(s)}`).join('\n')}\nAnswer: ${x.answer_md}`); break;
           case 'math': lines.push(`$${x.tex}$ ${x.explain_md}`); break;
           case 'code': lines.push(`\`\`\`${x.lang}\n${x.code}\n\`\`\``); break;
-          case 'visual': lines.push(`[visual: ${x.widget}] ${x.goal_md} (${x.alt})`); break;
+          case 'visual': lines.push(`[visual: ${x.widget}] ${x.goal_md} (${x.alt})${toolWords(x)}`); break;
           case 'diagram': lines.push(diagramSummary(x)); break;
           case 'compare': lines.push(`**${x.title}** | ${(x.columns || []).join(' | ')}\n${(x.rows || []).map((r) => (Array.isArray(r) ? r.join(' | ') : JSON.stringify(r))).join('\n')}`); break;
           default: break;
