@@ -157,3 +157,13 @@ test('a step that asks for a change is not ticked backwards by a run of the prog
   assert.deepEqual(ticks(steps, { ...ran, changed: true }), [true, true]);
   assert.deepEqual(ticks([{ md: 'Read the first line.' }, steps[1]], ran), [true, true]);
 });
+
+test('a slip on his own file: it stopped once, and now it passes', () => {
+  const steps = [{ md: 'Delete the colon, and press **Run**.', when: 'failed', once: true }, { md: 'Put it back, and press **Run**.', when: 'mended' }];
+  const untouched = { program: true, how: 'done', passed: true, changed: false };
+  assert.equal(done(steps, untouched), false); // a right file does not finish the screen before the slip is made
+  assert.deepEqual(ticks(steps, { program: true, how: 'error', changed: true }), [true, false]);
+  const mended = { program: true, how: 'done', passed: true, failedBefore: true, held: ['failed'] };
+  assert.deepEqual(ticks(steps, mended), [true, true]);
+  assert.equal(done(steps, mended), true);
+});
