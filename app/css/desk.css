@@ -96,6 +96,10 @@
   .d-mem { display: block; overflow: visible; }
   .d-typing { display: flex; align-items: baseline; }
   .d-page .d-typing input { flex: 1; min-width: 0; padding: 0; border: 0; outline: 0; background: none; }
+  .d-page .d-typing .d-sign { max-width: 70%; white-space: pre-wrap; }
+  /* an answer to input() stands behind its question, as in a terminal */
+  .d-page .d-talk li[data-answer] { display: flex; flex-wrap: wrap; column-gap: .6em; padding-left: 0; }
+  .d-page .d-talk li[data-answer] .d-sign { position: static; white-space: pre-wrap; }
   .d-page .d-blank { max-width: 100%; }
   .d-page .d-lines { display: block; width: 100%; resize: vertical; }
   .d-slider { position: relative; }

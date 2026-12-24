@@ -336,6 +336,25 @@ describe('with the real Python', { skip: !archive && 'no vendor-python archive h
     assert.doesNotMatch(bad.error.traceback, /adhy-py/);
   });
 
+  test('the >>> prompt: input() waits for its answer, and Stop ends the question', async () => {
+    const events = [];
+    const p = await service.prompt((batch) => events.push(...batch));
+    let seen = 0;
+    const next = async () => { for (let i = 0; i < 300; i++) { const w = events.filter((e) => e.type === 'wait'); if (w.length > seen) return w[seen++]; await sleep(20); } return null; };
+    const said = () => events.filter((e) => e.type === 'out').map((e) => e.text).join('');
+    await next();
+    p.send('n = input("Minutes? ")');
+    assert.deepEqual(await next(), { type: 'wait', prompt: 'Minutes? ', asks: true });
+    assert.match(said(), /Minutes\? $/);
+    p.send('480'); assert.equal((await next()).prompt, '>>> ');
+    p.send('int(n) + 1'); await next();
+    assert.match(said(), /481/);
+    p.send('input()'); assert.equal((await next()).asks, true);
+    p.stop(); assert.equal((await next()).prompt, '>>> ');
+    assert.match(said(), /KeyboardInterrupt/);
+    p.close();
+  });
+
   test('the >>> prompt: sums echo, a block, errors, Stop, close', async () => {
     const events = [];
     const waits = [];

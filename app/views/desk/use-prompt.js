@@ -1,6 +1,6 @@
 // The prompt, >>>: one conversation with Python for the whole lesson, so a name given on one screen is still there on
 // the next. log: what was typed and what came back, in order.
-//   { is: 'typed', prompt, text } · { is: 'said' | 'error', text } · { is: 'quiet', named } · { is: 'reset', why }
+//   { is: 'typed', prompt, text, answer? } (answer: typed to input(); prompt is its question) · { is: 'said' | 'error', text } · { is: 'quiet', named } · { is: 'reset', why }
 import { useState, useRef, useEffect } from '../../lib.js';
 import * as py from '../../py.js';
 import { pyReady } from '../../py-open.js';
@@ -26,7 +26,12 @@ export function usePrompt() {
         if (P.open?.is === is) P.open.text += text; else { P.open = { is, text }; add(P.open); }
         if (!last) P.open = null;
       });
+    } else if (e.type === 'wait' && e.asks) {
+      // input() waits: the question it printed stands before the typing place, as in a terminal
+      const q = P.open?.is === 'said' && P.log.at(-1) === P.open ? P.log.pop().text : '';
+      Object.assign(P, { answered: true, open: null, asking: true, prompt: q, state: 'waiting' });
     } else if (e.type === 'wait') {
+      P.asking = false;
       const { prompt } = e;
       if (!P.answered && prompt.startsWith('>>>')) add({ is: 'quiet', named: GIVES_A_NAME.test(P.last) });
       P.answered = true;
@@ -40,22 +45,28 @@ export function usePrompt() {
   async function open() {
     const turn = ++P.turn;
     P.handle?.close();
-    Object.assign(P, { handle: null, log: [], state: 'loading', prompt: '>>> ', open: null, answered: true });
+    Object.assign(P, { handle: null, log: [], state: 'loading', prompt: '>>> ', open: null, answered: true, asking: false });
     show();
+    // a >>> screen opened first: this runs before the page has said which course it is, so let it say so
+    await new Promise((done) => setTimeout(done));
     await pyReady();
     if (turn === P.turn) P.handle = py.openPrompt((e) => { if (turn === P.turn) take(e); });
   }
   useEffect(() => () => { P.turn++; P.handle?.close(); }, []);
 
   return {
-    log: P.log, state: P.state, prompt: P.prompt, message: P.message, lines: P.lines,
+    log: P.log, state: P.state, prompt: P.prompt, asking: !!P.asking && P.state === 'waiting', message: P.message, lines: P.lines,
     open() { if (P.state === 'closed' && !P.handle) open(); },
     again: open,
     send(text) {
       if (P.state !== 'waiting') return false;
-      add({ is: 'typed', prompt: P.prompt, text, n: ++P.lines });
-      if (P.prompt.startsWith('>>>')) P.last = text;
-      P.answered = !text.trim();
+      if (P.asking) add({ is: 'typed', prompt: P.prompt, text, answer: true }); // not a line of Python: no lesson counts it
+      else {
+        add({ is: 'typed', prompt: P.prompt, text, n: ++P.lines });
+        if (P.prompt.startsWith('>>>')) P.last = text;
+      }
+      P.answered = !P.asking && !text.trim();
+      P.asking = false;
       P.open = null;
       P.state = 'busy';
       P.handle.send(text);
@@ -63,7 +74,7 @@ export function usePrompt() {
       return true;
     },
     more() { P.state = 'busy'; P.handle?.more(); show(); },
-    stop() { P.handle?.stop(); },
+    stop() { if (P.asking) { P.asking = false; P.state = 'busy'; show(); } P.handle?.stop(); },
   };
 }
 
