@@ -187,7 +187,8 @@
   .d-desk[data-shell] .d-program { grid-template-rows: var(--h-head) minmax(0, 1fr) auto 0; }
   .d-desk[data-shell] .d-text { border-bottom: 0; }
   .d-desk[data-shell] .d-saved { grid-area: 1 / 4; }
-  .d-desk[data-shell] .d-program .d-tabs { padding-right: 92px; }
+  .d-desk[data-shell] .d-program .d-tabs { position: relative; margin-right: 90px; }
+  .d-desk[data-shell] .d-program .d-tabs::after { content: ""; position: absolute; left: 100%; bottom: -1px; width: 90px; height: 1px; background: var(--line); }
   .d-page .d-tabs[data-many] .d-tab { padding: 0 9px; }
   .d-shell { padding: 1.2px; }
   .d-shell-tabs { height: var(--h-head); padding: 0 18px 0 16px; border-bottom: 1px solid var(--line); }

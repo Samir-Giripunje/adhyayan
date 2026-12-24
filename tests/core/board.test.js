@@ -20,8 +20,8 @@ test('several pieces are numbered, and each leaves its number among the words', 
   assert.deepEqual(shape(b), [[[1, 'The code', 'code'], [2, 'The table', 'compare']], ['One.', '→1', 'Two.', '→2', 'Three.']]);
 });
 test('a fence or a table written into the text counts too; a fence in a list belongs to its line', () => {
-  const b = boardOf([text('It says:\n\n```error\nNameError: x\n```\n\nThen:\n\n| a | b |\n|---|---|\n| `x` | 2 |\n\n1. type\n   ```\n   ls\n   ```')]);
-  assert.deepEqual(shape(b), [[[1, 'The error', 'code'], [2, 'The table', 'table']], ['It says:', '→1', 'Then:', '→2', '1. type\n   ```\n   ls\n   ```']]);
+  const b = boardOf([text('It says:\n\n```error\nNameError: x\n```\n\nNow read the table that goes with it:\n\n| a | b |\n|---|---|\n| `x` | 2 |\n\n1. type\n   ```\n   ls\n   ```')]);
+  assert.deepEqual(shape(b), [[[1, 'The error', 'code'], [2, 'The table', 'table']], ['It says:', '→1', 'Now read the table that goes with it:', '→2', '1. type\n   ```\n   ls\n   ```']]);
   assert.deepEqual(b.pieces[1].parts[0].block, { type: 'table', head: ['a', 'b'], rows: [['`x`', '2']] });
 });
 test('commands go to the right; how to open a window, a callout and a formula stay with the words', () => {
@@ -34,4 +34,13 @@ test('nothing to look at: no piece, and every word stays', () => assert.deepEqua
 test('a question: its sample, its code and what goes with it', () => {
   const b = boardOfItem({ id: 'q', kind: 'single', context_md: 'More.' }, 'This came:\n\n```error\nNameError: x\n```\n\nWhy?', 'print(x)');
   assert.deepEqual(shape(b), [[[1, 'The error', 'code'], [2, 'The code', 'code']], ['This came:', '→1', 'Why?', '→2', 'More.']]);
+});
+
+test('a label between code and what came of it goes along; a sentence stays with the words', () => {
+  const code = (c) => ({ type: 'code', lang: 'python', code: c });
+  const of = (md) => boardOf([{ id: 'a', block: code('x = 1') }, { id: 'b', block: { type: 'prose', md } }, { id: 'c', block: { type: 'code', lang: 'text', code: 'error: no' } }]);
+  assert.deepEqual(of('mypy says:').pieces.map((p) => p.parts.map((x) => x.id)), [['a', 'b', 'c']]);
+  assert.deepEqual(of('mypy says:').words, []);
+  assert.equal(of('The second line is one you know from before:').pieces.length, 2);
+  assert.equal(of('It prints one.').pieces.length, 2);
 });

@@ -35,6 +35,9 @@ export const isToLookAt = (b) => ['code', 'table', 'compare', 'worked_example'].
 const NAMES = { python: 'The code', printed: 'The printed lines', error: 'The error', session: 'The terminal', shell: 'The commands', file: 'The file' };
 const nameOf = (x) => ({ table: 'The table', compare: 'The table', worked_example: 'The example', systems: 'The commands' })[x.block.type] || x.role?.name || (x.role?.kind === 'file' && x.role.format === 'text' ? 'The text' : NAMES[x.role?.kind]) || 'The text';
 
+// "It prints:" and "mypy says:" between a piece of code and what came of it: a label, not an explanation. It goes along.
+const label = (b) => b?.type === 'prose' && /^[^\n]{1,40}:$/.test(mdOf(b).trim()) && mdOf(b).trim().split(/\s+/).length <= 4;
+
 // entries: [{ id, block }], a screen's text and blocks in their order
 // → { pieces: [{ n, name, parts: [entry] }]   what stands on the right; n: its number, when there are several
 //     words:  [entry | { piece }] }           what stays on the left; { piece }: here one was taken out, and the words
@@ -47,8 +50,10 @@ export function boardOf(entries) {
   const words = [];
   list.forEach((entry, i) => {
     const x = entry.block.type === 'code' ? { ...entry, role: blockKind(blocks, i), joins: joinsAbove(blocks, i) } : entry;
-    if (!isToLookAt(x.block)) words.push(x);
-    else if (i && isToLookAt(blocks[i - 1])) pieces.at(-1).parts.push(x);
+    const said = label(blocks[i - 1]) && isToLookAt(blocks[i - 2]);
+    if (label(x.block) && isToLookAt(blocks[i - 1]) && isToLookAt(blocks[i + 1])) pieces.at(-1).parts.push(x);
+    else if (!isToLookAt(x.block)) words.push(x);
+    else if (said || (i && isToLookAt(blocks[i - 1]))) pieces.at(-1).parts.push(x);
     else { const piece = { n: null, name: nameOf(x), parts: [x] }; pieces.push(piece); words.push({ piece }); }
   });
   if (pieces.length > 1) pieces.forEach((p, i) => { p.n = i + 1; });
