@@ -77,3 +77,23 @@ export function fileHref(view, name, topics = {}) {
   }
   return last ? unitLinks(view, last[0]).lesson(last[1]) : n.href;
 }
+
+// The file the main card of home shows on its dark side, with how it comes to be there:
+//   'mine'   the file the next lesson works on, as it stands in his folder
+//   'start'  that file, as the next lesson starts it, when he has not made it yet
+//   'so-far' the next thing works on no file (a lesson of theory, a recall, a test): the program he is building, as it
+//            stands; report.py first, then tally.py
+// null when there is nothing real to show. files: [{ name, text }] as useOwnFiles gives them.
+export function peekOf(view, files, topics = {}) {
+  const { n } = view;
+  const topic = n.item?.kind === 'learn' ? topics[n.item.topic] : null;
+  const name = topic && OWN_FILES.find((f) => holds(topic, f));
+  const have = (f) => files.find((x) => x.name === f && x.text?.trim());
+  if (name && have(name)) return { name, text: have(name).text, from: 'mine' };
+  if (name) {
+    const cell = (topic.screens || []).flatMap((sc) => sc.blocks || []).find((b) => b?.type === 'code_cell' && b.file === name && b.code?.trim());
+    return cell ? { name, text: cell.code, from: 'start' } : null;
+  }
+  const own = (n.item?.kind === 'project' ? ['tally.py', 'report.py'] : OWN_FILES).map(have).find(Boolean);
+  return own ? { name: own.name, text: own.text, from: 'so-far' } : null;
+}

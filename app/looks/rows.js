@@ -33,7 +33,7 @@ export function rowsOf(view, unit, links, voice = {}) {
 }
 
 // The beads of a lesson begun: one for each screen, those behind him full, the one he stands on lit.
-const Beads = ({ at, n }) => html`<span class="lk-beads" aria-hidden="true">${Array.from({ length: n }, (_, k) => html`<i key=${k} data-is=${k + 1 < at ? 'done' : k + 1 === at ? 'here' : 'todo'}></i>`)}</span>`;
+export const Beads = ({ at, n }) => html`<span class="lk-beads" aria-hidden="true">${Array.from({ length: n }, (_, k) => html`<i key=${k} data-is=${k + 1 < at ? 'done' : k + 1 === at ? 'here' : 'todo'}></i>`)}</span>`;
 
 // The side of a row, for a look that has room for it: how far he is in a lesson, how long one still to come is, a word
 // for the rest, and on the row where he stands the key that goes on (the row is the link; the key is its sign).

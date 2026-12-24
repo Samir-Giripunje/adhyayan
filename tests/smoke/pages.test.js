@@ -59,6 +59,43 @@ for (const theme of THEMES) for (const size of SIZES) {
   });
 }
 
+test('his program on home: Run runs it as the lesson page does; the card shows what it printed, the main card the names it left', { timeout: 120000 }, async () => {
+  const s = await openWith(app, THEMES[0], '#/', started().progress, { viewport: SIZES[1] });
+  const { page } = s;
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.evaluate(async () => { const f = await import('/app/files.js'); await f.makeFile('report.py', '# three days\nmon = 450\ntue = 510\nprint("Total:", mon + tue)\n'); });
+  await page.reload();
+  await page.getByTestId('continue-card').waitFor();
+  await look(page, 'code');
+  const card = page.locator('.pg-file[data-file="report.py"]');
+  // before a run: its first whole lines in colour, and no names anywhere: nothing is made up
+  await card.locator('.pg-file-code .cm-number').first().waitFor();
+  assert.equal(await page.locator('.pg-names').count(), 0);
+  assert.match(await page.locator('.pg-peek').innerText(), /report\.py[\s\S]*mon = 450/);
+  await page.getByTestId('run-report.py').click();
+  await card.locator('.pg-file-out[data-is="printed"]').waitFor({ timeout: 60000 });
+  assert.match(await card.locator('.pg-file-out').innerText(), /printed one line when you ran it just now[\s\S]*Total: 960/);
+  assert.deepEqual(await page.locator('.pg-names dt').allInnerTexts(), ['mon', 'tue']);
+  assert.deepEqual(await page.locator('.pg-names dd').allInnerTexts(), ['450', '510']);
+  for (const l of LOOKS) {
+    await look(page, l);
+    assert.deepEqual(await page.evaluate(pagesGuard, { plain: PLAIN }), [], `home with a run, ${l}`);
+  }
+  // the run is kept for the file as it stands; a changed file has no run to show
+  await page.reload();
+  await page.getByTestId('continue-card').waitFor();
+  await look(page, 'code');
+  await card.locator('.pg-file-out[data-is="printed"]').waitFor();
+  await page.evaluate(async () => { const f = await import('/app/files.js'); const was = await f.readFile('report.py'); await f.saveFile('report.py', 'mon = 1\n', { base: was.hash }); });
+  await page.reload();
+  await page.getByTestId('continue-card').waitFor();
+  await look(page, 'code');
+  await card.locator('.pg-file-out[data-is="lines"]').waitFor();
+  assert.equal(await page.locator('.pg-names').count(), 0);
+  assertNoErrors(s.errors.filter((e) => !/status of 404/.test(e)));
+  await s.close();
+});
+
 test('the look switch: by keyboard, in settings, remembered after a reload, and no view transition when motion is reduced', { timeout: 60000 }, async () => {
   const s = await openWith(app, THEMES[0], '#/', started().progress, { viewport: SIZE });
   const { page } = s;
