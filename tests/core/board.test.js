@@ -59,3 +59,21 @@ test('a piece says what it is, and a table its own name', () => {
   const at = (block) => boardOf([{ id: 'x', block }]).pieces[0];
   assert.deepEqual([at({ type: 'compare', title: 'Nines', columns: ['a'], rows: [['1']] }), at({ type: 'code', lang: 'python', code: 'a = 1' }), at({ type: 'table', rows: [['1']] })].map((p) => [p.is, p.title]), [['table', 'Nines'], ['python', null], ['table', null]]);
 });
+
+test('several programs that each have a name keep it on their piece, and the name leaves the words', () => {
+  const md = 'Which script runs?\n\n**Script A**\n\n```python\nx = 1\n```\n\n**Script B**\n\n```python\nx = 2\n```';
+  const b = boardOfItem({ id: 'q', kind: 'single' }, md, null);
+  assert.deepEqual(b.pieces.map((p) => p.title), ['Script A', 'Script B']);
+  assert.ok(!b.words.some((w) => /Script [AB]\*\*/.test(w.block?.md || '')));
+});
+
+test('choices that are only the programs\' names stand in their order, with no links to the programs above them', async () => {
+  const { displayOptions } = await import('../../app/core/items.js');
+  const { namedByChoices } = await import('../../app/core/board.js');
+  const item = { id: 'q', kind: 'single', options: ['C', 'A', 'D', 'B'].map((n) => ({ id: n.toLowerCase(), md: `Script ${n}` })) };
+  for (const seed of [undefined, 'x', 'y']) assert.deepEqual(displayOptions(item, seed).map((o) => o.md), ['Script A', 'Script B', 'Script C', 'Script D']);
+  const piece = (name) => ({ name });
+  const board = { pieces: ['Script A', 'Script B', 'Script C', 'Script D'].map(piece), words: [{ block: {} }, { piece: {} }, { piece: {} }] };
+  assert.equal(namedByChoices(board, item).words.length, 1);
+  assert.equal(namedByChoices(board, { options: [{ md: 'It fails' }, { md: 'It works' }] }), board);
+});

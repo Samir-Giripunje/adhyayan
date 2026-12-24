@@ -42,7 +42,7 @@ const DEAF_MS = 600; // so long after a run ended by itself the key does nothing
 // news: something about his file that he should know (page.js). children: the row of tabs.
 // sample: a script that belongs to a question. He may change it, and nothing of it is kept.
 // text: a file that is no program (notes, a table, settings): there is nothing to run. still: it is run in the terminal.
-export function Program({ api, program, cell, after, mine, sample, text, still, play, running, stale, lit, steps, onSteps, onRun, onStop, onTyped, onFresh, news, hidden, closed, children }) {
+export function Program({ api, program, cell, after, mine, sample, text, still, play, running, stale, lit, steps, onSteps, onRun, onStop, onTyped, onFresh, news, hidden, closed, noRun, children }) {
   const look = useLook();
   const { file, readonly } = cell;
   const moment = useMemo(() => momentOf(play, { stale, look }), [play, play?.at, play?.printed, play?.arrived, play?.rec.paused && caughtUp(play), stale, look]);
@@ -86,10 +86,10 @@ export function Program({ api, program, cell, after, mine, sample, text, still, 
     <span class="d-saved" role="status">${readonly || sample ? '' : program.saved ? html`<${Ic} n="tick" />Saved` : program.news === 'both' ? 'Not saved yet' : 'Saving…'}</span>
     <div class="d-text" ref=${host}><${ProgramText} api=${api} value=${program.now()} label=${readonly || sample ? `${file}, an example` : text ? `${file}, your file` : `${file}, your program`} mode=${text ? null : undefined} onChange=${onTyped} moment=${moment}
       readonly=${!!readonly} spaces=${!!cell.show_whitespace} locked=${lockedLines(cell).length ? (code) => lockedAt(cell, code) : null} /></div>
-    ${!text && !still && html`<${Key} name="run" icon=${running ? 'stop' : 'play'} kbd=${running ? (mac ? '⌘ .' : 'Ctrl .') : (mac ? '⌘ ↵' : 'Ctrl ↵')} lit=${lit === 'run'} place="run"
+    ${!text && !still && !noRun && html`<${Key} name="run" icon=${running ? 'stop' : 'play'} kbd=${running ? (mac ? '⌘ .' : 'Ctrl .') : (mac ? '⌘ ↵' : 'Ctrl ↵')} lit=${lit === 'run'} place="run"
       data-going=${on(running)} disabled=${closed} data-testid="desk-run" onClick=${press}>${running ? 'Stop' : 'Run'}</${Key}>`}
     ${onFresh && html`<button type="button" class="d-quiet d-fresh" data-testid="desk-fresh" disabled=${running} onClick=${onFresh}><${Ic} n="undo" />Start over</button>`}
-    ${!text && !still && html`<button type="button" class="d-switch" role="switch" aria-checked=${steps} onClick=${onSteps}>Show the steps</button>`}
+    ${!text && !still && !noRun && html`<button type="button" class="d-switch" role="switch" aria-checked=${steps} onClick=${onSteps}>Show the steps</button>`}
     ${(program.note || news) && html`<div class="d-note" role="status" data-testid="desk-note">${program.note ? html`<p>${program.note}</p>` : news}</div>`}
   </${Surface}>`;
 }

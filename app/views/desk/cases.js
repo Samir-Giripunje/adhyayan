@@ -8,6 +8,7 @@ import { casesWord, givenLines } from '../../core/cases.js';
 import { compareOutput } from '../../core/result.js';
 import { pyTokens } from '../../core/codehtml.js';
 import { Marked } from './match.js';
+import { runOf } from '../../core/command.js';
 
 const Coloured = ({ text }) => pyTokens(text).map(([t, s], i) => (s ? html`<span key=${i} class=${`cm-${s.trim().replace(/ +/g, ' cm-')}`}>${t}</span>` : t));
 const Given = ({ c }) => html`<span class="cm-s-dark cm-s-desk">${givenLines(c.given).map((l, i) => html`${i ? '\n' : ''}<${Coloured} text=${l} />`)}</span>`;
@@ -25,7 +26,7 @@ function Came({ c, look }) {
 const WORD = { ok: 'right', ne: 'not yet', open: '' };
 const NAMES = 8;
 
-export function Cases({ rows, file, sentence, old, onPoint }) {
+export function Cases({ rows, file, starter, sentence, old, onPoint }) {
   const look = useLook();
   const cases = rows.filter((r) => r.kind === 'case');
   const checks = rows.filter((r) => r.kind === 'check');
@@ -46,7 +47,7 @@ export function Cases({ rows, file, sentence, old, onPoint }) {
   const names = c?.names ? Object.entries(c.names).filter(([, v]) => v.length <= 44).sort((a, b) => given.has(b[0]) - given.has(a[0])).slice(0, NAMES) : [];
   return html`<${Surface} name="result" data-old=${on(old)} aria-label="The cases">
     <h2 class="d-result-name" data-extra><${Ic} n="box" />${cases.length ? casesWord(cases.length) : 'What it has to do'}</h2>
-    <code class="d-command">${mac ? 'python3' : 'python'} ${file}</code>
+    <code class="d-command">${mac ? 'python3' : 'python'} ${runOf(file, { starter })}</code>
     <div class="d-said" tabindex="-1" data-testid="desk-result" onMouseOver=${(e) => { const n = /\d+/.exec(e.target.closest?.('[data-by]')?.dataset.by || ''); onPoint?.(n && !old ? +n[0] : null); }} onMouseLeave=${() => onPoint?.(null)}>
       <div class="d-sentence" data-is=${sentence.is} role="status" data-testid="desk-sentence"><${Mark} is=${sentence.is} /><h3>${sentence.head}</h3>${sentence.more && html`<p>${sentence.more}</p>`}</div>
       ${c && html`<div class="d-cases" data-long=${on(long)} data-testid="desk-cases">

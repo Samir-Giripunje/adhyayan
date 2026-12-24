@@ -21,6 +21,7 @@
   .d-board { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
   .d-pieces { flex: 1 1 auto; }
   .d-piece { position: relative; }
+  .d-piece-name { display: block; margin-bottom: 8px; font-weight: 700; font-size: var(--fs-ui); } /* a piece the words call by a name */
   .d-board .d-code[data-kind="python"] code { counter-reset: line; }
   .d-board .d-code[data-kind="python"] .d-l { counter-increment: line; padding-left: calc(var(--gut) + (var(--in) + 2) * 1ch); }
   .d-board .d-code[data-kind="python"] .d-l::before { left: calc(var(--gut) + var(--in) * 1ch); }
@@ -81,6 +82,24 @@
   .d-page :is(.d-prompt, .d-picture, .d-tool, .d-other, .d-given) > * { flex: none; }
   .d-page :is(.d-talk, .d-drawing, .d-other .d-listing, .d-given .d-code) { flex: 1 1 0; min-height: 0; }
   .d-page :not(pre) > code:not(.nw) { overflow-wrap: anywhere; } /* long code among the words stays in their column */
+  .d-page .fl-choice-md { min-width: 0; }
+  .d-page .fl-choice-md code { white-space: pre-wrap; overflow-wrap: anywhere; }
+.d-page .fl-choice-md .fl-whole { white-space: nowrap; } /* and in a choice nothing leaves the box */
+  .d-page .fl-choice-md:has(.code-block) { flex: 1; }
+  .d-page .fl-choice-md .code-block { display: block; margin: 0; padding: 8px 12px; border: 0; border-radius: var(--r-sm); background: color-mix(in oklab, currentColor 7%, transparent); }
+  .d-page .fl-choice-md .code-block code { display: block; padding: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; }
+  /* 12: a traceback scrolls sideways and never wraps (its carets point at a column), and Check is always in reach */
+  .d-page .code-block.in-md.is-error pre code { white-space: pre; overflow-wrap: normal; }
+  .d-page .code-block.in-md.is-error pre { overflow-x: auto; }
+  .d-page .d-code[data-kind="error"] pre { overflow-x: auto; }
+  .d-page .d-code[data-kind="error"] .d-l { overflow: visible; white-space: pre; overflow-wrap: normal; padding-left: 0; text-indent: 0; }
+  .d-page .d-code[data-kind="error"] .d-l::before { content: none; }
+  .d-page[data-page="task"] .d-read .d-asked { display: contents; } /* so the row can stay at the foot of the column however far down the question starts */
+  .d-page[data-page="task"] .d-read .d-asked > :first-child { margin-top: 20px; }
+  .d-page[data-page="task"] .d-read .d-ways { position: sticky; bottom: 0; z-index: var(--z-raised); padding-block: 8px; }
+  /* only while words pass under it (data-held): a ground that belongs to the panel, across it, with a soft upper edge */
+  .d-page[data-page="task"] .d-read .d-ways[data-held]::before { content: ""; position: absolute; z-index: var(--z-below); inset: -20px calc(var(--ways-end, var(--pad-x)) * -1) -28px calc(var(--pad-x) * -1); background: color-mix(in srgb, var(--ways-ground, var(--panel)) 93%, transparent); backdrop-filter: blur(10px); mask: linear-gradient(transparent, black 20px); }
+  .d-ways-at { display: block; height: 0; }
   /* the way on is one line: a title too long for it is cut, and shown whole under the pointer (words.js) */
   .d-foot .d-key > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .d-page .code-block.in-md pre code { white-space: pre-wrap; overflow-wrap: anywhere; }
@@ -228,6 +247,14 @@
 }
 /* a surface behind another tab keeps its state, not its place: over every look */
 @layer utilities { .d-page [hidden] { display: none; } }
+/* a question with no heading to be seen still has one for who listens */
+@layer utilities { .d-page h1[data-is="none"] { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } }
+/* the longer notice runs as a sentence, on two lines where the bar has little free room: never higher than the bar */
+@layer utilities {
+  .toasts[data-in-bar] .toast.disk-note { padding: 2px 10px; font-size: var(--fs-small); }
+  .toasts[data-in-bar] .toast.disk-note > span { display: block; line-height: 1.3; }
+  .toasts[data-in-bar] .toast.disk-note > span > * { display: inline-flex; margin-left: 4px; vertical-align: middle; }
+}
 
 /* The same picture, where a look's own sizes would undo it (desk.css's layer gives way to a look's). */
 @layer looks {

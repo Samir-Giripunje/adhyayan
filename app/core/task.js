@@ -17,33 +17,155 @@ const ASK = {
   multi: 'Which of these?', single: 'Which one?', case: 'Which is best?', pattern_id: 'Which pattern is it?', assert_reason: 'Two statements',
   complexity: 'How does it grow?', passage: 'Read, then answer', explain: 'In your own words', design: 'Design it',
 };
-// The heading: the author's own title when there is one, else what he is to do, in two or three words.
+// ── a task's heading is its job ── the sentence of the task that asks for something, when it can stand whole and makes
+// sense alone; else what is to be made, by its name. Never a line cut off.
+const SENTENCE = /(?:`[^`\n]*`|[^.!?`\n]|[.!?](?!["')*]*(?:\s|$)))+[.!?]?["')*]*/g;
+const JOBS = 'write print mend fix make change add return give finish show turn build define rewrite replace complete count collect read raise move find list put set call open create save store send wrap split join sort pick work test check mark fill log match parse format total'.split(' ');
+const ASKING = new RegExp(`^(?:(?:now|here)[, ]+|(?:in|under|using|with) [^,]{1,40}, )?(?:${JOBS.join('|')})\\b`, 'i');
+const POINTS = /\bthat (line|one|class|function|script)\b|\b(it|its|them|they|their|this|these|those|he|she|him|his|her|the same|instead|too|also|as well|below|above|one of|such)\b/i;
+const FILLER = new Set('the a an function script program line lines code file class method methods rest one two three first second each so and of to in on for with all both other new your nothing else comment comments need you more only what from usual differs prints print how as is be call mistake'.split(' '));
+export const HEAD_MAX = 72;
+const bareSigns = (text) => text.replace(/\*\*/g, '').replace(/`/g, '');
+// can these words head the task: a job, short enough to stand whole, pointing at nothing said elsewhere, saying what
+function heads(words) {
+  if (!ASKING.test(words) || words.endsWith('?') || bareSigns(words).length > HEAD_MAX || (words.match(/`/g) || []).length % 2) return false;
+  if (POINTS.test(words.replace(/`[^`]*`/g, ' '))) return false;
+  const rest = words.replace(ASKING, '').replace(/`[^`]*`/g, ' `code` ').toLowerCase().match(/[a-z`_']+/g) || [];
+  return rest.some((w) => !FILLER.has(w));
+}
+const proseOf = (md) => String(md || '').replace(/```[\s\S]*?(```|$)/g, '\n\n').replace(/^\s*(\||>|#|[-*] |\d+\. ).*$/gm, '\n').trim();
+// → { words, said }   said: the whole sentence they are, when they are a whole one
+function jobSaid(item) {
+  const all = proseOf(item.prompt_md).match(SENTENCE)?.map((x) => x.trim()) || [];
+  const trimmed = (x) => x.replace(/\*\*/g, '').replace(/[.:!]+$/, '');
+  // in the order of the text; a long sentence may open with the job: "Write `cheapest(names, prices)`: the name with …"
+  for (const said of all) {
+    if (heads(trimmed(said))) return { words: trimmed(said), said };
+    const first = trimmed(said.split(/(?::|;|,? (?:so|and then|then|which|where|using|with|that (?=shows|prints|gives))\b)(?=(?:[^`]*`[^`]*`)*[^`]*$)/)[0].trim());
+    if (first !== trimmed(said) && heads(first)) return { words: first, said: null };
+  }
+  if (toMend(item)) for (const said of all) { const words = trimmed(said); if (/^(The \w+( \w+)?|`[^`]+`) should /.test(words) && bareSigns(words).length <= HEAD_MAX && !POINTS.test(words.replace(/`[^`]*`/g, ' '))) return { words, said }; }
+  return null;
+}
+// what is to be made, by the name the starter or the checks ask for
+const STUB = /^(pass|\.\.\.|return( (None|0|""|''|\[\]|\{\}|True|False|\w+(\[0\])?))?)$/;
+function madeName(item) {
+  const code = String(item.code ?? '');
+  const tests = (item.tests?.visible || []).map((t) => t.code || '').join('\n');
+  const md = String(item.prompt_md || '');
+  const own = (n) => !/^(_|test_|main$|print$)/.test(n);
+  const defs = [...code.matchAll(/^(?:async\s+)?(def|class)\s+(\w+).*((?:\n(?:[ \t]+.*|[ \t]*)$)*)/gm)].map((m) => ({ kind: m[1], name: m[2], body: m[3] })).filter((d) => own(d.name));
+  const stub = (d) => { const lines = d.body.split('\n').map((l) => l.trim()).filter((l) => l && !l.startsWith('#') && !l.startsWith('"')); return !lines.length || (lines.length === 1 && STUB.test(lines[0])); };
+  const called = (n) => new RegExp(`\\b${n}\\b`).test(tests);
+  const named = (n) => new RegExp(`\`${n}\\b`).test(md);
+  const asked = [...md.matchAll(/`([A-Za-z_]\w*)\(/g)].map((m) => m[1]).find((n) => own(n) && called(n) && !defs.some((d) => d.name === n));
+  const calls = (d) => (d.kind === 'class' ? d.name : `${d.name}()`);
+  const empty = defs.find((x) => stub(x) && named(x.name)) || defs.find((x) => stub(x) && called(x.name)) || defs.find(stub);
+  if (empty) return { name: calls(empty), fresh: true };
+  if (asked) return { name: `${asked}()`, fresh: true };
+  const old = defs.find((x) => named(x.name) && called(x.name)) || defs.find((x) => named(x.name)) || defs.find((x) => called(x.name)) || defs[0];
+  if (old) return { name: calls(old), fresh: false };
+  const set = [...code.matchAll(/^[ \t]*([A-Za-z_]\w*)\s*=(?!=)(.*)$/gm)].map((m) => ({ name: m[1], rest: m[2] })).filter((v) => new RegExp(`\`${v.name}\``).test(md));
+  const empty_ = set.find((v) => /#.*(replace|your)|^\s*("\?"|None|0|""|\[\]|\{\}|False)\s*(#.*)?$/i.test(v.rest));
+  const target = empty_ || set.at(-1);
+  return target ? { name: target.name, fresh: false, value: true } : null;
+}
+const toMend = (item) => item.kind === 'debug' || /\b([Mm]end|Fix)\b/.test(proseOf(item.prompt_md));
+export function jobOf(item) {
+  const found = jobSaid(item);
+  const mend = toMend(item);
+  if (found) return { words: `${mend && !/^(mend|fix|write|change)\b/i.test(found.words) ? 'Mend: ' : ''}${found.words}`, said: found.said, from: 'words' };
+  const made = madeName(item);
+  if (made) return { words: `${mend ? 'Mend' : made.fresh ? 'Write' : made.value ? 'Work out' : 'Finish'} \`${made.name}\``, said: null, from: 'name' };
+  return { words: `${mend ? 'Mend' : bare(item.code) ? 'Finish' : 'Write'} ${item.file || 'the script'}`, said: null, from: 'file' };
+}
+// The heading: the author's own title when there is one, else what he is to do.
 export function taskTitle(item) {
   if (item.title) return item.title;
-  if (isProgram(item)) return `${item.kind === 'debug' ? 'Mend' : bare(item.code) ? 'Finish' : 'Write'} ${item.file || 'the script'}`;
+  if (isProgram(item)) return jobOf(item).words;
   if (item.kind === 'predict_output') return /print|output|show|display/i.test(item.prompt_md || '') ? 'What does it print?' : 'What comes out?';
   return ASK[item.kind] || 'Your turn';
 }
+// What stands under that heading: the task's words, without the opening sentence the heading already says whole.
+export function taskBody(item) {
+  const md = String(item.prompt_md || '');
+  const said = !item.title && isProgram(item) && jobOf(item).said;
+  if (!said || !md.trimStart().startsWith(said)) return md;
+  return md.trimStart().slice(said.length).trim() || md;
+}
+// Rows of a list: two tasks of one lesson headed alike are told apart by the sentence each opens with.
+export function rowTitles(items, title = (x) => askedIn(x)) {
+  const rows = items.map(title);
+  return rows.map((row, i) => {
+    if (rows.indexOf(row) === rows.lastIndexOf(row)) return row;
+    const opens = taskWords({ prompt_md: items[i].prompt_md?.replace(/`/g, '\u0001') }).replace(/\u0001/g, '`').replace(/[.:]$/, '');
+    // two questions that ask alike are told apart by how they open, which comes first: a narrow list cuts the end
+    if (!isProgram(items[i])) return row.startsWith(opens) ? row : `${opens}. ${row}`;
+    return opens.startsWith(row) ? opens : `${row} · ${opens}`;
+  });
+}
 // A short question is its own heading: nothing is said twice, and nothing stands over it that says less.
 export const asHeading = (md) => { const t = String(md || '').trim(); return t.length <= 130 && !/\n|```|^[-*|#>]/.test(t) ? t : null; };
+// The learner's own question as the heading, when the words end in one that can be read before the rest of them:
+// { head, rest } (rest: the words left to stand under it). A short prompt is all heading. head null: the words keep their
+// order and no big heading is made up over them ("Which one?" says nothing).
+const TAIL = /(?:^|[.!?:]["')*]?\s+|\n\n)((?:`[^`\n]*`|[^.!?`\n]|[.](?=\S))+\?)[ \t]*$/;
+const ASKS = /(?:^|[.!?]["')*]?[ \t]+|\n\n)((?:`[^`\n]*`|[^.!?`\n]|[.](?=\S))+\?)(?=\s|$)/g;
+const LEANS = /\b(it|its|they|them|their|this|these|those|that|then|here|so|same|instead|either|neither|else|other|both|he|she|his|her|him)\b|\bthe (two|three|first|second|third|rest|step|one|last one)\b|\b(now|which can|one\?)/i;
+const EMPTY = new Set('which what who how why where when is are was were does do did will would should can could may the a an of in on to and or but now also one answer right true best correct happens happen print prints printed output show shows say says be you your has have had must if anything with choice reason fine helps happened added worth more'.split(' '));
+export function standsAlone(q) {
+  const t = String(q).replace(/`[^`]*`/g, ' code ').toLowerCase();
+  return !LEANS.test(t) && !/^\s*(and|but|or|so|now|also)\b/.test(t) && (t.match(/[a-z_']+/g) || []).filter((w) => !EMPTY.has(w)).length > 1;
+}
+// A question the words begin with is the heading, also with "this" in it: nothing stood before it. With a program beside
+// them, "What does this print?" is one wherever it stands.
+const FIRST = /^((?:`[^`\n]*`|[^.!?`\n]|[.](?=\S))+\?)(?=\s|$)/;
+const PRINTS = /(?:^|[.!?]["')*]?[ \t]+|\n\n)(What does (?:this(?: program| script| code)?|it) print\?)(?=\s|$)/;
+const saysSomething = (q) => !/\bone\?$/.test(q) && (q.replace(/`[^`]*`/g, ' code ').toLowerCase().match(/[a-z_']+/g) || []).some((w) => !EMPTY.has(w));
+// (only where it stood is closed up: the blank lines inside a program are its own)
+function without(t, at, q) {
+  const before = t.slice(0, at), after = t.slice(at + q.length).replace(/^[ \t]+/, '');
+  return (/\n[ \t]*$/.test(before) && after.startsWith('\n') ? `${before.trimEnd()}\n\n${after.replace(/^\n+/, '')}` : before + after).trim();
+}
+export function headingOf(md, { beside = false } = {}) {
+  const t = String(md || '').trim();
+  const whole = asHeading(t);
+  if (whole) return { head: whole, rest: '' };
+  const first = FIRST.exec(t)?.[1];
+  if (first && first.length <= 110 && !/^([-*|#>]|\d+\.)/.test(first) && saysSomething(first)) return { head: first, rest: t.slice(first.length).trim() };
+  const prose = t.replace(/```[\s\S]*?(```|$)/g, (f) => ' '.repeat(f.length));
+  const prints = (beside || /(^|\n)```(python|py)\b/.test(t)) && PRINTS.exec(prose); // (several programs stand beside it too)
+  if (prints) return { head: prints[1], rest: without(t, prints.index + prints[0].indexOf(prints[1]), prints[1]) };
+  const m = TAIL.exec(t);
+  const q = m?.[1].trim();
+  const fits = (x) => x && x.length <= 110 && !/^([-*|#>]|\d+\.)/.test(x) && standsAlone(x);
+  if (fits(q)) return { head: q, rest: t.slice(0, t.lastIndexOf(q)).trimEnd() };
+  if (q) return { head: null, rest: t };
+  // the question may come first, the program or what it printed after it: the last question in the text outside them
+  const asked = [...prose.matchAll(ASKS)].at(-1);
+  if (!asked || !fits(asked[1].trim())) return { head: null, rest: t };
+  const at = asked.index + asked[0].indexOf(asked[1]);
+  return { head: asked[1].trim(), rest: without(t, at, asked[1]) };
+}
+// the headings that name only the kind of question, which its choices show by themselves
+export const saysNothing = (item) => !item.title && ['single', 'multi', 'case', 'pattern_id', 'assert_reason', 'predict_output'].includes(item.kind);
 // The first words of a task, for the list of them.
-export function taskWords(item, max = 58) {
+export function taskWords(item) {
   const text = unmark(String(item.prompt_md || '').replace(/```[\s\S]*?(```|$)/g, ' ')).replace(/\s+/g, ' ').trim();
-  if (text.length <= max) return text;
-  return `${text.slice(0, text.lastIndexOf(' ', max))} …`;
+  return text.match(/(?:[^.!?]|[.!?](?!\s|$))+[.!?]?/)?.[0] || text;
 }
 
 // What a task asks, in one line: the sentence with the question in it, else the last one that is about the work and not about how to type it. Names in it stay code.
 export function askedIn(item, max = 110) {
   if (item.title) return item.title;
   if (isProgram(item)) return taskTitle(item);
-  const text = String(item.prompt_md || '').replace(/```[\s\S]*?(```|$)/g, ' ').replace(/^\s*[|>#].*$/gm, ' ').replace(/`[^`]*`|\*\*/g, (m) => (m === '**' ? '' : m)).replace(/\s+/g, ' ').trim();
+  const { md, code } = besideOf(item), tail = headingOf(md, { beside: !!code }), own = tail.rest ? tail.head : null; // (a short prompt that is all heading is cut to its question below)
+  if (own && !own.includes('\n') && own.length <= max && standsAlone(own)) return own;
+  const text = String(item.prompt_md || '').replace(/```[\s\S]*?(```|$)/g, ' ').replace(/^\s*[|>#].*$/gm, ' ').replace(/^\s*\*\*[^*\n]+\*\*\s*$/gm, ' ') /* a name over a program */.replace(/`[^`]*`|\*\*/g, (m) => (m === '**' ? '' : m)).replace(/\s+/g, ' ').trim();
   const all = text.match(/(?:`[^`]*`|[^.!?`]|[.](?=\S))+[.!?]?/g)?.map((s) => s.trim()).filter(Boolean) || [];
   const q = all.findIndex((s) => s.endsWith('?'));
-  const one = (q > 0 && all[q].length < 16 ? `${all[q - 1]} ${all[q]}` : all[q]) || all.findLast((s) => !/^(Type|Give|Write|Enter|Round|Answer|Use|Model)\b|^\(/.test(s)) || all[0] || taskWords(item); // ("Why?" alone says nothing)
-  if (one.length <= max) return one.replace(/:$/, '.');
-  const cut = one.slice(0, one.lastIndexOf(' ', max));
-  return `${(cut.match(/`/g) || []).length % 2 ? cut.slice(0, cut.lastIndexOf('`')).trimEnd() : cut} …`;
+  let one = (q > 0 && all[q].length < 16 ? `${all[q - 1]} ${all[q]}` : all[q]) || all.findLast((s) => !/^(Type|Give|Write|Enter|Round|Answer|Use|Model)\b|^\(/.test(s)) || all[0] || taskWords(item); // ("Why?" alone says nothing)
+  return one.replace(/:$/, '.'); // whole: a narrow list clips it by its own styles
 }
 
 // The one program a question is about stands on the desk, beside the words, as every program does; the words keep the
@@ -63,6 +185,15 @@ export function besideOf(item) {
   const at = inside[0].index;
   const before = md.slice(0, at).trimEnd().replace(/:$/, ', on the right.');
   return { md: `${before}${lead}\n${md.slice(at + all.length).trimStart()}`.trim(), code };
+}
+
+// The name the words give the program, just before it or where they say what it is saved as: its tab carries that name.
+export function fileNamed(item) {
+  const md = String(item.prompt_md || ''), at = md.search(/(^|\n)```(python|py)\b/);
+  const before = at < 0 ? md : md.slice(0, at);
+  const saved = /\bsaved as `(\w+\.py)`/.exec(md)?.[1];
+  const named = saved || [...before.matchAll(/(?:^|\n)[ \t]*`(\w+\.py)`[:.]?[ \t]*(?=\n|$)/g)].at(-1)?.[1];
+  return named && !(item.given || []).some((g) => (g.name || g) === named) ? named : null;
 }
 
 // ── his next move ── (the same words as app/core/move.js, for a page without steps)

@@ -176,6 +176,20 @@ describe('with the real Python', { skip: !archive && 'no vendor-python archive h
     assert.match(execFileSync(exe, ['-c', 'print(6*7)'], { encoding: 'utf8' }), /42/);
   });
 
+  test('a module in a package runs from the folder above it, with a program to start and without one; no path leaves the folder', async () => {
+    const file = 'stall/receipt.py';
+    const code = 'from .money import label\ndef receipt():\n    return label(2)\nif __name__ == "__main__":\n    print("alone", receipt())\n';
+    const given = [{ name: 'stall/money.py', code: 'def label(p):\n    return f"Rs {p}"\n' }];
+    const started = await run({ file, code, given: [...given, { name: 'till.py', code: 'from stall.receipt import receipt\nprint(receipt())\n' }], starter: 'till.py' });
+    assert.deepEqual([started.end.how, started.out()], ['done', 'Rs 2\n'], JSON.stringify(started.end));
+    const alone = await run({ file, code, given });
+    assert.deepEqual([alone.end.how, alone.out()], ['done', 'alone Rs 2\n'], JSON.stringify(alone.end));
+    for (const bad of ['../x.py', 'stall/../x.py', 'stall/../../x.py', '/tmp/x.py', 'a/b/c.py', 'stall\\x.py', '.stall/x.py', 'stall/.x.py', 'stall /x.py']) {
+      await assert.rejects(() => service.run({ file: bad, code: '1\n' }, () => {}), (e) => e.code === 'bad_request', bad);
+      await assert.rejects(() => service.check({ file: bad, code: '1\n', tests: [] }), (e) => e.code === 'bad_request', bad);
+    }
+  });
+
   test('lines, printed text with its line, names', async () => {
     const code = 'mon = 450\ndef show(x):\n    print("Rs", x)\nshow(mon)\nbig = list(range(100000))\n';
     const r = await run({ file: 'report.py', code });
@@ -507,4 +521,10 @@ test('the bridge: no website, no program without the key, and no unofficial cour
     const preflight = await ask('/py/run', { method: 'OPTIONS', headers: { origin: 'https://evil.example' } });
     assert.equal(preflight.status, 403);
   } finally { server.close(); server.closeAllConnections(); }
+});
+
+// The web's Python is written inside a script, and this computer's tests may have no Pyodide to start it with.
+test('the worker of the web\'s Python is a script that can be read', async () => {
+  const { execFileSync } = await import('node:child_process');
+  execFileSync(process.execPath, ['--check', new URL('../../app/py-worker.js', import.meta.url).pathname], { stdio: 'pipe' });
 });

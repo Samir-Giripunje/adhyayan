@@ -3,7 +3,7 @@
 // before that. What a part holds and how it is handed in is app/views/paper.js; what is said of it, paper-end.js.
 import { html, Md, useState, useEffect, useLayoutEffect, useRef, useMemo } from '../../lib.js';
 import { getContent } from '../../store.js';
-import { Ic, Surface } from '../../looks/kit.js';
+import { Ic, Scene, Surface } from '../../looks/kit.js';
 import { useCourseStory, unitOfLesson } from '../../looks/data.js';
 import { emptyResponse, isAnswered } from '../../core/items.js';
 import { programOf } from '../../core/cell.js';
@@ -12,7 +12,7 @@ import { caughtUp } from '../../core/run-record.js';
 import { said } from '../../core/said.js';
 import { pyLines } from '../../core/codehtml.js';
 import { litKey } from '../../core/move.js';
-import { taskFile, taskTitle, askedIn, besideOf, taskMove } from '../../core/task.js';
+import { taskFile, askedIn, rowTitles, besideOf, taskMove, headingOf } from '../../core/task.js';
 import { PAPER_TITLE } from '../../core/next.js';
 import { unmark } from '../../core/util.js';
 import { useDesk, Frame } from './frame.js';
@@ -28,11 +28,13 @@ import { Tabs } from './tabs.js';
 import { ItemForm, leftToDo } from './form.js';
 import { Seam, useFacts, useFresh, useRunKeys, NoScript, Context } from './task.js';
 import { Told, useItemBoard } from './board.js';
+import { namedByChoices } from '../../core/board.js';
 import { Answers } from './ending.js';
 
 const FEW = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve'];
 export const few = (n, one, many = `${one}s`) => `${FEW[n] || n} ${n === 1 ? one : many}`;
 const isCode = (x) => x.class === 'code';
+export const allAnswered = (n) => (n === 1 ? 'The question is answered.' : n === 2 ? 'Both questions are answered.' : `All ${(FEW[n] || String(n)).toLowerCase()} questions are answered.`);
 const same = (a, b) => String(a ?? '').replace(/\s+$/gm, '') === String(b ?? '').replace(/\s+$/gm, '');
 
 // Something about a question is not clear: a note he finds again beside the result. The page stays out of the test.
@@ -54,25 +56,28 @@ function Unclear({ part, item }) {
 export function PaperQuestion({ part, item, desk, words, scene, profiles, top, children }) {
   const { p, answers } = part;
   const { md, code, below } = useMemo(() => besideOf(item), [item]);
-  const board = useItemBoard(item, md, below, !!code);
+  const { head: heading, rest } = headingOf(md, { beside: !!code });
+  const board = useItemBoard(item, rest, below, !!code);
   const v = answers[item.id] ?? emptyResponse(item);
   const ready = isAnswered(item, answers[item.id]);
   const move = ready ? 'next' : 'guess';
-  return html`<${Words} ...${words} asked=${move === 'guess'} lit=${move === 'next'}>
-      ${top}<${Told} board=${board} />
+  return html`<${Words} ...${words} asked=${move === 'guess'} lit=${move === 'next'}
+      ...${heading ? { title: html`<${Md} inline src=${heading} />`, titleIs: 'question', kicker: [words.title, words.kicker].filter(Boolean).join(' · ') } : {}}>
+      ${top}<${Told} board=${namedByChoices(board, item)} />
       <div class="d-block d-asked" data-item=${item.id} data-kind=${item.kind} data-state="open">
         <${ItemForm} item=${item} profiles=${profiles} v=${v} set=${(x) => part.setAns(item.id, x)} res=${null} seed=${p.attempt} onEnter=${words.onward.onClick} />
         ${!ready && leftToDo(item) && html`<p class="d-soft d-left-to-do">${leftToDo(item)}</p>`}
       </div>${children}
       <${Unclear} part=${part} item=${item} />
     </${Words}><${Seam} />
-    ${code ? html`<${Reading} code=${code} desk=${desk} move=${move} />` : html`<${NoScript} desk=${desk} move=${move} scene=${scene} board=${board} />`}`;
+    ${code ? html`<${Reading} code=${code} desk=${desk} move=${move} scene=${scene} />` : html`<${NoScript} desk=${desk} move=${move} scene=${scene} board=${board} />`}`;
 }
 // The script a question is about: to read, not to run. Running it would answer the question.
-function Reading({ code, desk, move }) {
+function Reading({ code, desk, move, scene }) {
   useFacts(desk, move, {});
-  return html`<div class="d-desk" data-shows="script" data-reads><${Surface} name="script" aria-label="The script"><h2 class="d-answers-name"><${Ic} n="file" />The script<span class="d-soft">to read, not to run</span></h2>
-    <ol class="d-script-lines cm-s-dark cm-s-desk" tabindex="0">${pyLines(code).map((l, i) => html`<li key=${i}><code dangerouslySetInnerHTML=${{ __html: l || ' ' }}></code></li>`)}</ol></${Surface}></div>`;
+  return html`<div class="d-desk" data-shows="script" data-reads data-no-run><${Surface} name="script" aria-label="The script"><h2 class="d-answers-name"><${Ic} n="file" />The script<span class="d-soft">to read, not to run</span></h2>
+    <ol class="d-script-lines cm-s-dark cm-s-desk" tabindex="0">${pyLines(code).map((l, i) => html`<li key=${i}><code dangerouslySetInnerHTML=${{ __html: l || ' ' }}></code></li>`)}</ol></${Surface}>
+    <${Scene} of="rest" ...${scene} still /></div>`;
 }
 
 // ── something to write ──
@@ -129,7 +134,7 @@ function PaperProgram({ part, item, desk, words }) {
     <div class="d-desk" data-cases data-item=${item.id} data-kind=${item.kind} data-shows=${front === 'file' ? 'file' : 'given'}>
       ${program.ready && html`<${Program} api=${api} program=${program} cell=${cell} mine=${false} play=${play} running=${running} stale=${text.stale} lit=${wanted ? null : lit} hidden=${front !== 'file'}
         steps=${walk} onSteps=${() => setWalk(!walk)} onRun=${start} onStop=${run.stop} onTyped=${(t) => { program.typed(t); know(); }} onFresh=${text.changed ? () => program.take(starter) : null}>${front === 'file' && row}</${Program}>`}
-      ${front === 'file' && (show ? html`<${Cases} rows=${show.rows} file=${file} sentence=${sentence} old=${text.stale && !!res?.rows} onPoint=${(n) => api.current?.point(n)} />`
+      ${front === 'file' && (show ? html`<${Cases} rows=${show.rows} file=${file} starter=${programOf(item)} sentence=${sentence} old=${text.stale && !!res?.rows} onPoint=${(n) => api.current?.point(n)} />`
       : html`<${Result} play=${play} stale=${text.stale} file=${file} idle=${ranBefore ? 'You have written it, and it ran. Run it again whenever you like.' : 'Write it in the file, then press Run.'} want=${null} cell=${cell} res=${res && { play, busy: res.busy, lost: end?.how === 'done' ? LATER : null }} onMore=${run.more} onSend=${run.send}
         onPoint=${(n) => api.current?.point(n)} onLine=${(n, error) => { api.current?.show(n); api.current?.goTo(n, error?.col); }} />`)}
       ${tabs.filter((t) => t.is === 'given' && t.id === front).map((t) => html`<${Given} key=${t.id} g=${t.g}>${row}</${Given}>`)}
@@ -146,12 +151,12 @@ function LookOver({ part, desk, words, model }) {
   const list = (xs) => xs.map((x, i) => html`${i ? (i === xs.length - 1 ? ' and ' : ', ') : ''}${link(x)}`);
   const say = (x) => `${part.left == null ? `${model.info[x.topic]?.title}. ` : ''}${isCode(x) ? (!part.done(x) ? 'Not written yet.' : unrun.includes(x) ? 'Written, and never run.' : 'Written, and it ran.') : part.done(x) ? 'Answered.' : 'Still empty.'}`;
   return html`<${Words} ...${words} lit>
-      <p class="d-block">${blank.length ? html`${answeredN} of ${items.length} questions ${answeredN === 1 ? 'is' : 'are'} answered. ${list(blank)} ${blank.length === 1 ? 'is' : 'are'} still empty. What you leave empty counts as not answered, and comes back another time.` : `All ${(FEW[items.length] || String(items.length)).toLowerCase()} questions are answered.`}</p>
+      <p class="d-block">${blank.length ? html`${items.length > 1 ? `${answeredN} of ${items.length} questions ${answeredN === 1 ? 'is' : 'are'} answered. ` : ''}${list(blank)} ${blank.length === 1 ? 'is' : 'are'} still empty. What you leave empty counts as not answered, and comes back another time.` : allAnswered(items.length)}</p>
       ${unrun.length > 0 && html`<div class="d-block" data-testid="unrun-note">${unrun.map((x) => html`<p key=${x.id}>You wrote the program for <b>${model.info[x.topic]?.title}</b> and never ran it. A run may show something to mend: ${link(x)}.</p>`)}</div>`}
       <p class="d-block">Once it is handed in, you cannot change it any more. Then you see what was right, and why.${laterParts ? ' The lessons that are left come in the next part.' : ''}</p>
       ${problem && html`<p class="d-block d-problem" role="alert">${problem}</p>`}
     </${Words}><${Seam} />
-    <${Answers} name=${busy ? 'Trying your programs …' : `Your ${few(items.length, 'question').toLowerCase()}`} rows=${items.map((x, i) => ({ id: x.id, no: { n: i + 1, done: part.done(x) }, title: isCode(x) ? taskTitle(x) : askedIn(x), say: say(x), key: { words: part.done(x) ? 'Look again' : 'Go to it', onClick: go(x), testid: `over-${i + 1}` } }))} />`;
+    <${Answers} name=${busy ? 'Trying your programs …' : `Your ${few(items.length, 'question').toLowerCase()}`} rows=${items.map((x, i) => ({ id: x.id, no: { n: i + 1, done: part.done(x) }, title: rowTitles(items)[i], say: say(x), key: { words: part.done(x) ? 'Look again' : 'Go to it', onClick: go(x), testid: `over-${i + 1}` } }))} />`;
 }
 
 // part: usePart of app/views/paper.js
@@ -175,7 +180,7 @@ export function DeskPaper({ part, courseId, model }) {
     way: { label: 'The questions', words: `${it ? `${cur + 1} of ${items.length}` : 'The last look'}${left && `, ${left}`}`, left,
       ...(items.length <= 14 ? { numbers: items.map((x, i) => ({ n: i + 1, title: `Question ${i + 1}${many ? '' : `: ${model.info[x.topic]?.title}`}`, done: part.done(x), here: i === cur, onClick: () => stamp(i) })) } : {}),
       beads: items.map((x, i) => (i === cur ? 'here' : part.done(x) ? 'past' : 'ahead')),
-      list: items.map((x, i) => ({ key: x.id, title: `${i + 1}. ${unmark(askedIn(x, 58))}`, kind: 'screen', is: i === cur ? 'here' : i < cur ? 'past' : 'ahead', here: i === cur, done: part.done(x), onClick: () => stamp(i) })) },
+      list: items.map((x, i) => ({ key: x.id, title: `${i + 1}. ${unmark(rowTitles(items, (y) => askedIn(y, 58))[i])}`, kind: 'screen', is: i === cur ? 'here' : i < cur ? 'past' : 'ahead', here: i === cur, done: part.done(x), onClick: () => stamp(i) })) },
   };
   const words = {
     label: 'The test', ways: 'Questions', askable: false, testid: 'desk-words', title: it ? `Question ${cur + 1}` : 'Look it over', kicker: it && !many ? model.info[it.topic]?.title : null,
@@ -183,7 +188,7 @@ export function DeskPaper({ part, courseId, model }) {
     onward: !it ? { words: busy ? 'Trying your programs …' : part.laterParts ? 'Hand in this part' : 'Hand it in', sign: 'tick', onClick: () => !busy && part.handIn(), no: busy, testid: 'submit-test' }
       : { words: cur + 1 < items.length ? 'Next question' : 'Look it over', onClick: () => stamp(cur + 1), testid: 'test-next' },
   };
-  const scene = { courseId, topicId, at: cur, done: (i) => items[i] && part.done(items[i]), L: { of: items.length === 1 ? 'question' : 'questions', name: title, say: 'answered', steps: items.map((x) => ({ key: x.id, title: unmark(askedIn(x, 64)) })) } };
+  const scene = { courseId, topicId, at: cur, done: (i) => items[i] && part.done(items[i]), L: { of: items.length === 1 ? 'question' : 'questions', name: title, say: 'answered', steps: items.map((x, i) => ({ key: x.id, title: unmark(rowTitles(items, (y) => askedIn(y, 64))[i]) })) } };
   const shared = { part, desk, words, model, scene, profiles: getContent().courses.profiles };
   return html`<${Frame} desk=${desk} bar=${bar} testid="test-runner" facts=${{ 'data-page': 'test', 'data-item': it?.id || null }}>
     ${!it ? html`<${LookOver} ...${shared} />` : isCode(it) ? html`<${PaperProgram} key=${it.id} ...${shared} item=${it} />` : html`<${PaperQuestion} key=${it.id} ...${shared} item=${it} />`}

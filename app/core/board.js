@@ -41,6 +41,23 @@ const kindIn = (x) => ({ table: 'table', compare: 'table', worked_example: 'step
 // "It prints:" and "mypy says:" between a piece of code and what came of it: a label, not an explanation. It goes along.
 const label = (b) => b?.type === 'prose' && /^[^\n]{1,40}:$/.test(mdOf(b).trim()) && mdOf(b).trim().split(/\s+/).length <= 4;
 
+// "**Script A**" on a line of its own, right before a piece, is that piece's name: it goes with it, so that what the words
+// and the choices call "Script A" is called so on the right too, whatever its place.
+const NAME_LINE = /(^|\n\n)(\*\*[^*\n]{1,40}\*\*|#{2,4} [^\n]{1,40}?):?[ \t]*$/;
+function named(words, piece) {
+  const i = words.findIndex((x) => x.piece === piece) - 1;
+  const before = words[i];
+  if (before?.block?.type !== 'prose') return;
+  const md = mdOf(before.block).trimEnd();
+  const m = NAME_LINE.exec(md);
+  if (!m) return;
+  piece.title = piece.name = m[2].replace(/^#+ |\*\*|:$/g, '').trim();
+  piece.own = true;
+  const rest = md.slice(0, m.index).trimEnd();
+  if (rest) words[i] = { ...before, block: { ...before.block, md: rest } };
+  else words.splice(i, 1);
+}
+
 // entries: [{ id, block }], a screen's text and blocks in their order
 // → { pieces: [{ n, name, parts: [entry] }]   what stands on the right; n: its number, when there are several
 //               title: its own name, if it has one; is: python | words | table | steps
@@ -60,7 +77,7 @@ export function boardOf(entries) {
     else if (said || (i && isToLookAt(blocks[i - 1]))) pieces.at(-1).parts.push(x);
     else { const piece = { n: null, name: nameOf(x), title: x.block.type === 'compare' && x.block.title ? x.block.title : null, is: kindIn(x), parts: [x] }; pieces.push(piece); words.push({ piece }); }
   });
-  if (pieces.length > 1) pieces.forEach((p, i) => { p.n = i + 1; });
+  if (pieces.length > 1) pieces.forEach((p, i) => { p.n = i + 1; named(words, p); });
   const led = (i) => /:[*_]*\s*$/.test(mdOf(words[i - 1]?.block));
   return { pieces, words: words.filter((x, i) => !x.piece || pieces.length > 1 || led(i)) };
 }
@@ -69,8 +86,17 @@ export function boardOf(entries) {
 // taken: the right side already has the question's program (core/task.js besideOf), so nothing is moved out of the words:
 // the message it stops with, or a table, would have nowhere to show.
 export const boardOfItem = (item, md, code, taken) => {
-  const list = [{ id: `${item.id}-text`, block: { type: 'prose', md } },
+  const list = [...(md ? [{ id: `${item.id}-text`, block: { type: 'prose', md } }] : []),
     ...(code ? [{ id: `${item.id}-code`, block: { type: 'code', lang: 'python', kind: 'python', code } }] : []),
     ...(item.context_md && item.kind !== 'trace' ? [{ id: `${item.id}-context`, block: { type: 'prose', md: item.context_md } }] : [])];
   return taken ? { pieces: [], words: list } : boardOf(list);
 };
+
+// Choices that are only the programs' names say which programs there are: no row of links to them above the choices.
+const bare = (s) => String(s || '').replace(/[*`]/g, '').replace(/\.?\s*$/, '').trim();
+export function namedByChoices(board, item) {
+  const names = board.pieces.map((p) => bare(p.name));
+  const said = (item.options || []).map((o) => bare(o.md));
+  return board.pieces.length > 1 && said.length === names.length && said.every((s) => names.includes(s))
+    ? { ...board, words: board.words.filter((x) => !x.piece) } : board;
+}

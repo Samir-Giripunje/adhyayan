@@ -18,7 +18,7 @@ export function Bar({ up, place, way, look, onLook, courseId, topicId, ask = tru
         <${Beads} list=${way.beads} /><span class="d-count">${way.words}</span><${Ic} n="list" data-extra />
       </button>
       ${card.open && html`<nav class="d-list d-surface" aria-label=${way.label} data-testid="desk-list"><${Niche} /><ol>${way.list.map((s) => html`<li key=${s.key} data-is=${s.is} data-kind=${s.kind} data-done=${on(s.done)}><a href=${s.href} aria-current=${s.here ? 'page' : undefined} aria-disabled=${s.href || s.onClick ? undefined : 'true'} role=${s.href ? undefined : 'button'} tabindex=${s.href || !s.onClick ? undefined : 0}
-        onClick=${() => { if (!s.href && !s.onClick) return; card.set(false); s.onClick?.(); }} onKeyDown=${(e) => { if (!s.href && s.onClick && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); card.set(false); s.onClick(); } }}><span>${s.title}</span></a></li>`)}</ol></nav>`}`}
+        onClick=${() => { if (!s.href && !s.onClick) return; card.set(false); s.onClick?.(); }} onKeyDown=${(e) => { if (!s.href && s.onClick && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); card.set(false); s.onClick(); } }}><span title=${s.title}>${s.title}</span></a></li>`)}</ol></nav>`}`}
     </div>
     <span class="d-looks" role="radiogroup" aria-label="Look">${DESK_LOOKS.map((l) => html`<button type="button" key=${l.id} role="radio" aria-checked=${l.id === look.id} data-testid=${`look-${l.id}`} onClick=${() => l.id !== look.id && onLook(l.id)}>${l.name}</button>`)}</span>
     <span class="d-sun"><${SunKey} /></span>

@@ -168,6 +168,9 @@ def __adhy_door(code, file, given, starter, trace, depth, typed, js):
         lines[-1] += "\n"
     linecache.cache[file] = (len(code), None, lines, file)
     ns = {"__name__": "__main__", "__file__": starter or file}
+    # a module of a package is run as python3 -m runs it (app/core/command.js): a neighbour imported by a dot is found
+    if not starter and file.count("/") == 1 and file.endswith(".py"):
+        ns["__package__"] = file.split("/")[0]
     old = sys.stdout, sys.stderr, sys.stdin
     limit_was = sys.getrecursionlimit
     logs = __adhy_log_state()

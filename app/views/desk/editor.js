@@ -211,6 +211,18 @@ export function createEditor(host, { value, label, onChange, onCaret, readonly =
       </div>`}
     `, layer);
     host.closest('[data-desk]')?.style.setProperty('--text-h', `${Math.ceil(bottom)}px`);
+    tall();
+  }
+
+  // A program too long for its share of the height (data-long on the desk; the looks): until it has run it has the
+  // whole height, and Run stands over it, where no result can move it from under the pointer. Once said of a program it
+  // stays said, so nothing moves back while he reads or types.
+  const desk = host.closest('.d-desk');
+  desk?.removeAttribute('data-long');
+  function tall() {
+    if (!desk || desk.hasAttribute('data-long') || !host.clientHeight || host.closest('[data-desk]')?.matches('[data-end], [data-running]')) return;
+    const s = cm.getScrollInfo();
+    if (s.height > s.clientHeight + 6) desk.setAttribute('data-long', '');
   }
 
   findWraps();
@@ -246,7 +258,7 @@ export function createEditor(host, { value, label, onChange, onCaret, readonly =
     // Another text comes in from outside. It is an edit like any other, so Undo brings back what stood here.
     set(text) { locks.forEach((m) => m.clear()); cm.replaceRange(text, { line: 0, ch: 0 }, { line: cm.lineCount(), ch: 0 }, 'outside'); lock(); },
     // After letters or widths have changed: measure again, and lay the marks where the lines are now.
-    measure() { cm.refresh(); findWraps(); beside(); },
+    measure() { cm.refresh(); findWraps(); beside(); tall(); },
     destroy() { render(null, layer); host.textContent = ''; },
   };
 }

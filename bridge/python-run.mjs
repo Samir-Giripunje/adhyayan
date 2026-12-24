@@ -24,6 +24,7 @@ import { dirname, join, sep, delimiter } from 'node:path';
 import { PythonError, pythonEnv, alive } from './python-home.mjs';
 import { makeFolder, venvProblem } from './terminal.mjs';
 import { closedDir, folderList, pathList, validPath } from '../app/core/files.js';
+import { runOf } from '../app/core/command.js';
 
 export const PAUSE_LINES = 5000;
 export const PAUSE_CHARS = 1_000_000;
@@ -41,8 +42,9 @@ export const safeName = (name) => typeof name === 'string' && NAME.test(name) &&
 
 function checkFiles({ file, given = [], starter = null, where = 'practice' }) {
   const bad = (m) => new PythonError('bad_request', m);
-  // his own file may lie in a subfolder of its folder (tests/test_x.py): plain names only, as the app writes them
-  if (where === 'mine' ? !validPath(file) || !file.endsWith('.py') : !safeName(file) || !file.endsWith('.py') || file.includes('/')) throw bad('that is not a file name Python can run here');
+  // the file may lie in a folder of its own (tests/test_x.py, stall/receipt.py): plain names only, as the app writes
+  // them; \"..\", a path from the root and a backslash are not names
+  if (where === 'mine' ? !validPath(file) || !file.endsWith('.py') : !safeName(file) || !file.endsWith('.py')) throw bad('that is not a file name Python can run here');
   if (!Array.isArray(given) || given.length > 20 || !given.every((g) => safeName(g?.name) && typeof g.code === 'string' && g.name !== file)) throw bad('the given files are not right');
   if (starter != null && !given.some((g) => g.name === starter && starter.endsWith('.py') && !starter.includes('/'))) throw bad('the given program to start is not among the given files');
 }
@@ -276,9 +278,9 @@ if __name__ == "__main__":
       await mkdir(cwd, { recursive: true });
       using = mine ? pythonFor(cwd, py) : { exe: py.exe, python: 'app', note: null, extra: {} };
       if (mine) await writeNew(join(cwd, file), code);
-      else await writeFile(join(cwd, file), code);
+      else await mkdir(dirname(join(cwd, file)), { recursive: true }).then(() => writeFile(join(cwd, file), code));
       for (const g of given) await (mine ? writeNew : (p, t) => mkdir(dirname(p), { recursive: true }).then(() => writeFile(p, t)))(join(cwd, ...g.name.split('/')), g.code.endsWith('\n') ? g.code : `${g.code}\n`);
-      for (const g of given) if (g.name.includes('/')) await writeNew(join(cwd, g.name.split('/')[0], '__init__.py'), '');
+      for (const name of [...given.map((g) => g.name), ...(mine ? [] : [file])]) if (name.includes('/')) await writeNew(join(cwd, name.split('/')[0], '__init__.py'), '');
       if (mine) {
         const to = await mkdtemp(join(tmpdir(), 'adhy-py-before-'));
         await copyFolder(cwd, to);
@@ -293,7 +295,8 @@ if __name__ == "__main__":
     const target = join(real(cwd), file);
     const env = pythonEnv({ PYTHONPATH: side(), ADHY_RUN: `3\n${trace ? 1 : 0}\n${target}`, ...using.extra });
     const began = Date.now();
-    const child = start(using.exe, [starter || file], { cwd, env, stdio: ['pipe', 'pipe', 'pipe', 'pipe'] });
+    // (app/core/command.js: the line over the result says the same)
+    const child = start(using.exe, runOf(file, { starter, mine }).split(' '), { cwd, env, stdio: ['pipe', 'pipe', 'pipe', 'pipe'] });
     const streams = [child.stdout, child.stderr, child.stdio[3]].filter(Boolean);
     const ran = new Set();
     let error = null, partial = false, done = false, spoke = false, longTimer = null, killTimer = null, waiting = null, waitTimer = null, ended = false;

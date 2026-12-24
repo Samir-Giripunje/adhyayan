@@ -4,6 +4,8 @@ import { html, useState, useRef, useEffect, useLayoutEffect, useMemo, Md } from 
 import { Ic, Mark, Name, Surface, mac, on, useLook } from '../../looks/kit.js';
 import { caughtUp, foldRows, traceParts, namesOn } from '../../core/run-record.js';
 import { said, judged } from '../../core/said.js';
+import { runOf } from '../../core/command.js';
+import { programOf } from '../../core/cell.js';
 import { goingRound, onAndOn } from './program.js';
 import { Match, rowsNow } from './match.js';
 import { Told } from './question.js';
@@ -72,6 +74,7 @@ function Answer({ onSend }) {
 // res: what the lesson's look at this run found (use-check.js). want, notes: what it should print. todo: the step that
 // is still open after a good run. told: { block, rec } his guess beside the answer.
 export function Result({ play, stale, file, idle, told, want, notes, cell, res, todo, onLine, onPoint, onMore, onSend }) {
+  const ran = runOf(file, { starter: cell && programOf(cell), mine: !!cell?.mine });
   const look = useLook();
   const box = useRef();
   const loop = goingRound(play);
@@ -111,7 +114,7 @@ export function Result({ play, stale, file, idle, told, want, notes, cell, res, 
 
   return html`<${Surface} name="result" data-old=${on(stale && play?.arrived)} aria-label="The result">
     <h2 class="d-result-name" data-extra><${Ic} n="lamp" />Result</h2>
-    <code class="d-command">${mac ? 'python3' : 'python'} ${file}</code>
+    <code class="d-command">${mac ? 'python3' : 'python'} ${ran}</code>
     <div class="d-said" ref=${box} data-live=${on(live)} tabindex="-1" data-testid="desk-result" onMouseOver=${at} onMouseLeave=${() => onPoint(null)}>
       <div class="d-sentence" data-is=${s.is} role="status" data-testid="desk-sentence"><${Mark} is=${s.is} />
         <h3>${before}${s.line && html`<button type="button" class="d-link" data-place="line" onClick=${() => onLine(s.line, error)}>line ${s.line}</button>${after}`}</h3>
@@ -127,7 +130,7 @@ export function Result({ play, stale, file, idle, told, want, notes, cell, res, 
       ${names.length > 0 && html`<div class="d-names"><span class="d-soft">On that line</span><ul>${names.map((n) => html`<${Name} key=${n.name} ...${n} />`)}</ul></div>`}
       ${table ? html`<${Match} want=${want} notes=${notes} play=${play} look=${look} />`
       : play ? html`<${Printed} play=${play} error=${error} live=${live} look=${look} onSend=${onSend} />`
-      : html`<div class="d-printed d-ready" data-extra aria-hidden="true"><p class="d-printed-name"><span>Printed</span></p><p>$ ${mac ? 'python3' : 'python'} ${file}</p></div>`}
+      : html`<div class="d-printed d-ready" data-extra aria-hidden="true"><p class="d-printed-name"><span>Printed</span></p><p>$ ${mac ? 'python3' : 'python'} ${ran}</p></div>`}
       ${told && html`<${Told} ...${told} came="What came" />`}
     </div>
   </${Surface}>`;

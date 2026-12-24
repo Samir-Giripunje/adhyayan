@@ -23,7 +23,7 @@ const drawn = (x, more) => html`<${Block} block=${x.block} role=${x.role} joins=
 
 // The words that stay on the left.
 export const Told = ({ board, ctx, more }) => board.words.map((x, i) => (x.piece
-  ? html`<p key=${`p${i}`} class="d-block d-way-over"><button type="button" class="d-over" data-no=${x.piece.n || 1} data-testid="desk-over" aria-label=${`${x.piece.name}, on the right`} onClick=${() => show(x.piece.n)}>${x.piece.n && html`<b>${x.piece.n}</b>`}<span>${x.piece.name}</span><${Ic} n="right" /></button></p>`
+  ? html`<p key=${`p${i}`} class="d-block d-way-over"><button type="button" class="d-over" data-no=${x.piece.n || 1} data-testid="desk-over" aria-label=${`${x.piece.name}, on the right`} onClick=${() => show(x.piece.n)}>${x.piece.n && !x.piece.own && html`<b>${x.piece.n}</b>`}<span>${x.piece.name}</span><${Ic} n="right" /></button></p>`
   : html`<${Held} key=${`${x.id}/${x.part ?? ''}`} x=${x} ctx=${ctx}>${drawn(x, more)}</${Held}>`));
 
 // Room left under a short board, or a short question, is a look's to use (data-spare, as under a short result: stage.js).
@@ -70,10 +70,12 @@ export function Board({ board, ctx, more, askable, scene, head }) {
   }, [board]);
   const desk = useRef();
   useShort(desk, box, [board]);
-  return html`<div class="d-desk" data-shows="board" data-piece=${pieces.length > 1 ? 'several' : pieces[0].is} ref=${desk}>
-    <${Surface} name="board" aria-label=${pieces.map((p) => p.name).join(', ')}><${Names} list=${pieces.map((p) => ({ name: p.title || p.name, is: p.is }))} at=${front} />${head}
+  // two whole programs that came one right after the other are two files: drawn as equals, each under its own name
+  const files = pieces.length === 1 && pieces[0].parts.filter((x) => x.block.type === 'code' && x.role?.name && x.role.kind === 'python' && !x.joins).length > 1;
+  return html`<div class="d-desk" data-shows="board" data-piece=${pieces.length > 1 ? 'several' : files ? 'files' : pieces[0].is} ref=${desk}>
+    <${Surface} name="board" aria-label=${pieces.map((p) => p.name).join(', ')}>${!files && html`<${Names} list=${pieces.map((p) => ({ name: p.title || p.name, is: p.is }))} at=${front} />`}${head}
       <div class="d-pieces" ref=${box} tabindex="0" data-testid="desk-board" data-askable=${on(askable)} data-beat=${ctx?.beat?.id} data-beat-title=${ctx?.beat?.title}><div>
-        ${pieces.map((p, i) => html`<section key=${i} class="d-piece" data-no=${i + 1} aria-label=${p.name}>${p.n && html`<b class="d-piece-no" aria-hidden="true">${p.n}</b>`}
+        ${pieces.map((p, i) => html`<section key=${i} class="d-piece" data-no=${i + 1} aria-label=${p.name}>${p.own ? html`<b class="d-piece-name" aria-hidden="true">${p.name}</b>` : p.n && html`<b class="d-piece-no" aria-hidden="true">${p.n}</b>`}
           ${p.parts.map((x, k) => html`<${Held} key=${k} x=${x} ctx=${ctx}>${drawn(x, (y) => ({ ...more?.(y), opened: true }))}</${Held}>`)}</section>`)}
       </div></div></${Surface}>
     ${scene && html`<${Scene} of="rest" ...${scene} />`}

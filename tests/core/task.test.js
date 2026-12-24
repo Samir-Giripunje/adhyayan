@@ -2,7 +2,7 @@
 import { unopened, noteFor, gradeItem, answerRows } from '../../app/core/items.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { taskFile, forFile, taskTitle, asHeading, besideOf, taskMove, questionMove, solutionParts, sameProgram, askedIn, answerRow, taskWords } from '../../app/core/task.js';
+import { fileNamed, taskFile, forFile, taskTitle, asHeading, besideOf, taskMove, questionMove, solutionParts, sameProgram, askedIn, answerRow, taskWords, headingOf, saysNothing, taskBody, rowTitles } from '../../app/core/task.js';
 import { unmark } from '../../app/core/util.js';
 import { stripMd } from '../../app/core/step.js';
 
@@ -109,4 +109,63 @@ test('the box for a printed answer starts at three lines whatever the answer, an
   assert.equal(answerRows('a\nb'), 3);
   assert.equal(answerRows('a\nb\nc\nd'), 5);
   assert.equal(answerRows('x\n'.repeat(40)), 14);
+});
+
+test('the question a short text ends in is its heading; one that leans on the text before it is not made one', () => {
+  const md = 'A shop keeps its prices in a file beside the program.\n\n```python\nopen("p.txt")\n```\n\nWhich line finds the file from every folder?';
+  assert.equal(headingOf(md).head, 'Which line finds the file from every folder?');
+  assert.ok(headingOf(md).rest.endsWith('```'));
+  assert.deepEqual(headingOf('What does the script print?'), { head: 'What does the script print?', rest: '' });
+  for (const leans of ['Why is only the one made by `over` right?', 'Which limit does the load reach first now?', 'Is the step finished?', 'What does it print?', 'How can each bucket be right without one?']) {
+    assert.equal(headingOf(`A long story about a shop, its queue and the people who wait there all day, told at some length so it is not a short prompt at all.\n\n${leans}`).head, null, leans);
+  }
+  assert.ok(saysNothing({ kind: 'single' }));
+  assert.ok(!saysNothing({ kind: 'single', title: 'Two tills' }));
+});
+
+test('a question may stand before the program or before what it printed, and is still the heading', () => {
+  const made = headingOf('A shop keeps a list of the orders it has seen, one line each, and reads it at night. Which line is wrong?\n\n```text\nTraceback\n```');
+  assert.equal(made.head, 'Which line is wrong?');
+  assert.ok(!made.rest.includes('Which line') && made.rest.includes('Traceback'));
+});
+
+test('a task is headed by its job: the sentence that asks, whole; else the name of what is to be made', () => {
+  const make = { kind: 'code', prompt_md: 'Write `averager()`. It gives back a function.' };
+  assert.equal(taskTitle(make), 'Write `averager()`');
+  assert.equal(taskBody(make), 'It gives back a function.');
+  // a story first, the job last
+  assert.equal(taskTitle({ kind: 'code', prompt_md: 'A shop keeps one price per line. Read them all, then decide. Write `cheapest(prices)`: the lowest of them, or `None`.' }), 'Write `cheapest(prices)`');
+  // nothing that can stand alone: the function of the starter, then the file
+  const mend = { kind: 'debug', file: 'till.py', prompt_md: 'It comes out too big. Find out why and mend it.', code: 'def total(rows):\n    return 1\n', tests: { visible: [{ code: 'assert total([]) == 0' }] } };
+  assert.equal(taskTitle(mend), 'Mend `total()`');
+  assert.equal(taskTitle({ kind: 'debug', file: 'till.py', prompt_md: 'It comes out too big.', code: 'print(1)' }), 'Mend till.py');
+  const long = { kind: 'code', file: 'practice.py', prompt_md: `Lines such as these hold a title and an episode code, ${'and more, '.repeat(20)}and it goes on.`, code: 'x = 1' };
+  assert.ok(!taskTitle(long).includes('…'));
+  assert.ok(!askedIn({ prompt_md: `Which of the words that ${'go on and on '.repeat(12)}is the last one here?` }, 64).includes('…'));
+});
+
+test('two tasks of one list headed alike are told apart by the sentence each opens with', () => {
+  const task = (opening) => ({ kind: 'code', prompt_md: `${opening} Write a \`while\` loop.`, code: '' });
+  const rows = rowTitles([task('A trolley takes sacks.'), task('A trip uses litres.')]);
+  assert.equal(new Set(rows).size, 2);
+});
+
+test('a question the words begin with is the heading, and so is "What does this print?" over a program beside them', () => {
+  const file = '`test_bikes.py`, on the right. The shop keeps its four checks of the price of a bicycle and of late returns in it, one under another.';
+  assert.deepEqual(headingOf(`How many tests does pytest collect from this file?\n\n${file}`), { head: 'How many tests does pytest collect from this file?', rest: file });
+  assert.equal(headingOf(`Which one?\n\n${file}`).head, null);
+  const code = 'Read it.\n\n```python a.py\ndef f():\n    pass\n\n\nprint(1)\n```';
+  const got = headingOf(`The shop runs this.\n\nWhat does it print? Type it as Python prints it.\n\n${code}`);
+  assert.equal(got.head, 'What does it print?');
+  assert.equal(got.rest, `The shop runs this.\n\nType it as Python prints it.\n\n${code}`); // the two blank lines of the program stay
+  const later = `${file} What does this print? Type it as Python prints it.`;
+  assert.equal(headingOf(later, { beside: true }).head, 'What does this print?');
+  assert.equal(headingOf(later).head, null);
+});
+
+test('the tab carries the name the words give the program', () => {
+  assert.equal(fileNamed({ prompt_md: 'How many?\n\n`test_bikes.py`:\n\n```python\ndef test_a():\n    pass\n```' }), 'test_bikes.py');
+  assert.equal(fileNamed({ prompt_md: 'The code is saved as `note.py`, and the line below is typed.' }), 'note.py');
+  assert.equal(fileNamed({ prompt_md: '`plan.py` imports `calendar`.\n\n```python\nimport calendar\n```' }), null);
+  assert.equal(fileNamed({ prompt_md: '`jars.py`:\n\n```python\nx\n```', given: [{ name: 'jars.py' }] }), null);
 });

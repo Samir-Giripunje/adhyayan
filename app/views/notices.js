@@ -1,11 +1,12 @@
-// Where a notice ("+20 XP", "Your progress was loaded …") stands: in the bar, in the room nobody presses. On the desk
-// that is the name of the lesson and what is free beside it; on the pages the free stretch between the course and the
-// keys on the right. The name steps back while a notice stands there. The bar of a page is looked for again while the
+// Where a notice ("+20 XP", "Your progress was loaded …") stands: in the bar, in room that holds nothing: beside the
+// name of the lesson, on the pages between the course and the keys on the right. Only where there is no such room does it
+// stand over the name, which steps back while it is there. The bar of a page is looked for again while the
 // notice shows, since it may outlive the page it was made on. A page without such a bar keeps the place of the sheet.
 import { useRef, useLayoutEffect } from '../lib.js';
 
 const GAP = 14;
 const LEAST = 230; // narrower than this no notice can be read
+const BESIDE = 190; // (beside the name it may go on a second line, so it needs less)
 
 // The free stretch of a bar: { left, right } or null
 const drawn = (el) => (getComputedStyle(el).display === 'contents' ? [...el.children].flatMap(drawn) : el.getClientRects().length ? [el] : []);
@@ -14,8 +15,18 @@ function roomIn(bar) {
   if (!box.height || box.bottom < 1) return null;
   const name = bar.querySelector(':scope > [data-notices]');
   const at = [...bar.children].flatMap(drawn).filter((el) => el !== name).map((el) => el.getBoundingClientRect()).sort((a, b) => a.left - b.left);
-  // over the name, when the bar has one; else the widest gap between two parts
+  // beside the name: the widest gap that nothing stands in, the name's own letters counted
   if (name) {
+    const words = document.createRange();
+    words.selectNodeContents(name);
+    const n = name.getBoundingClientRect(), w = words.getBoundingClientRect();
+    const taken = [...at, { left: n.left, right: Math.min(n.right, w.right) }].sort((a, b) => a.left - b.left);
+    let end = box.left, free = null;
+    for (const r of [...taken, { left: box.right, right: box.right }]) {
+      if (r.left - end - 2 * GAP > (free ? free.right - free.left : 0)) free = { left: end + GAP, right: r.left - GAP };
+      end = Math.max(end, r.right);
+    }
+    if (free && free.right - free.left >= BESIDE) return { ...free, box, beside: true };
     const { left } = name.getBoundingClientRect();
     const before = at.filter((r) => r.left <= left).map((r) => r.right + 4);
     return { left: Math.max(left, ...before), right: Math.min(box.right, ...at.map((r) => r.left).filter((x) => x > left)) - GAP, box, name };
@@ -34,7 +45,7 @@ export function useNoticePlace(shown) {
       if (!el) return;
       const bar = document.querySelector('.d-bar') || document.querySelector('.topbar'); // (the desk lies over the app's own bar)
       const found = bar && roomIn(bar);
-      const room = found && found.right - found.left >= LEAST ? found : null;
+      const room = found && (found.beside || found.right - found.left >= LEAST) ? found : null;
       if (named !== (room?.name || null)) free();
       el.toggleAttribute('data-in-bar', !!room);
       el.style.cssText = room ? `left:${Math.round(room.left)}px;right:auto;bottom:auto;top:${Math.round(room.box.top)}px;height:${Math.round(room.box.height)}px;max-width:${Math.round(room.right - room.left)}px` : '';

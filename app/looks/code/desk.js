@@ -15,7 +15,7 @@ function Beside({ L, at, done, end, made, near }) {
   const ran = L.steps.filter((_, i) => done(i)).length;
   return html`<div class="cd-route"><p class="d-file-head"><i class="cd-lines"></i><b>${L.name || 'This lesson'}</b><span>${ran ? `${ran} of ${L.steps.length} ${L.say || 'done'}` : `${L.steps.length} ${L.of || 'screens'}`}</span></p>
   <div class="cd-route-in"><ol class="d-lines-of" style=${`--n:${L.steps.length + (end ? 1 : 0)};--at:${Math.min(at, L.steps.length)}`}>
-    ${at >= 0 && html`<b></b>`}${L.steps.map((s, i) => html`<li key=${s.key} data-done=${done(i) ? '' : undefined} data-here=${i === at ? '' : undefined}><span>${s.title}</span></li>`)}
+    ${at >= 0 && html`<b></b>`}${L.steps.map((s, i) => html`<li key=${s.key} data-done=${done(i) ? '' : undefined} data-here=${i === at ? '' : undefined}><span title=${s.title}>${s.title}</span></li>`)}
     ${end && html`<li class="d-ran"><span>${typeof end === 'string' ? end : 'end of the lesson'}</span></li>`}
   </ol></div></div>`;
 }
@@ -41,7 +41,9 @@ export default {
   // Under a short result: what the names hold now that the program is over, as it is when it stands at >>> afterwards. A
   // program without names has nothing to show there.
   scenes: {
-    rest: ({ play }) => {
+    rest: ({ play, still, L, at, done }) => {
+      // under a short program that is only read: the route of what he is doing (House has the unit's room there)
+      if (still) return html`<${Beside} L=${L} at=${at} done=${done} near=${null} />`;
       const names = play?.rec.end.how === 'done' ? Object.entries(play.rec.names).filter(([, v]) => v.repr.length <= 44).slice(0, 8) : [];
       return names.length > 0 && html`<div class="d-names-now"><span class="d-soft">At the end</span><ul>${names.map(([name, v]) => html`<${Name} key=${name} name=${name} ...${v} />`)}</ul></div>`;
     },
