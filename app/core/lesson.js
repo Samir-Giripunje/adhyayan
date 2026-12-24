@@ -33,6 +33,9 @@ export const FLOW_CAPS = {
   sort_buckets: [2, 3], sort_items: [4, 8], fill_blanks: [1, 3], fill_options: [2, 4], output_lines: 12, output_options: [2, 4],
   // code cells (app/core/cell.js) and the questions a stepped picture stops for (app/core/diagram.js, pauseIssues)
   cell_lines: 30, cell_width: 60, cell_goal: 80, cell_hints: [1, 4], cell_hint: 60, cell_output_lines: 20, cell_tests: [1, 5], cell_variants: [2, 6], pauses: 3,
+  // a cell with `mine: true` is the learner's own file, which grows through the whole course: these are far above what a
+  // real report.py or check.py meets, and only catch accidents (a small example keeps the cell_* numbers above)
+  mine: { cell_lines: 200, cell_width: 79, cell_output_lines: 60, cell_tests: [1, 8] },
   // open answers and carried answers (app/core/turn.js), used by screen lessons (app/core/screens.js)
   open_prompt: 120, open_rubric: [3, 5], open_point: 40, open_model: 300, carry_label: 8,
 };

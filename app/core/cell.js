@@ -157,6 +157,20 @@ export const refPrelude = (solution) => [
   `ref = __adhy_ref(${JSON.stringify(String(solution ?? ''))}, "<reference>")`,
   'del __adhy_ref',
 ].join('\n');
+// Where the change this screen asks for stands in `text` (1-based), or null when nobody can say. `after`: the file
+// once it is done (the solution, or what a later screen starts from). A long file opens there instead of at line 1. The
+// line is found by what it says, so lines he added above do not move it.
+export function changeAt(block, text, after = block.solution) {
+  if (after == null || block.readonly) return null;
+  const start = srcLines(block.code), want = srcLines(after), have = srcLines(text);
+  let i = 0;
+  while (i < start.length && i < want.length && start[i].trimEnd() === want[i].trimEnd()) i++;
+  if (i >= start.length && i >= want.length) return null;
+  const at = Math.min(i, start.length - 1);
+  const near = have.flatMap((l, k) => (l.trim() && l.trimEnd() === start[at].trimEnd() ? [k] : [])).sort((a, b) => Math.abs(a - at) - Math.abs(b - at))[0];
+  return Math.min(near ?? at, have.length - 1) + 1;
+}
+
 // What one run of the cell needs: the prelude (when tests compare with ref) and the tests to run.
 export function cellRun(block, code, variant = null) {
   const every = everyTests(block);
@@ -184,8 +198,8 @@ function promptIssues(block, bad) {
 }
 
 // ── the gate ────────────────────────────────────────────────────────────────────────────────────────────────────────
-export function cellIssues(block) {
-  const C = FLOW_CAPS;
+export function cellIssues(block, { once = new Set() } = {}) {
+  const C = block?.mine === true ? { ...FLOW_CAPS, ...FLOW_CAPS.mine } : FLOW_CAPS;
   const where = `code cell ${block?.id || '?'}`;
   const out = [];
   const bad = (m) => out.push(`${where}: ${m}`);
@@ -212,8 +226,8 @@ export function cellIssues(block) {
   }
   const code = String(block.code ?? '');
   if (!code.trim()) bad('no code: the starter the learner sees');
-  else if (lines(code).length > C.cell_lines) bad(`code is ${lines(code).length} lines (at most ${C.cell_lines}): a cell is one small idea`);
-  if (lines(code).some((l) => l.length > C.cell_width)) bad(`a line is over ${C.cell_width} characters: it scrolls sideways on a phone; break it`);
+  else if (lines(code).length > C.cell_lines) bad(`code is ${lines(code).length} lines (at most ${C.cell_lines})${block.mine === true ? '' : ': a cell is one small idea'}`);
+  if (lines(code).some((l) => l.length > C.cell_width)) bad(`a line is over ${C.cell_width} characters: break it`);
   out.push(...whitespaceIssues(block, where));
   out.push(...givenIssues(block.given, { file: cellFile(block), run: block.run, where }));
   if (has(block.goal_md) && words(block.goal_md) > C.cell_goal) bad(`goal is ${words(block.goal_md)} words (at most ${C.cell_goal})`);
@@ -293,7 +307,7 @@ export function cellIssues(block) {
     hints.forEach((h, i) => { if (!has(h)) bad(`hint ${i + 1} is empty`); else if (words(h) > C.cell_hint) bad(`hint ${i + 1} is ${words(h)} words (at most ${C.cell_hint})`); });
     if (!hasCheck(block)) bad('hints with no check: the learner cannot tell when they are done');
   }
-  if (block.solution != null && normOutput(block.solution) === normOutput(code)) bad('the solution is the starter: there is nothing to change');
+  if (!once.size && block.solution != null && normOutput(block.solution) === normOutput(code)) bad('the solution is the starter: there is nothing to change');
   return [...new Set(out)];
 }
 
@@ -305,6 +319,19 @@ const RAISED = /^([A-Z][A-Za-z]*(?:Error|Exception)|StopIteration): ([\s\S]*)$/;
 export function errorNote(block, type, message) {
   return (block?.check?.errors || []).find((e) => e?.error === type && (!e.has || String(message ?? '').includes(e.has)))?.md ?? null;
 }
+// A step with `once` stays ticked once it has been done (change it, run, change it back). What it waits for is then no
+// longer asked of the program, and the solution need not pass it.
+export const onceIds = (blocks) => new Set((blocks || []).filter((b) => b?.type === 'steps').flatMap((b) => (b.items || []).filter((x) => x?.once === true && x.when).map((x) => x.when)));
+
+// A run at which a `once` step was just done, where all that fails is what later steps wait for: that part is right.
+export function partDone(steps, tests, failed, spare = []) {
+  const at = steps.findIndex((x) => x.once && tests.some((t) => t.id === x.when && t.passed));
+  if (at < 0) return false;
+  const later = new Set(steps.slice(at + 1).map((x) => x.when));
+  const failing = tests.filter((t) => !t.passed && !spare.includes(t.id));
+  return !!failed && failing.length > 0 && failing.every((t) => later.has(t.id));
+}
+
 // gradeCell's verdict with `note` (our sentence) and, for an error raised inside a test, `said` (Python's line).
 function answered(block, g) {
   if (g.passed !== false) return g;
@@ -348,6 +375,14 @@ export function firstDiff(expected, got) {
 // locked: false when a locked line was changed }.
 export const gradeCell = (block, run, more = {}) => answered(block, graded(block, run, more));
 // A check that stopped the program is told by its error: advice written for another mistake would mislead.
+// The check's own code stopped, not a line of his (a call gave None and the check used it, or a name is not there yet).
+// Python's words about that are about the check, so he is never shown them; checkSaid says which part is missing where
+// Python names it, and '' where it does not.
+export const checkStopped = (test) => !!test?.raised && test.raised.line == null;
+export function checkSaid(test) {
+  const name = test.raised.type === 'NameError' && /^name '(\w+)' is not defined/.exec(test.raised.message || '')?.[1];
+  return name ? `Your program has no \`${name}\` yet.` : '';
+}
 export const stoppedIn = (test) => !!test?.raised || /^[A-Z]\w*(Error|Exception): /.test(String(test?.message || ''));
 function graded(block, run, more) {
   const r = run || {};
@@ -361,6 +396,7 @@ function graded(block, run, more) {
   const diff = expected != null ? firstDiff(expected, r.stdout || '') : null;
   let failed = null;
   for (const t of ck.tests || []) {
+    if (more.spare?.includes(t.id)) continue;
     const x = (r.tests || []).find((y) => y.id === t.id);
     if (!x || !x.passed) { failed = { ...t, message: x?.message || 'it did not run', raised: x?.raised || null }; break; }
   }
@@ -372,6 +408,7 @@ function graded(block, run, more) {
     const d = values ? null : firstDiff(v.expected ?? '', v.run?.stdout ?? '');
     if (d) return { ...none, passed: false, diff: d, variant };
     for (const t of everyTests(block)) {
+      if (more.spare?.includes(t.id)) continue;
       const x = (v.run?.tests || []).find((y) => y.id === t.id);
       if (!x || !x.passed) return { ...none, passed: false, failed: { ...t, message: x?.message || 'it did not run', raised: x?.raised || null }, variant };
     }
@@ -436,11 +473,13 @@ export function cleanCell(block, rec) {
     code: block.readonly ? String(block.code ?? '') : rec.code,
     s, runs: nat(rec.runs), fails: nat(rec.fails),
     hints: Math.min(nat(rec.hints), (block.hints || []).length), late: nat(rec.late), sol: rec.sol === true && !!block.solution,
+    ...(Array.isArray(rec.held) ? { held: rec.held.filter((x) => typeof x === 'string') } : {}), // steps with once, done
   };
 }
 // After a run: the next state. `g` is gradeCell's verdict.
 export function afterRun(block, rec, g) {
   const r = { ...rec, runs: rec.runs + 1 };
+  if (g.part) return { ...r, s: rec.s === 'idle' ? 'ran' : rec.s }; // a `once` step done: not a failed try
   if (g.passed === true) return { ...r, s: 'right' };
   if (g.passed === false) {
     const all = rec.hints >= (block.hints || []).length;

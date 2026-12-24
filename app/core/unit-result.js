@@ -1,6 +1,7 @@
 // What a learner is told at the end of a unit test, worked out: their lessons in groups, what to look at, the headline.
 // Pure; drawn by app/views/desk/paper-end.js. tests/core/unit-result.test.js.
 import { writes } from './evidence.js';
+import { unopened } from './items.js';
 import { readError, ranTooLong } from './errors.js';
 
 const firstSentence = (md) => {
@@ -22,7 +23,7 @@ export function lookAt(item, record) {
     return bad ? firstSentence(bad.why || bad.name) : '';
   }
   const own = item.kind === 'single' || item.kind === 'multi' ? item.options?.find((o) => o.correct)?.why_md : null;
-  return firstSentence(item.solution_md || item.explain_md || own);
+  return firstSentence(unopened(item.solution_md || item.explain_md || own));
 }
 
 // The group of each lesson a paper asked about, from what was answered and what has been shown before.

@@ -16,6 +16,7 @@ import { phaseOf } from '../../core/stops.js';
 import { faultsOf } from './fault.js';
 import { useLinked } from './linked.js';
 import { quietMotion } from '../../motion.js';
+import { fit } from '../../core/picture-fit.js';
 import { Question } from './question.js';
 
 const COUNT = { memory: 'Step', sequence: 'Message', flow: 'Arrow' };
@@ -66,9 +67,13 @@ const nextState = (block, p) => {
 // ── names and values ──
 const tag = (x, y, w, h) => `M${x + 9} ${y}H${x + w - 4}q4 0 4 4V${y + h - 4}q0 4 -4 4H${x + 9}L${x} ${y + h / 2}z`;
 
-function Memory({ block, at, room }) {
+// the layout is the same at every step: the drawing's own size is the largest it ever gets
+function useLayoutOf(block) {
   const fonts = useFonts();
-  const L = useMemo(() => layoutMemory(block.spec, { measure: (t, f) => (fonts ? measure : approxMeasure)(t, f?.mono ? { ...f, size: 13, weight: 600 } : f), width: 680, tag: 14 }), [block, fonts]);
+  return useMemo(() => (block.kind === 'memory' ? layoutMemory(block.spec, { measure: (t, f) => (fonts ? measure : approxMeasure)(t, f?.mono ? { ...f, size: 13, weight: 600 } : f), width: 680, tag: 14, tight: !!block.spec.code }) : null), [block, fonts]);
+}
+
+function Memory({ block, at, room, L }) {
   const S = L.steps[at];
   const now = new Set(at > 0 ? S.changed : []);
   const k = Math.min(BIG, room.w / L.width, room.h / L.height);
@@ -90,7 +95,46 @@ function Memory({ block, at, room }) {
 // The program of the picture: the line that has just run is lit, what ran before it is quieter.
 function Listing({ code, line, ran }) {
   const lines = useMemo(() => pyLines(code), [code]);
-  return html`<ol class="d-listing cm-s-dark cm-s-desk">${lines.map((l, i) => html`<li key=${i} data-now=${on(line === i + 1)} data-ran=${on(ran.has(i + 1))}><code dangerouslySetInnerHTML=${{ __html: l || ' ' }}></code></li>`)}</ol>`;
+  // where the program is longer than its room, the line that has just run stays in view
+  const list = useRef();
+  useLayoutEffect(() => {
+    const el = list.current, li = el?.children[line - 1];
+    if (!li) return;
+    // measured each time: the lines wrap anew when the column changes its width
+    const look = () => { const top = li.offsetTop - el.offsetTop; if (top < el.scrollTop || top + li.offsetHeight > el.scrollTop + el.clientHeight) el.scrollTop = Math.max(0, top - el.clientHeight / 2); };
+    look();
+    const sized = new ResizeObserver(look);
+    sized.observe(el);
+    return () => sized.disconnect();
+  }, [line]);
+  return html`<ol ref=${list} class="d-listing cm-s-dark cm-s-desk">${lines.map((l, i) => html`<li key=${i} data-now=${on(line === i + 1)} data-ran=${on(ran.has(i + 1))}><code dangerouslySetInnerHTML=${{ __html: l || ' ' }}></code></li>`)}</ol>`;
+}
+
+// The drawing's box in a picture that has a program too (core/picture-fit.js), measured on the panel. What comes and
+// goes from step to step (a longer caption) is taken from the program, not from the drawing.
+function useFit(ref, L, code, prints) {
+  const [at, set] = useState(null);
+  useLayoutEffect(() => {
+    const panel = ref.current?.closest('.d-picture');
+    if (!L || !code || !panel) return undefined;
+    const tall = (el) => { if (!el) return 0; const c = getComputedStyle(el); return el.offsetHeight + parseFloat(c.marginTop) + parseFloat(c.marginBottom); };
+    const look = () => {
+      const list = panel.querySelector(':scope > .d-listing');
+      const box = getComputedStyle(ref.current);
+      const px = (...k) => k.reduce((n, x) => n + parseFloat(box[x]), 0);
+      const fixed = [...panel.children].filter((el) => !el.matches('.d-listing, .d-drawing, .d-niche, .d-in-words[open]') && getComputedStyle(el).position !== 'absolute');
+      const around = getComputedStyle(list);
+      const next = fit({ w: L.width, h: L.height, big: BIG, lines: code.split('\n').length, line: list.firstElementChild?.offsetHeight || 30,
+        room: { w: panel.clientWidth - px('marginLeft', 'marginRight'), h: panel.clientHeight - fixed.reduce((n, el) => n + tall(el), 0) - px('marginTop', 'marginBottom') - parseFloat(around.marginTop) - parseFloat(around.marginBottom) },
+        pad: { x: px('paddingLeft', 'paddingRight'), y: px('paddingTop', 'paddingBottom') } });
+      set((was) => (was && was.beside === next.beside && Math.abs((was.w || 0) - (next.w || 0)) < 3 && Math.abs((was.h || 0) - (next.h || 0)) < 3 ? was : next));
+    };
+    look();
+    const sized = new ResizeObserver(look);
+    sized.observe(panel);
+    return () => sized.disconnect();
+  }, [L, code, prints]);
+  return at;
 }
 
 // The room a drawing has, inside its box's padding.
@@ -127,6 +171,7 @@ export function Picture({ block, state, onState, lit, shown = true, again, child
   const box = useRef();
   const room = useRoom(box);
   const { spec } = block;
+  const L = useLayoutOf(block);
   const [large, setLarge] = useState(false);               // a wide drawing with small words may take the whole window
   const cut = p.leads ? veilCut(block, p.at, (x) => pauseDone(x, p.pics.pauses[x.before])) : null;
   const go = (x) => onState(faultsOf(block) && x.free != null ? { ...cleanPics(block, state), ...x } : x); // walking through it leaves a fault where he put it
@@ -151,15 +196,18 @@ export function Picture({ block, state, onState, lit, shown = true, again, child
   const step = memory ? spec.steps[p.at] : null;
   const ran = useMemo(() => new Set(memory ? spec.steps.slice(0, p.at).map((x) => x.line).filter(Boolean) : []), [block, p.at]);
   const prints = memory && spec.steps.some((x) => (x.output || []).length);
+  const place = useFit(box, L, memory ? spec.code : null, prints);
+  const printed = useRef();
+  useLayoutEffect(() => { const el = printed.current?.querySelector('.d-rows'); if (el) el.scrollTop = el.scrollHeight; }, [p.at]);
   const lines = useMemo(() => diagramText(block, cut), [block, cut]);
   const tap = tapping(block, state, onState);
   const resting = p.stepped && !p.leads && state?.free == null; // it may be walked through, and need not be
   const drawn = block.kind === 'chart' && spec.series?.length > 1 ? 34 : 0;
-  return html`<${Surface} name="picture" data-kind=${block.kind} data-code=${on(memory && spec.code)} data-large=${on(large)} aria-label=${block.title} data-testid="desk-picture" hidden=${!shown}>${children}
+  return html`<${Surface} name="picture" data-kind=${block.kind} data-code=${on(memory && spec.code)} data-fit=${place ? (place.beside ? 'beside' : 'under') : undefined} data-large=${on(large)} aria-label=${block.title} data-testid="desk-picture" hidden=${!shown}>${children}
     <h2 class="d-picture-name">${block.title}</h2>
     ${memory && spec.code && html`<${Listing} code=${spec.code} line=${step.line} ran=${ran} />`}
-    <div class="d-drawing" ref=${box}>${room.w > 0 && (memory ? html`<${Memory} block=${block} at=${p.at} room=${room} />` : html`<${Body} block=${block} at=${p.leads || state?.free != null ? p.at : -1} width=${Math.min(room.w, 960)} room=${room} tb=${tap?.tb} cut=${cut} ...${linked} fault=${pics?.fault ?? null} onFault=${faults && !again ? (id) => onState({ ...pics, fault: id }) : null} />`)}</div>
-    ${prints && html`<div class="d-printed d-picture-printed" data-testid="desk-picture-printed"><p class="d-printed-name" data-extra><span>Printed</span></p>
+    <div class="d-drawing" ref=${box} style=${place ? (place.beside ? `width:${place.w}px` : `height:${place.h}px`) : undefined}>${room.w > 0 && (memory ? html`<${Memory} block=${block} at=${p.at} room=${room} L=${L} />` : html`<${Body} block=${block} at=${p.leads || state?.free != null ? p.at : -1} width=${Math.min(room.w, 960)} room=${room} tb=${tap?.tb} cut=${cut} ...${linked} fault=${pics?.fault ?? null} onFault=${faults && !again ? (id) => onState({ ...pics, fault: id }) : null} />`)}</div>
+    ${prints && html`<div class="d-printed d-picture-printed" ref=${printed} data-testid="desk-picture-printed"><p class="d-printed-name" data-extra><span>Printed</span></p>
       ${(step.output || []).length ? html`<ol class="d-rows">${step.output.map((l, i) => html`<li key=${i} data-new=${on(i >= (spec.steps[p.at - 1]?.output || []).length)}><span>${l}</span></li>`)}</ol>` : html`<p class="d-soft">Printed nothing yet</p>`}</div>`}
     <footer class="d-picture-foot">
       ${p.stepped && !resting ? html`<button type="button" class="d-quiet d-step-back" disabled=${p.at <= 0} data-testid="desk-step-back" onClick=${back}><${Ic} n="left" />Step back</button>

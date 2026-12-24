@@ -5,10 +5,13 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
-import { cellIssues, cellFile, firstDiff, sameLine, gradeCell, failLine, tracebackParts, freshCell, cleanCell, afterRun, solutionReady, cellTried, isTask, cellText, cellWords, cellFeedbackWords, lockedLines, lockedAt, lockNote, withVariant, variantLines, cellRun, valuesOnly, everyTests, whitespaceIssues, showsWhitespace, folds, foldSummary, foldIssues, saysOnlyOutput, testSays, sameSaid } from '../../app/core/cell.js';
+import { cellIssues, changeAt, cellFile, firstDiff, sameLine, gradeCell, failLine, tracebackParts, freshCell, cleanCell, afterRun, solutionReady, cellTried, isTask, cellText, cellWords, cellFeedbackWords, lockedLines, lockedAt, lockNote, withVariant, variantLines, cellRun, valuesOnly, everyTests, whitespaceIssues, showsWhitespace, folds, foldSummary, foldIssues, saysOnlyOutput, testSays, sameSaid, onceIds, partDone } from '../../app/core/cell.js';
 import { CELL_FIX, CELL_TESTS, CELL_RUN, CELL_TRACEBACK, CELL_TYPE_ERROR, CELL_AVERAGE } from '../../app/core/demo-lesson.js';
+import { judged } from '../../app/core/said.js';
 import { lessonCellJobs, judge, runPython } from '../../tools/stock-check.mjs';
 import { lessonCellFailures } from '../../tools/referee.mjs';
+import { FLOW_CAPS } from '../../app/core/lesson.js';
+import { ticks } from '../../app/core/move.js';
 import { validator } from '../../tools/node.mjs';
 import { code } from '../../tools/node.mjs';
 
@@ -30,6 +33,23 @@ test('the demo cells pass the gate and the schema', () => {
   assert.equal(cellFile(CELL_FIX), 'report.py');
   assert.equal(cellFile(CELL_RUN), 'main.py', 'the default file name');
   assert.equal(cellFile({ file: '../x.py' }), 'main.py', 'a name that is not a plain file is never used');
+});
+
+test('the learner\'s own file (mine) may grow: far higher limits, and they are limits still', () => {
+  const lines = (n) => Array.from({ length: n }, (_, i) => `x${i} = ${i}`).join('\n');
+  const own = (over) => cellIssues(C({ mine: true, file: 'report.py', ...over }));
+  const long = (b) => has(b, /lines \(at most|characters|variants|tests \(/);
+  assert.ok(!long(own({ code: lines(200), solution: `${lines(200)}\ny = 1` })), 'a file of 200 lines is checked');
+  assert.ok(has(own({ code: lines(201) }), /201 lines \(at most 200\)$/), 'and says nothing about a small idea');
+  assert.ok(!long(own({ code: `x = "${'a'.repeat(73)}"` })), '79 characters, as PEP 8 has it');
+  assert.ok(has(own({ code: `x = "${'a'.repeat(74)}"` }), /over 79 characters/));
+  const check = (n, tests = 1) => ({ output: lines(n), tests: Array.from({ length: tests }, (_, i) => ({ id: `t${i}`, name: `t ${i}`, code: 'assert True' })) });
+  assert.ok(!has(own({ check: check(60, 8) }), /check.output is|tests \(/));
+  assert.ok(has(own({ check: check(61) }), /check.output is 61 lines \(at most 60\)/));
+  assert.ok(has(own({ check: check(1, 9) }), /9 tests \(1–8\)/));
+  // a practice program keeps the small numbers
+  assert.ok(has(cellIssues(C({ check: check(21) })), /check.output is 21 lines \(at most 20\)/));
+  assert.ok(has(cellIssues(C({ check: check(1, 6) })), /6 tests \(1–5\)/));
 });
 
 test('the gate: caps, readonly cells, checks that need a solution, hints that need a check', () => {
@@ -500,4 +520,47 @@ test('a test’s own message is shown when it is a sentence for a learner, and s
   for (const m of ['assertion failed', 'It should be true that: x == 2', 'Could not read your code: run it again.', 'TypeError: nope happened here', 'got {x} instead', 'nope', '']) assert.equal(testSays(m), '', m);
   assert.ok(sameSaid('Count the empty list too.', 'count the empty list too'));
   assert.ok(!sameSaid('Count the empty list.', 'Return 0 instead.'));
+});
+
+test('where the change of a screen stands in the file', () => {
+  const block = { code: 'a = 1\nprint(a)\nprint("end")\n', solution: 'a = 1\nprint(a + 1)\nprint("end")\n' };
+  assert.equal(changeAt(block, block.code), 2);
+  assert.equal(changeAt(block, `# his note\n\n${block.code}`), 4, 'found by what the line says');
+  assert.equal(changeAt(block, 'nothing alike'), 1, 'never past the end');
+  assert.equal(changeAt({ code: block.code }, block.code), null, 'no solution, no place');
+  assert.equal(changeAt({ code: block.code, solution: block.code }, block.code), null);
+  assert.equal(changeAt({ code: 'x = 1\n', solution: 'x = 1\ny = 2\n' }, 'x = 1\n'), 2, 'something added at the end');
+});
+
+test('a check that stops in its own code is never answered with Python\'s words about it', () => {
+  const failed = (raised, extra = {}) => ({ passed: false, failed: { id: 't', name: 'the verdict', raised, message: `${raised.type}: ${raised.message}`, ...extra } });
+  const none = judged({ g: failed({ type: 'AttributeError', message: "'NoneType' object has no attribute 'split'", line: null }), block: {} });
+  assert.equal(none.python, null);
+  assert.equal(none.md, 'Still missing: the verdict.');
+  assert.equal(judged({ g: failed({ type: 'NameError', message: "name 'week' is not defined", line: null }), block: {} }).md, 'Your program has no `week` yet.');
+  assert.equal(judged({ g: failed({ type: 'AttributeError', message: 'x', line: null }, { fail_md: 'Give it a return.' }), block: {} }).md, 'Give it a return.');
+  const his = judged({ g: failed({ type: 'TypeError', message: 'bad', line: 3 }), block: {} });
+  assert.match(his.python, /TypeError: bad/, 'a line of his own: Python\'s message is about his code');
+});
+
+test('a step with once: done, undone again, and the check still finds the screen right', () => {
+  const block = { type: 'code_cell', id: 'cc-once', lang: 'python', code: 'print(480)\n', solution: 'print(480)\n', check: { tests: [{ id: 'more', name: 'It printed 481', code: 'pass' }, { id: 'back', name: 'It prints 480 again', code: 'pass' }] } };
+  const blocks = [{ type: 'steps', items: [{ md: 'a', when: 'more', once: true }, { md: 'b', when: 'back' }] }];
+  assert.deepEqual([...onceIds(blocks)], ['more']);
+  assert.deepEqual(cellIssues(block, { once: onceIds(blocks) }), []);
+  assert.match(cellIssues(block).join(), /the solution is the starter/);
+  const run = (more, back) => ({ stdout: '', tests: [{ id: 'more', passed: more }, { id: 'back', passed: back }] });
+  const first = gradeCell(block, run(true, false));
+  assert.equal(partDone(blocks[0].items, run(true, false).tests, first.failed), true);
+  assert.equal(gradeCell(block, run(false, true)).passed, false);
+  assert.equal(gradeCell(block, run(false, true), { spare: ['more'] }).passed, true);
+  const facts = { how: 'done', tests: { more: false, back: true }, held: ['more'], passed: true };
+  assert.deepEqual(ticks(blocks[0].items, facts), [true, true]);
+  assert.deepEqual(cleanCell(block, { code: 'x', s: 'ran', held: ['more', 3] }).held, ['more']);
+});
+
+test('the schema lets a long file be stored in a code cell', () => {
+  const at = JSON.parse(readFileSync(new URL('../../topic-schema.json', import.meta.url))).$defs.block_code_cell.properties;
+  const report = Array.from({ length: FLOW_CAPS.mine.cell_lines }, () => 'x'.repeat(FLOW_CAPS.mine.cell_width)).join('\n');
+  assert.ok(at.code.maxLength >= report.length && at.solution.maxLength >= report.length);
 });

@@ -17,7 +17,7 @@ import { PY_MODE, ensurePythonMode } from '../core/pymode.js';
 import { html, useState, useEffect, useRef, Md, cx, Icon, useOverflowX } from '../lib.js';
 import { runPython, pyStatus, onPyStatus, stopPython } from '../runner.js';
 import { stopWords, ranTooLong } from '../core/errors.js';
-import { gradeCell, stoppedIn, failLine, testSays, tracebackParts, freshCell, cleanCell, afterRun, solutionReady, hasCheck, cellFile, lockedLines, lockedAt, lockNote, withVariant, variantsOf, variantLines, cellRun, valuesOnly, programOf } from '../core/cell.js';
+import { gradeCell, stoppedIn, checkStopped, failLine, testSays, tracebackParts, freshCell, cleanCell, afterRun, solutionReady, hasCheck, cellFile, lockedLines, lockedAt, lockNote, withVariant, variantsOf, variantLines, cellRun, valuesOnly, programOf } from '../core/cell.js';
 import { Button } from './kit.js';
 import { Tick, ticked } from './ui.js';
 import { CodeBox } from './code.js';
@@ -156,7 +156,7 @@ function Verdict({ block, g, rec, code }) {
     ${g.said && html`<dl class="cc-diff" data-testid="cell-said"><div><dt>Python said</dt><dd><code>${g.said}</code></dd></div></dl>`}
     ${g.note && html`<div data-testid="cell-error-note"><${Md} src=${g.note} class="fl-fb-md" /></div>`}
     ${g.failed?.fail_md && !g.note && !stoppedIn(g.failed) && html`<${Md} src=${g.failed.fail_md} class="fl-fb-md" />`}
-    ${g.failed && !g.note && g.failed.raised && html`<${StopSays} error=${g.failed.raised} code=${code} tried=${g.failed.name} />`}
+    ${g.failed && !g.note && g.failed.raised && !checkStopped(g.failed) && html`<${StopSays} error=${g.failed.raised} code=${code} tried=${g.failed.name} />`}
     ${g.failed && !g.failed.fail_md && !g.note && testSays(g.failed.message) && html`<p class="fl-fb-md" data-testid="cell-test-said">${testSays(g.failed.message)}</p>`}
     ${rec.fails === 1 && !g.error && html`<p class="small muted">Change the code and run it again. Nothing is lost.</p>`}
   </div>`;

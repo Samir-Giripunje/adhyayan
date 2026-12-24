@@ -84,6 +84,24 @@
   /* a line of code in the words: too long for its box, it goes on two characters further in than it began */
   .d-l { display: block; position: relative; min-height: 1lh; overflow: hidden; padding-left: calc((var(--in) + 2) * 1ch); text-indent: calc((var(--in) + 2) * -1ch); overflow-wrap: anywhere; }
   .d-l::before { content: "↳"; position: absolute; left: calc(var(--in) * 1ch); top: 1lh; text-indent: 0; opacity: .5; }
+  /* a picture under its program: the drawing keeps room to be read, and a longer program scrolls above it */
+  .d-page .d-picture[data-code] > .d-listing { flex: 0 1 auto; min-height: 6lh; overflow: auto; }
+  .d-page .d-picture[data-code] > .d-drawing { flex: 1 1 26rem; }
+  /* A picture of names and values with its program (core/picture-fit.js): the drawing has a box of its own, the same at
+     every step, large enough to read. Under the program, what comes and goes stands above it and is taken from the
+     program; where there is no height for that, the program stands beside it. */
+  .d-page .d-picture[data-fit="under"] > .d-listing { order: 1; flex: 1 1 0; min-height: 3lh; }
+  .d-page .d-picture[data-fit="under"] > .d-drawing { order: 3; flex: none; }
+  .d-page .d-picture[data-fit="under"] > :is(.d-picture-printed, .d-picture-foot, .d-picture-more, .d-in-words) { order: 4; }
+  .d-page .d-picture[data-fit="beside"]:not([hidden]) { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto auto minmax(0, 1fr) auto auto auto auto auto; }
+  .d-page .d-picture[data-fit="beside"] > * { grid-column: 1 / -1; }
+  .d-page .d-picture[data-fit="beside"] > .d-picture-name { grid-row: 2; }
+  .d-page .d-picture[data-fit="beside"] > .d-listing { grid-area: 3 / 1; min-height: 0; }
+  .d-page .d-picture[data-fit="beside"] > .d-picture-printed { grid-area: 5 / 1; }
+  .d-page .d-picture[data-fit="beside"] > .d-drawing { grid-area: 3 / 2 / 6 / 3; }
+  .d-page .d-picture[data-fit="beside"] > .d-picture-foot { grid-row: 6; }
+  .d-page .d-picture[data-fit="beside"] > .d-picture-more { grid-row: 7; }
+  .d-page .d-picture[data-fit="beside"] > .d-in-words { grid-row: 8; }
   .d-drawing { display: grid; place-items: safe center; overflow: auto; }
   .d-drawing > * { max-width: 100%; }
   /* a tool: the curves' names with their worth, the graph, the handles, and one thing to try */
@@ -132,6 +150,10 @@
   .d-mem { display: block; overflow: visible; }
   .d-typing { display: flex; align-items: baseline; }
   .d-page .d-typing input { flex: 1; min-width: 0; padding: 0; border: 0; outline: 0; background: none; }
+  .d-page .d-typing .d-sign { max-width: 70%; white-space: pre-wrap; }
+  /* an answer to input() stands behind its question, as in a terminal */
+  .d-page .d-talk li[data-answer] { display: flex; flex-wrap: wrap; column-gap: .6em; padding-left: 0; }
+  .d-page .d-talk li[data-answer] .d-sign { position: static; white-space: pre-wrap; }
   .d-page .d-blank { max-width: 100%; }
   .d-page .d-lines { display: block; width: 100%; resize: vertical; }
   .d-slider { position: relative; }
@@ -189,3 +211,25 @@
 }
 /* a surface behind another tab keeps its state, not its place: over every look */
 @layer utilities { .d-page [hidden] { display: none; } }
+
+/* The same picture, where a look's own sizes would undo it (desk.css's layer gives way to a look's). */
+@layer looks {
+:root[data-look] {
+  .d-page .d-picture[data-code] > .d-drawing { padding-inline: 8px; }
+  .d-page .d-picture[data-fit] > .d-picture-printed { display: flex; flex-direction: column; height: 92px; max-height: none; overflow: hidden; }
+  .d-page .d-picture[data-fit] > .d-picture-printed > .d-rows { flex: 1; min-height: 0; overflow: auto; }
+  /* beside its drawing the program has a narrow column: no room is spent round it */
+  .d-page .d-picture[data-fit="beside"] > .d-drawing { min-height: 0; }
+  .d-page .d-picture[data-fit="beside"] > :is(.d-listing, .d-picture-printed) { margin-left: 8px; margin-right: 0; }
+  .d-page .d-picture[data-fit="beside"] > .d-listing { font-size: 13px; line-height: 26px; }
+  .d-page .d-picture[data-fit="beside"] > .d-listing li { min-height: 26px; padding-right: 6px; }
+  .d-page .d-picture[data-fit="beside"] > .d-listing li::after { display: none; }
+  .d-page .d-picture[data-fit="beside"] > .d-listing code { margin-left: 6px; }
+  /* a wide drawing leaves its program a narrow column: smaller margins and a narrower gutter give the lines their room */
+  .d-page .d-picture[data-fit="beside"] > .d-drawing { margin-inline: 8px; }
+  .d-page .d-picture[data-fit="beside"] > .d-listing li::before { width: 22px; }
+  .d-page .d-picture[data-fit] .d-picture-says { min-height: 2.9em; }
+  .d-page .d-picture[data-fit] > .d-in-words { max-height: none; }
+  .d-page .d-picture[data-fit] > .d-in-words[open] { max-height: 30vh; overflow: auto; }
+}
+}

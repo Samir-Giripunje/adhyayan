@@ -358,7 +358,7 @@ There is no total word cap and no step count: the format sets the screens, and e
   "solution": "…the starter with line 8 fixed…", "success_md": "Three hits in six reads: 0.5. And it stays right for any reads." }
 ```
 
-- The starter is ≤ 30 lines of ≤ 60 characters; `goal_md` and `success_md` ≤ 80 words; 1–4 hints of ≤ 60 words; `file` is the name a traceback shows (default `main.py`).
+- The starter is ≤ 30 lines of ≤ 60 characters (a cell with `mine: true`, the learner's own growing file: ≤ 200 lines of ≤ 79, ≤ 60 lines of `check.output`, ≤ 8 tests); `goal_md` and `success_md` ≤ 80 words; 1–4 hints of ≤ 60 words; `file` is the name a traceback shows (default `main.py`).
 - `readonly: true` makes an example to run: no check, hints, solution or locked lines. `raises: "KeyError"` names the exception a readonly cell (or one with no check) is meant to end with, so the learner reads a real traceback.
 - `locked` lists the lines (from 1) the learner cannot edit: the given data, or every line but the one to fix. The solution keeps them exactly; at least one line stays free.
 - `check.output` is what a right run prints (≤ 20 lines). `check.tests` are 1–5 `{ id, name, code, fail_md? }`: Python run after the learner's code; the learner sees `name` when one fails.

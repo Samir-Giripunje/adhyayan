@@ -1,7 +1,7 @@
 // A run written down once, and played back (app/core/run-record.js).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { newRecord, newPlay, take, fates, loopAt, blockEnd, foldRows, traceParts, insideOf, namesOn, TAPE_MAX, ROWS_MAX, SHOW_MS } from '../../app/core/run-record.js';
+import { newRecord, answer, ownRows, newPlay, take, fates, loopAt, blockEnd, foldRows, traceParts, insideOf, namesOn, TAPE_MAX, ROWS_MAX, SHOW_MS } from '../../app/core/run-record.js';
 
 const REPORT = 'print("Ticket time report")\nPrint("Total minutes:")\nprint(450 + 510 + 390)';
 const out = (text, line, more = {}) => ({ type: 'out', text, stream: 'o', line, ...more });
@@ -102,4 +102,18 @@ test('a long message keeps its first call, his own last line and the last call; 
   const rec = newRecord({ file: 'a', code: 'x = day + "day"' });
   take(rec, { type: 'names', values: { day: { repr: '3', type: 'int' } } });
   assert.deepEqual(namesOn(rec, 1), [{ name: 'day', repr: '3', type: 'int' }]);
+});
+
+test('what he typed at input() stays on the page, and the program printed only its own words', () => {
+  const rec = newRecord({ file: 'report.py', code: 'x = input("Day: ")\nprint("Total", x)' });
+  take(rec, { type: 'out', text: 'Start\nDay: ', stream: 'o', line: 1 });
+  take(rec, { type: 'wait', prompt: 'Day: ' });
+  answer(rec, 'Thu, 480');
+  take(rec, { type: 'out', text: 'Total 1\n', stream: 'o', line: 2 });
+  take(rec, { type: 'out', text: 'Ask:\n', stream: 'o', line: 1 }); // a question on a line of its own
+  answer(rec, 'no');
+  take(rec, { type: 'end', how: 'done', ran: [] });
+  assert.deepEqual(rec.rows.map((r) => r.text), ['Start', 'Day: Thu, 480', 'Total 1', 'Ask:', 'no']);
+  assert.deepEqual(ownRows(rec).map((r) => r.text), ['Start', 'Day: Total 1', 'Ask:'], 'as Python wrote it, which is what a check compares');
+  assert.equal(rec.asked, true);
 });

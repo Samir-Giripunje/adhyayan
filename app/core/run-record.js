@@ -43,6 +43,34 @@ function put(rec, n) {
   else rec.cut = true;
 }
 
+// What he typed at input() stays on the page as in a terminal: behind the question, and the next line under it. The
+// program did not print it: `own` is how much of the row the program wrote (ownRows below leaves the rest out).
+export function answer(rec, text) {
+  const row = rec.open || { text: '', line: rec.last || null, from: null, err: false };
+  row.own = row.text.length;
+  row.text += String(text);
+  rec.open = null;
+  rec.asked = true;
+  keepRow(rec, row);
+  put(rec, 0);
+}
+
+// What the program itself printed, line by line: what was typed is taken out again, and the lines join as Python wrote
+// them. The first `n` rows of the record (all of them when left out).
+export function ownRows(rec, n) {
+  const out = [];
+  let open = null;
+  for (const r of rec.rows.slice(0, n)) {
+    if (r.err) continue;
+    const text = r.own != null ? r.text.slice(0, r.own) : r.text;
+    if (r.own != null && !text) continue;
+    if (open) open.text += text;
+    else out.push(open = { text, line: r.line });
+    if (r.own == null) open = null;
+  }
+  return out;
+}
+
 // One event of app/py.js. Cheap on purpose: a tight loop sends thousands of them.
 export function take(rec, e) {
   switch (e.type) {

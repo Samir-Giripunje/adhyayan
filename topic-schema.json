@@ -958,7 +958,7 @@
         "type": { "const": "code_cell" },
         "id": { "type": "string", "pattern": "^cc-[a-z0-9-]+$" },
         "lang": { "const": "python" },
-        "code": { "type": "string", "maxLength": 1500, "description": "The starter the learner sees (and edits, unless readonly). Empty only with prompt: true." },
+        "code": { "type": "string", "maxLength": 16000, "description": "The starter the learner sees (and edits, unless readonly). Empty only with prompt: true. How long it may be is held by the lines it may have (app/core/lesson.js FLOW_CAPS): more for mine: true." },
         "mine": { "const": true, "description": "The learner's own real file in ~/Adhyayan/python/reports/: code is what it holds at the start of this screen (made once if there is none; never written over). Lesson desk only." },
         "prompt": { "const": true, "description": "The screen works at >>>: code is empty, and check.typed says what is typed. Lesson desk only." },
         "endless": { "const": true, "description": "The program is meant to run without end: the page expects Stop. No check. Lesson desk only." },
@@ -1011,7 +1011,7 @@
           "additionalProperties": false
         },
         "hints": { "type": "array", "minItems": 1, "maxItems": 3, "items": { "$ref": "#/$defs/md" } },
-        "solution": { "type": "string", "minLength": 1, "maxLength": 1500, "description": "Code that passes the check: shown after the check passes, or after the last hint and one more failed run." },
+        "solution": { "type": "string", "minLength": 1, "maxLength": 16000, "description": "Code that passes the check: shown after the check passes, or after the last hint and one more failed run." },
         "success_md": { "$ref": "#/$defs/md" },
         "caption_md": { "$ref": "#/$defs/md" },
         "show_whitespace": { "type": "boolean", "description": "Draw the leading spaces of the learner's code visibly, a faint dot per space and a guide at the left edge, as they type; what runs and what Copy gives are unchanged." }
@@ -1151,7 +1151,8 @@
         "type": { "const": "steps" },
         "items": { "type": "array", "minItems": 1, "maxItems": 8, "items": { "type": "object", "required": ["md"], "properties": {
           "md": { "type": "string", "minLength": 1, "maxLength": 600, "pattern": "\\S" },
-          "when": { "type": "string", "pattern": "^[a-z0-9][a-z0-9_-]*$" }
+          "when": { "type": "string", "pattern": "^[a-z0-9][a-z0-9_-]*$" },
+          "once": { "const": true, "description": "The step stays ticked once it has been done, also after the learner undoes it (change it, run, change it back). Needs when." }
         }, "additionalProperties": false } }
       },
       "additionalProperties": false

@@ -3,7 +3,7 @@ import { useStore, emit, emitMany, todayIndex, now, getDraft, setDraft, getState
 import { assemblePaper, partItems, topicMinutes } from '../core/blueprint.js';
 import { gradeItem, isAnswered, emptyResponse } from '../core/items.js';
 import { obligations, sizePart, partMinutes, papersFor, retestOf, secondTryOf } from '../core/obligations.js';
-import { unitTestState } from '../core/unittest.js';
+import { unitTestState, testLine, needWords } from '../core/unittest.js';
 import { UnitRunner } from './unitrunner.js';
 import { UnitResult, PartDone } from './unitresult.js';
 import { analyse } from '../core/analysis.js';
@@ -31,8 +31,11 @@ export const isGentle = (p) => GENTLE.has(p?.kind);
 
 export function StartPaper({ obId }) {
   const { derived, content, state } = useStore();
-  const courseId = state.settings.course;
+  // the address says which course: its unit or lesson. A link can be opened before any course has been chosen.
+  const about = obId.slice(obId.indexOf(':') + 1);
+  const courseId = Object.keys(derived.models).find((c) => derived.models[c].units[about] || derived.models[c].info[about]) || state.settings.course || Object.keys(derived.models)[0];
   const [err, setErr] = useState(null);
+  const [left, setLeft] = useState([]); // asked for before it is open: the lessons still to do
   const [ready, setReady] = useState(null); // a gentle paper, assembled and not yet started
   const begin = ({ ob, res, lookup, attempt, early, first, plannedMin }) => {
     emitMany([
@@ -56,7 +59,12 @@ export function StartPaper({ obId }) {
         const o = obId.startsWith('lab:') ? secondTryOf(model, E, id, day) : retestOf(model, E, id, day);
         if (o) { ob = o; early = o.dueDay > day || o.ready === false; }
       }
-      if (!ob) { setErr('This test is not waiting for you today.'); return; }
+      if (!ob) {
+        const t = obId.startsWith('unit:') && model.units[about] ? unitTestState(model, E, about, day) : null;
+        if (t?.status === 'missing') setLeft(t.missing.map((x) => ({ id: x.id, title: model.info[x.id].title, say: needWords(model, E, x.id, x.need) })));
+        setErr(t && t.status !== 'taken' ? testLine(t, day) : 'This test is not waiting for you today.');
+        return;
+      }
       if (ob.attempt) { location.replace(`#/test/${ob.attempt}`); return; }
       const open = papersFor(E, ob.obligation).find((p) => p.status === 'open');
       if (open) { location.replace(`#/test/${open.attempt}`); return; }
@@ -74,7 +82,7 @@ export function StartPaper({ obId }) {
       if (GENTLE.has(ob.kind)) setReady(made); else begin(made);
     })().catch((e) => setErr(String(e.message || e)));
   }, [obId]);
-  if (err) return html`<div class="page v2-page narrow"><h1 class="display">Not ready yet</h1><p class="lede">${err}</p><p><${NextLink} courseId=${courseId} primary /></p></div>`;
+  if (err) return html`<div class="page v2-page narrow"><h1 class="display">Not ready yet</h1><p class="lede">${err}</p>${left.length > 0 && html`<ul class="intro-list" data-testid="still-to-do">${left.map((x) => html`<li key=${x.id}><b>${x.title}</b><span class="muted"> · ${x.say}</span></li>`)}</ul>`}<p><${NextLink} courseId=${courseId} primary /></p></div>`;
   if (!ready) return html`<div class="page v2-page narrow"><p class="muted">Getting it ready…</p></div>`;
   if (ready.res.manifest.topics.every((t) => topicOnDesk(content.courses.courses[courseId], t.id))) return html`<${DeskIntro} ...${introOf({ ...ready, courseId, content })} courseId=${courseId} model=${ready.model} onStart=${() => begin(ready)} />`;
   return html`<${Intro} ...${ready} courseId=${courseId} content=${content} onStart=${() => begin(ready)} />`;

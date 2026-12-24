@@ -9,7 +9,7 @@ import { Item } from './item.js';
 import { Block } from './words.js';
 
 export const useBoard = (entries, deps) => useMemo(() => boardOf(entries.filter(Boolean)), deps);
-export const useItemBoard = (item, md, code) => useMemo(() => boardOfItem(item, md, code), [item, md, code]);
+export const useItemBoard = (item, md, code, taken) => useMemo(() => boardOfItem(item, md, code, taken), [item, md, code, taken]);
 
 const show = (n) => {
   const piece = document.querySelector(`.d-piece[data-no="${n || 1}"]`);

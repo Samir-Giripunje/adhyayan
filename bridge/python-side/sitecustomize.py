@@ -12,13 +12,46 @@ import _json
 import atexit
 
 
+# Stepping in the debugger never walks into this file: a print, an input() or the end of the program would otherwise
+# leave the learner reading the app's own code. breakpoint() and pdb start tracing with sys.settrace, so the debugger
+# that asks for it is told here to skip us.
+def _not_in_the_debugger():
+    debugger = sys._getframe(2).f_locals.get("self")
+    if any(c.__name__ == "Bdb" for c in type(debugger).__mro__):
+        debugger.skip = set(debugger.skip or ()) | {__name__}
+
+
+# At >>> nothing of a program is followed: the app only has to know that the next line typed answers input().
+def _tell_waiting(fd):
+    quote = _json.encode_basestring_ascii
+
+    def audit(event, args):
+        if event == "sys.settrace":
+            _not_in_the_debugger()
+        if event != "builtins.input" and event != "builtins.input/result":
+            return
+        prompt = args[0] if event == "builtins.input" and args else ""
+        said = '{"t":"wait","p":' + quote("" if prompt is None else str(prompt)) + "}" if event == "builtins.input" else '{"t":"got"}'
+        data = ("\n" + said + "\n").encode("ascii")
+        try:
+            while data:
+                data = data[os.write(fd, data):]
+        except OSError:
+            os._exit(1)
+
+    sys.addaudithook(audit)
+
+
 def _setup():
     spec = os.environ.pop("ADHY_RUN", None)
+    asks = os.environ.pop("ADHY_ASK", None)  # the >>> prompt: only that input() is waiting is told
     here = os.path.dirname(os.path.abspath(__file__))
     # leave no trace: the path entry and the variable that added it (the module stays in sys.modules, which Python needs)
     os.environ.pop("PYTHONPATH", None)
     sys.path[:] = [p for p in sys.path if os.path.abspath(p or ".") != here]
     sys.path_importer_cache.pop(here, None)
+    if asks and not spec:
+        _tell_waiting(int(asks))
     if not spec:
         return
     fd_text, trace_text, file = spec.split("\n", 2)
@@ -133,7 +166,9 @@ def _setup():
     # ── input() is waiting ───────────────────────────────────────────────────────────────────────────────────────
     # An audit hook, not a replaced input(): no frame of ours ever shows in a traceback.
     def audit(event, args):
-        if event == "builtins.input":
+        if event == "sys.settrace":
+            _not_in_the_debugger()
+        elif event == "builtins.input":
             prompt = args[0] if args else ""
             send({"t": "wait", "p": "" if prompt is None else str(prompt)})
         elif event == "builtins.input/result":
@@ -310,4 +345,4 @@ def _setup():
 
 
 _setup()
-del _setup
+del _setup, _tell_waiting

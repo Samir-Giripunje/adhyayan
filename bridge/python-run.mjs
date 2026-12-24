@@ -408,15 +408,17 @@ if __name__ == "__main__":
     repl?.close();
     const cwd = await mkdtemp(join(tmpdir(), 'adhy-py-prompt-'));
     const shorten = shortener(cwd, true);
-    const child = start(py.exe, ['-i', '-q', '-u'], { cwd, env: pythonEnv({ PYTHON_BASIC_REPL: '1' }), stdio: ['pipe', 'pipe', 'pipe'] });
-    const streams = [child.stdout, child.stderr];
+    // the fourth pipe says when input() is waiting (python-side/sitecustomize.py): the line typed then is its answer
+    const child = start(py.exe, ['-i', '-q', '-u'], { cwd, env: pythonEnv({ PYTHON_BASIC_REPL: '1', PYTHONPATH: side(), ADHY_ASK: '3' }), stdio: ['pipe', 'pipe', 'pipe', 'pipe'] });
+    const streams = [child.stdout, child.stderr, child.stdio[3]];
     const out = channel({ emit, lines: pauseLines, hold: (yes) => { for (const s of streams) yes ? s.pause() : s.resume(); } });
     let ended = false, owed = 1, promptTimer = null, killTimer = null; // owed: prompts still to come, one per line sent
+    let asking = false, askTimer = null;
     out.push({ type: 'start' });
     const finish = (how) => {
       if (ended) return;
       ended = true;
-      clearTimeout(promptTimer); clearTimeout(killTimer);
+      clearTimeout(promptTimer); clearTimeout(killTimer); clearTimeout(askTimer);
       for (const s of streams) s.destroy();
       out.finish({ type: 'end', how, why: how === 'stopped' ? 'user' : null, exit: false, error: how === 'broken' ? { type: 'HarnessError', message: 'Python could not run on this computer.' } : null, ran: [], lines: out.lines, seconds: 0 });
       killTree(child.pid);
@@ -439,16 +441,30 @@ if __name__ == "__main__":
         promptTimer = setTimeout(() => { if (!owed) clearTimeout(killTimer); out.unmute(); out.push({ type: 'wait', prompt: mark }); }, PROMPT_SETTLE_MS);
       }
     });
+    readLines(child.stdio[3], (raw) => {
+      let m;
+      try { m = JSON.parse(raw); } catch { return; }
+      clearTimeout(askTimer);
+      asking = m.t === 'wait';
+      // the question it printed comes first, then the typing place
+      if (asking) askTimer = setTimeout(() => out.push({ type: 'wait', prompt: m.p, asks: true }), PROMPT_SETTLE_MS);
+    });
     child.once('error', () => finish('broken'));
     child.once('close', () => finish('done'));
     const me = {
       id: tag(),
-      send(line) { if (ended) return; owed += 1; clearTimeout(promptTimer); child.stdin.write(`${String(line)}\n`); },
+      send(line) {
+        if (ended) return;
+        if (asking) asking = false; // an answer, not a line for >>>: no prompt of its own comes after it
+        else { owed += 1; clearTimeout(promptTimer); }
+        child.stdin.write(`${String(line)}\n`);
+      },
       more: () => out.more(),
       // ends what is running at the prompt; a program that will not stop takes the prompt with it
       stop() {
         if (ended) return;
         out.release();
+        clearTimeout(askTimer); asking = false;
         killTree(child.pid, 'SIGINT');
         if (windows) return finish('stopped');
         if (owed) killTimer = setTimeout(() => { if (owed) finish('stopped'); }, stopMs);

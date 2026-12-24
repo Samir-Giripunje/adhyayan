@@ -7,9 +7,8 @@
 // said when the part is handed in.
 import { html, useState, useEffect, useRef, Md, Icon } from '../lib.js';
 import { runPython, warmPython, pyStatus, onPyStatus } from '../runner.js';
-import { practiceFile, programOf, sameSaid } from '../core/cell.js';
+import { practiceFile, programOf, sameSaid, stoppedIn, checkStopped, checkSaid } from '../core/cell.js';
 import { Editor, Output, StopButton, StopSays } from './cell.js';
-import { stoppedIn } from '../core/cell.js';
 import { ranTooLong } from '../core/errors.js';
 import { GivenFiles, YourFile } from './given.js';
 import { givenOf } from '../core/given.js';
@@ -33,7 +32,7 @@ function Checks({ tests, results, facts = false, code = '' }) {
     if (!r) return null;
     return html`<li class=${r.passed ? 'ok' : 'bad'} data-testid="code-check" data-passed=${String(!!r.passed)}>
       <p class="ct-name"><${Icon} name=${r.passed ? 'check' : 'x'} size=${14} /> <span>${ticked(t.name)}</span></p>
-      ${!r.passed && html`<div class="ct-why">${stoppedIn(r) ? (r.raised ? html`<${StopSays} error=${r.raised} code=${code} />` : html`<p class="ct-said">${r.message}</p>`)
+      ${!r.passed && html`<div class="ct-why">${checkStopped(r) ? html`<${Md} src=${(!facts && t.fail_md) || checkSaid(r)} />` : stoppedIn(r) ? (r.raised ? html`<${StopSays} error=${r.raised} code=${code} />` : html`<p class="ct-said">${r.message}</p>`)
         : html`${plain(r.message) && (facts || !sameSaid(r.message, t.fail_md)) && html`<p class="ct-said">${r.message}</p>`}${!facts && t.fail_md && html`<${Md} src=${t.fail_md} />`}`}</div>`}</li>`;
   })}</ul>`;
 }
@@ -46,7 +45,7 @@ export async function checkCode(item, text) {
   const r = await runPython({ prelude: '', code: text, tests: all, file: practiceFile(item), given: givenOf(item), run: programOf(item) });
   const type = r.error?.type;
   if (type === 'HarnessError' || type === 'RuntimeUnavailable' || (!held.length && !type)) return { unavailable: true, run: r, tests: all };
-  const checks = all.map((t) => { const x = r.tests.find((y) => y.id === t.id), stopped = !x?.passed && stoppedIn(x); return { name: t.name, shown: item.tests.visible.some((v) => v.id === t.id), passed: !!x?.passed && !r.error, said: x?.passed || stopped ? '' : plain(x?.message), why: x?.passed || stopped ? '' : t.fail_md || plain(x?.message) || '', ...(stopped ? { raised: x.raised || null, said: '' } : {}) }; });
+  const checks = all.map((t) => { const x = r.tests.find((y) => y.id === t.id), stopped = !x?.passed && stoppedIn(x) && !checkStopped(x); if (checkStopped(x) && !x.passed) return { name: t.name, shown: item.tests.visible.some((v) => v.id === t.id), passed: false, said: '', why: t.fail_md || checkSaid(x) }; return { name: t.name, shown: item.tests.visible.some((v) => v.id === t.id), passed: !!x?.passed && !r.error, said: x?.passed || stopped ? '' : plain(x?.message), why: x?.passed || stopped ? '' : t.fail_md || plain(x?.message) || '', ...(stopped ? { raised: x.raised || null, said: '' } : {}) }; });
   const stop = r.error ? { type: r.error.type, message: r.error.message, line: r.error.line ?? null } : null;
   return { correct: !r.error && all.length > 0 && checks.every((c) => c.passed), checks, error: stop ? `${stop.type}: ${stop.message}` : null, stop, run: r, tests: all };
 }

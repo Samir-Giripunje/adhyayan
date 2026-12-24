@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { boardOf, boardOfItem, isToLookAt } from '../../app/core/board.js';
+import { besideOf } from '../../app/core/task.js';
 
 const text = (md, id = 't') => ({ id, block: { type: 'prose', md } });
 const code = (c, more = {}, id = 'c') => ({ id, block: { type: 'code', lang: 'python', code: c, ...more } });
@@ -43,4 +44,13 @@ test('a label between code and what came of it goes along; a sentence stays with
   assert.deepEqual(of('mypy says:').words, []);
   assert.equal(of('The second line is one you know from before:').pieces.length, 2);
   assert.equal(of('It prints one.').pieces.length, 2);
+});
+
+test('a question whose script is on the right keeps the message it stops with among its words', () => {
+  const item = { id: 'q', kind: 'numeric', prompt_md: 'This script stops with the message below.\n\n```python\nx = 1\ny = x / 0\n```\n\n```text\nZeroDivisionError: division by zero\n```\n\nWhich line?' };
+  const { md, code, below } = besideOf(item);
+  assert.equal(code, 'x = 1\ny = x / 0');
+  const board = boardOfItem(item, md, below, true);
+  assert.equal(board.pieces.length, 0);
+  assert.match(board.words[0].block.md, /```text\nZeroDivisionError/);
 });

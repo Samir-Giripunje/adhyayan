@@ -7,7 +7,7 @@
 import { html, useState, useEffect, useLayoutEffect, useRef, useMemo } from '../../lib.js';
 import { useStore } from '../../store.js';
 import { deskLayout } from '../../core/desk-layout.js';
-import { carriedTurns, carriedText } from '../../core/screens.js';
+import { carriedTurns, carriedText, saysLastTime } from '../../core/screens.js';
 import { useCourseStory, unitOfLesson } from '../../looks/data.js';
 import { setCtx, inCheck } from '../tutor.js';
 import { useLesson } from './use-lesson.js';
@@ -70,7 +70,7 @@ export function LessonDesk({ courseId, courseTitle, topicId, topic, L, wanted, b
   // coming back to a later part of the lesson: what it was about, once, over its first screen
   const s = stop.s;
   const sit = s && L.sittings.find((x) => x.from === s.i && x.n > 1);
-  const back = sit && (sit.recap_md || carriedTurns(topic).length) && !(before != null && Math.abs(before - at) <= 1);
+  const back = saysLastTime(sit, sit && carriedTurns(topic).length, before, at);
   const carried = back ? carriedTurns(topic).filter((c) => c.screen < sit.from).map((c) => ({ id: c.turn.id, label: c.label, where: L.steps[c.screen].title, text: carriedText(c.turn, les.turn(L.steps[c.screen], c.then)) })) : [];
   // he went on without a guess: what the first screen would have told him then stands over the second one
   const missed = L.opening && s?.n === 2 && !['locked', 'skipped'].includes(les.turn(L.steps[0])?.s) ? L.opening : null;

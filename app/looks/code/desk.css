@@ -163,7 +163,7 @@
   .d-seam:is(:hover, :focus-visible)::after { opacity: 1; }
 
   /* ── the desk is one panel ── The two parts give up their own boxes, and their empty niches become its two strips.
-     The program has room for three lines more, and never more than 38% of the window. It is as high before a run as
+     The program has room for three lines more, and never more than 38% of the window (a long file: a little more of a tall one, or it showed eight lines where House shows fourteen). It is as high before a run as
      after it, so Stop stands where Run was. */
   .d-desk {
     grid-area: 2 / 3;
@@ -175,11 +175,11 @@
     border-radius: var(--r-panel);
     background: var(--panel);
     box-shadow: var(--shadow);
-    grid-template: var(--h-head) minmax(0, clamp(150px, calc(var(--text-h, 78px) + var(--more) * var(--lh-code) + 32px), 38vh)) auto var(--h-run) minmax(0, 1fr) / auto 1fr auto auto;
+    grid-template: var(--h-head) minmax(0, clamp(150px, calc(var(--text-h, 78px) + var(--more) * var(--lh-code) + 32px), max(38vh, min(44vh, 100vh - 500px)))) auto var(--h-run) minmax(0, 1fr) / auto 1fr auto auto;
   }
   /* room left under a short result: what the names hold now stands at its foot */
   .d-scene-rest { display: none; }
-  .d-desk[data-spare]:has(.d-names-now) { grid-template-rows: var(--h-head) minmax(0, clamp(150px, calc(var(--text-h, 78px) + var(--more) * var(--lh-code) + 32px), 38vh)) auto var(--h-run) minmax(0, 1fr) auto; }
+  .d-desk[data-spare]:has(.d-names-now) { grid-template-rows: var(--h-head) minmax(0, clamp(150px, calc(var(--text-h, 78px) + var(--more) * var(--lh-code) + 32px), max(38vh, min(44vh, 100vh - 500px)))) auto var(--h-run) minmax(0, 1fr) auto; }
   .d-desk[data-spare] .d-scene-rest { grid-area: 6 / 1 / 7 / -1; display: block; animation: code-rise .35s var(--ease); }
   .d-names-now { display: flex; align-items: baseline; gap: 18px; margin: 0 18px; padding: 14px 0 16px; border-top: 1px solid var(--line); font-size: 13.5px; }
   .d-names-now > span { flex: none; }

@@ -75,10 +75,16 @@ const Compare = ({ block }) => html`<figure class="d-block d-compare">
 
 const SAYS = { misconception: 'Easy to get wrong', tip: 'A tip', warning: 'Watch out', history: 'Where it comes from', analogy: 'Think of it like this', production: 'In real programs' };
 const SIGN = { misconception: 'ne', tip: 'hint', warning: 'bang', history: 'clock', analogy: 'box', production: 'file' };
-const Callout = ({ block }) => html`<aside class="d-block d-callout" data-is=${block.kind}>
+// "If something else appears" is for the few it happens to: it stands as one line until it is asked for. After a run or a
+// command that failed, the line stands out (looks: data-end="error", data-failed); it never opens by itself.
+const HELP = /^\s*if something else appears\s*$/i;
+const Help = ({ block }) => html`<details class="d-block d-callout d-help" data-is=${block.kind} data-testid="desk-help">
+  <summary class="d-callout-name"><${Ic} n="hint" /><span>${block.title.trim()}</span></summary><${Md} src=${block.md} />
+</details>`;
+const Callout = ({ block }) => (HELP.test(block.title || '') ? html`<${Help} block=${block} />` : html`<aside class="d-block d-callout" data-is=${block.kind}>
   <p class="d-callout-name"><${Ic} n=${SIGN[block.kind] || 'hint'} /><span>${SAYS[block.kind] || 'Good to know'}</span></p>
   ${block.title && html`<h3><${Md} inline src=${block.title} /></h3>`}<${Md} src=${block.md} />
-</aside>`;
+</aside>`);
 
 // What differs by computer: his own is open, and the page remembers which that is. Where the terminal is the app's own,
 // the app knows the computer (work.system), and the others are not shown.

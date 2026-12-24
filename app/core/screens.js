@@ -387,3 +387,7 @@ export function screenBlocks(t) {
   (t.screens || []).forEach((s, i) => (s?.blocks || []).forEach((b) => walk(b, { screen: i, md: s.md ?? '' })));
   return out;
 }
+
+// "Last time", over the first screen of a later part: when there is something to say of it, and he did not just come
+// from the screen beside it. A yes or a no, never a count: a 0 would be drawn on the page.
+export const saysLastTime = (sit, carried, before, at) => !!(sit && (sit.recap_md || carried)) && !(before != null && Math.abs(before - at) <= 1);

@@ -191,6 +191,19 @@ describe('with the real Python', { skip: !archive && 'no vendor-python archive h
     assert.deepEqual(Object.keys(names.values).sort(), ['big', 'mon']);
   });
 
+  test('the debugger never steps into the app’s own files, at the end of the program or into a print', async () => {
+    const step = async (code, keys) => {
+      const r = await run({ file: 'report.py', code }, (e, h) => { if (e.type === 'wait') h.send(keys.shift() ?? 'c'); });
+      assert.equal(r.end.how, 'done');
+      assert.doesNotMatch(r.out(), /sitecustomize|helper-[0-9a-f]{8}/);
+      return r.out();
+    };
+    await step('breakpoint()\na = 1\nb = 2\n', ['n', 's', 's', 's', 's', 's', 's']);
+    const out = await step('def late(n):\n    print("late", n)\n    return n * 2\nbreakpoint()\nx = late(3)\nprint(x)\n', ['s', 's', 's', 's', 's', 's', 's', 's', 's', 's', 's', 's']);
+    assert.match(out, /report\.py\(2\)late\(\)/); // his own function is still stepped into
+    assert.match(out, /late 3/);
+  });
+
   test('errors are exactly what python3 report.py prints', async () => {
     for (const code of ['a = [1]\ndef g():\n    return a + "x"\nprint("first")\ng()\n', 'Print("hi")\n', 'import nothing_here\n', 'x = 1\nraise SystemExit("bye")\n']) {
       const r = await run({ file: 'report.py', code });
@@ -334,6 +347,25 @@ describe('with the real Python', { skip: !archive && 'no vendor-python archive h
     const bad = await service.check({ file: 'x.py', code: '1/0\n', tests: [] });
     assert.deepEqual([bad.error.type, bad.error.line], ['ZeroDivisionError', 1]);
     assert.doesNotMatch(bad.error.traceback, /adhy-py/);
+  });
+
+  test('the >>> prompt: input() waits for its answer, and Stop ends the question', async () => {
+    const events = [];
+    const p = await service.prompt((batch) => events.push(...batch));
+    let seen = 0;
+    const next = async () => { for (let i = 0; i < 300; i++) { const w = events.filter((e) => e.type === 'wait'); if (w.length > seen) return w[seen++]; await sleep(20); } return null; };
+    const said = () => events.filter((e) => e.type === 'out').map((e) => e.text).join('');
+    await next();
+    p.send('n = input("Minutes? ")');
+    assert.deepEqual(await next(), { type: 'wait', prompt: 'Minutes? ', asks: true });
+    assert.match(said(), /Minutes\? $/);
+    p.send('480'); assert.equal((await next()).prompt, '>>> ');
+    p.send('int(n) + 1'); await next();
+    assert.match(said(), /481/);
+    p.send('input()'); assert.equal((await next()).asks, true);
+    p.stop(); assert.equal((await next()).prompt, '>>> ');
+    assert.match(said(), /KeyboardInterrupt/);
+    p.close();
   });
 
   test('the >>> prompt: sums echo, a block, errors, Stop, close', async () => {

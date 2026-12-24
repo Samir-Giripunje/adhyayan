@@ -444,7 +444,7 @@ they are never a reason to leave out an explanation: say what the idea needs, an
 | Turn prompt | 80 words (open answer: 120; its model answer 300; rubric 3–5 points of 40 words) |
 | Callout | 300 words; caption 50 words |
 | Compare table | 4 columns, 8 rows, 20 words a cell |
-| Code cell | 30 lines of 60 characters; goal and success 80 words; 1–4 hints of 60 words |
+| Code cell | 30 lines of 60 characters (the learner's own file, `mine`: 200 lines of 79, 60 lines of output, 8 tests); goal and success 80 words; 1–4 hints of 60 words |
 | Picture | 9 boxes, 10 arrows, labels of 4 words; a stepped picture at most 8 steps |
 | Sitting | 3–16 screens; title 8 words; "Last time" text 100 words; recap 1–5 points |
 | Go deeper | 8 sections of 400 words |

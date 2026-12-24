@@ -3,7 +3,7 @@
 // turn only to say "Right." or to show the answer. A wrong check gets the reason and another go; after two, "Show me".
 // Styles: app/css/flow.css. Every form is in the style guide (#/dev/kit?dev=1, "Lesson flow").
 import { html, useState, useEffect, useRef, Md, cx, Icon } from '../lib.js';
-import { optionVerdict } from '../core/items.js';
+import { optionVerdict, noteFor, unopened } from '../core/items.js';
 import { gradeTurn, answerOfTurn, initialTurn, snap, normOutput, normText, isTyped, fmtAmount, moveItem, orderMoved, ORDER_HINT, fmtNum, withUnit, unitGap } from '../core/turn.js';
 import { freshTurn, attempted, turnSig, cleanTurn, cleanGuess } from '../core/kept.js';
 import { ChoiceMd } from './desk/choice.js';
@@ -57,7 +57,7 @@ function wrongLine(block, v, g) {
 // ── the forms ───────────────────────────────────────────────────────────────────────────────────────────────────────
 // Each gets the value, set (null while locked), view (null · 'marks' after a wrong check · 'solved' once right or shown)
 // and the grade's marks.
-function PickList({ block, v, set, view, marks }) {
+function PickList({ block, v, set, view, marks, shown }) {
   const s = S(block);
   const toggle = (id) => set(s.multi ? ((v || []).includes(id) ? v.filter((x) => x !== id) : [...(v || []), id]) : id);
   return html`<div class="opts fl-opts" role="group" aria-label="Choices">${(s.options || []).map((o, i) => {
@@ -70,7 +70,7 @@ function PickList({ block, v, set, view, marks }) {
         ${view === 'marks' && st && html`<${Mark} ok=${st === 'right'} />`}
       </button>
       ${view === 'marks' && st === 'wrong' && o.why_md && html`<div class="opt-why"><${Md} src=${o.why_md} /></div>`}
-      ${view === 'solved' && s.multi && o.why_md && html`<div class="opt-why" data-testid="opt-why"><b class="opt-verdict">${o.correct === true ? 'One of them' : 'Not one of them'}.</b><${Md} src=${o.why_md} /></div>`}
+      ${view === 'solved' && s.multi && o.why_md && html`<div class="opt-why" data-testid="opt-why"><b class="opt-verdict">${o.correct === true ? 'One of them' : 'Not one of them'}.</b><${Md} src=${noteFor(o.why_md, chosen && !shown)} /></div>`}
     </div>`;
   })}</div>`;
 }
@@ -252,8 +252,8 @@ function OutputForm({ block, v, set, view }) {
   </div>`;
 }
 
-export function TurnControl({ block, v, set, view, marks, label, onEnter }) {
-  const p = { block, v, set, view, marks: marks || {}, label };
+export function TurnControl({ block, v, set, view, marks, label, onEnter, shown }) {
+  const p = { block, v, set, view, marks: marks || {}, label, shown };
   switch (block.form) {
     case 'pick': return S(block).layout === 'chips' ? html`<${PickChips} ...${p} />` : html`<${PickList} ...${p} />`;
     case 'number': return isTyped(block) ? html`<${TypedForm} ...${p} onEnter=${onEnter} />` : html`<${NumberForm} ...${p} />`;
@@ -305,14 +305,14 @@ function Checked({ block, rec, onChange, lead = false, testid = 'turn', kicker =
   return html`<section class=${cx('fl-turn', `fl-f-${block.form}`, isTyped(block) && 'fl-f-typed')} ref=${ref} data-testid=${testid} data-form=${block.form} data-state=${r.s} data-turn=${block.id} aria-label="Your turn">
     <p class="fl-kicker"><${Icon} name="pen" size=${13} /> ${kicker}</p>
     <${Md} src=${block.prompt_md} class="fl-prompt" />
-    <div class="fl-turn-body"><${TurnControl} block=${block} v=${r.v} set=${set} view=${view} marks=${g.marks} label=${plain(block.prompt_md)} onEnter=${check} /></div>
+    <div class="fl-turn-body"><${TurnControl} block=${block} v=${r.v} set=${set} view=${view} shown=${r.s === 'shown'} marks=${g.marks} label=${plain(block.prompt_md)} onEnter=${check} /></div>
     <div class="fl-fb-slot" aria-live="polite">
       ${r.s === 'wrong' && (ownWhy === 'option'
         ? html`<div class="sr-only" data-testid="turn-wrong" data-own-reason="">Not this one. ${plain(chosenWhy)}</div>`
         : html`<div class="fl-fb wrong" tabindex="-1" data-testid="turn-wrong"><p class="fl-fb-head"><${Icon} name="loop" size=${15} /><span>${ownWhy === 'box' ? 'Not this one.' : wrongLine(block, r.v, g)}</span></p>
         ${typedWhy && html`<${Md} src=${typedWhy} class="fl-fb-md" />`}</div>`)}
       ${r.s === 'right' && html`<div class="fl-fb right" tabindex="-1"><p class="fl-fb-head"><span class="fl-tick"><${Tick} /></span><span>Right.</span></p>
-        ${chosenWhy && html`<${Md} src=${chosenWhy} class="fl-fb-md" />`}${block.explain_md && html`<${Md} src=${block.explain_md} class="fl-fb-md" />`}</div>`}
+        ${chosenWhy && html`<${Md} src=${unopened(chosenWhy)} class="fl-fb-md" />`}${block.explain_md && html`<${Md} src=${unopened(block.explain_md)} class="fl-fb-md" />`}</div>`}
       ${r.s === 'shown' && html`<div class="fl-fb shown" tabindex="-1"><p class="fl-label">The answer${isTyped(block) ? `: ${fmtAmount(s.answer)}${unitGap(s.unit)}` : ''}</p>${block.explain_md ? html`<${Md} src=${block.explain_md} class="fl-fb-md" />` : html`<p class="fl-fb-md">It is filled in above.</p>`}</div>`}
     </div>
     ${(r.s === 'idle' || r.s === 'wrong') && html`<div class="fl-actions">
@@ -370,7 +370,7 @@ export function GuessCard({ block, rec, onChange, lead = false, answered = false
       </dl>
       ${block.form === 'number' && html`<${NumberLine} s=${s} you=${r.s === 'locked' ? r.v : null} answer=${s.answer} />`}
       ${own.map((why) => html`<div data-testid="guess-own"><${Md} src=${why} class="fl-fb-md fl-guess-why" /></div>`)}
-      ${s.multi && block.form === 'pick' && html`<ul class="fl-each" data-testid="guess-each">${(s.options || []).map((o) => html`<li key=${o.id}><${Md} src=${o.md} inline /> <b>${optionVerdict(o.correct === true, r.s === 'locked' && [r.v].flat().includes(o.id))}.</b>${o.why_md && html`<${Md} src=${o.why_md} class="small" />`}</li>`)}</ul>`}
+      ${s.multi && block.form === 'pick' && html`<ul class="fl-each" data-testid="guess-each">${(s.options || []).map((o) => html`<li key=${o.id}><${Md} src=${o.md} inline /> <b>${optionVerdict(o.correct === true, r.s === 'locked' && [r.v].flat().includes(o.id))}.</b>${o.why_md && html`<${Md} src=${noteFor(o.why_md, r.s === 'locked' && [r.v].flat().includes(o.id))} class="small" />`}</li>`)}</ul>`}
       ${block.explain_md && html`<${Md} src=${block.explain_md} class="fl-fb-md fl-guess-why" />`}
     </div>`}</div>
   </section>`;

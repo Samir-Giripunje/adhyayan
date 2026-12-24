@@ -6,7 +6,7 @@ import { join, resolve } from 'node:path';
 import { at, code, readJson, validator } from './node.mjs';
 import { stockReport, lessonReport } from '../app/core/stock.js';
 import { lessonCtx } from './inputs.mjs';
-import { hasCheck, firstDiff, cellFile, variantsOf, withVariant, variantLines, cellRun, valuesOnly, practiceFile, programOf } from '../app/core/cell.js';
+import { hasCheck, firstDiff, cellFile, variantsOf, withVariant, variantLines, cellRun, valuesOnly, practiceFile, programOf, onceIds } from '../app/core/cell.js';
 import { screenBlocks } from '../app/core/screens.js';
 import { givenOf } from '../app/core/given.js';
 
@@ -123,16 +123,19 @@ export function pythonJobs(items, heldOut) {
 // something other than it prints for the data shown (else typing in the answer would pass), and the starter must not
 // pass on the shown data and every variant. Tests marked every_variant run on every variant too, with `ref` holding
 // the names the solution left on the same data (app/core/cell.js cellRun): the solution must pass them everywhere.
+// cell → what only a step with `once` waits for: the solution (where the change is undone again) need not pass it
+const onceOf = (topic) => new Map((topic?.screens || []).flatMap((s) => (s?.blocks || []).filter((b) => b?.type === 'code_cell').map((c) => [c, onceIds(s.blocks)])));
 const cellsOf = (topic) => [
   ...(Array.isArray(topic?.flow) ? topic.flow.map((s) => s?.block) : []),
   ...(Array.isArray(topic?.screens) ? screenBlocks(topic).map((x) => x.block) : []),
 ].filter((c) => c?.type === 'code_cell');
 export function lessonCellJobs(topic) {
   const jobs = [];
+  const once = onceOf(topic);
   for (const c of cellsOf(topic)) {
     // a >>> cell has no program, and an endless one is never finished: there is nothing to run
     if (c.lang !== 'python' || typeof c.code !== 'string' || c.prompt === true || c.endless === true) continue;
-    const job = (id, run) => jobs.push({ kind: 'cell', id, item: c, code: run.code, prelude: run.prelude || '', tests: run.tests, file: cellFile(c), given: givenOf(c), run: programOf(c) });
+    const job = (id, run) => jobs.push({ kind: 'cell', id, item: c, once: once.get(c), code: run.code, prelude: run.prelude || '', tests: run.tests, file: cellFile(c), given: givenOf(c), run: programOf(c) });
     if (!c.readonly && hasCheck(c)) {
       const sol = typeof c.solution === 'string' ? c.solution : null;
       if (sol) job(`cell-solution:${c.id}`, cellRun(c, sol));
@@ -157,12 +160,12 @@ function judgeCell(job, r, all) {
     if (r.raised) return `${job.id}: the solution raises ${r.raised}`;
     const d = c.check?.output != null ? firstDiff(c.check.output, r.stdout) : null;
     if (d) return `${job.id}: the solution prints ${JSON.stringify(d.got)} on line ${d.line}, but check.output says ${JSON.stringify(d.expected)}`;
-    const bad = r.tests.map((ok, i) => (ok ? null : c.check.tests[i].id)).filter(Boolean);
+    const bad = r.tests.map((ok, i) => (ok || job.once?.has(c.check.tests[i].id) ? null : c.check.tests[i].id)).filter(Boolean);
     return bad.length ? `${job.id}: the solution fails test ${bad.join(', ')}` : null;
   }
   if (kind === 'cell-variant') {
     if (r.raised) return `${job.id}: the solution raises ${r.raised} on variant ${k} (${variantLines(variantsOf(c)[k - 1]).join('; ')})`;
-    const failing = r.tests.map((ok, i) => (ok ? null : job.tests[i]?.id)).filter(Boolean);
+    const failing = r.tests.map((ok, i) => (ok || job.once?.has(job.tests[i]?.id) ? null : job.tests[i]?.id)).filter(Boolean);
     if (failing.length) return `${job.id}: on variant ${k} the solution fails test ${failing.join(', ')}`;
     if (!values && main && !main.raised && !firstDiff(main.stdout, r.stdout)) return `${job.id}: on variant ${k} the solution prints the same as on the data shown, so typing in the answer would pass: change the values so the output changes`;
     return null;

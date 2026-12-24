@@ -182,6 +182,19 @@ export const countsTowardProof = (item) => !['design', 'explain'].includes(item.
 
 // Where several answers may be right, every option gets its own sentence once the question is marked, so this says
 // which of the four cases it was.
+// A note written for a right option often opens "Right." or "Yes:", which reads wrong to someone who picked another. Only
+// a complete opening is left out; before a comma, a word that leans on the "yes" keeps it ("Yes, but").
+const OPENING = /^\s*(\*\*)?(?:Right|Correct|Yes|Exactly)(\*\*)?\s*([.!:,])(\*\*)?(?=\s|$)\s*/;
+const LEANS = /^(?:but|and|or|though|although|yet|so|only|if|unless|except|until|however|not|because|which)\b/i;
+export function unopened(md) {
+  const text = String(md || ''), m = OPENING.exec(text);
+  if (!m || !m[1] !== !(m[2] || m[4])) return text;          // bold that does not close with the word: left alone
+  const rest = text.slice(m[0].length);
+  if (m[3] === ',' && (!rest || LEANS.test(rest))) return text;
+  return rest.charAt(0).toUpperCase() + rest.slice(1);
+}
+// picked: the learner chose this option themselves. said: the page already says "Right." for them, so the note does not
+export const noteFor = (md, picked, said = false) => (picked && !said ? String(md || '') : unopened(md));
 export const optionVerdict = (correct, picked) => (correct ? (picked ? 'Right pick' : 'You missed this one') : picked ? 'Not one of them' : 'Rightly left out');
 
 // A program the question's own text already shows in a code block is not drawn a second time.

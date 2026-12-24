@@ -1,4 +1,5 @@
 import { html, useState, useEffect, Md, cx, Icon, fmt } from '../lib.js';
+import { noteFor } from '../core/items.js';
 import { grade, initialOrder } from '../core/grade.js';
 import { emit, useStore } from '../store.js';
 import { Button, IconButton, Chip, Input, Textarea, EmptyState } from './kit.js';
@@ -56,7 +57,7 @@ export function Question({ q, ctx = 'lesson', topic, layer, mode = 'instant', va
           <button class="opt-btn" disabled=${locked} aria-pressed=${chosen} onClick=${() => setChoice(q.kind === 'mcq' ? o.id : chosen ? cur.filter((x) => x !== o.id) : [...(cur || []), o.id])}>
             <span class="opt-mark">${res && o.correct ? html`<${Tick} /><span class="sr-only">${q.kind === 'mcq' ? o.id.toUpperCase() : ''} right answer</span>` : q.kind === 'mcq' ? o.id.toUpperCase() : html`<${Icon} name=${chosen ? 'check' : 'dot'} size=${12} />`}</span><${Md} src=${o.md} inline />
           </button>
-          ${showWhy && html`<div class="opt-why"><${Md} src=${o.why_md} /></div>`}
+          ${showWhy && html`<div class="opt-why"><${Md} src=${noteFor(o.why_md, chosen, res.correct)} /></div>`}
         </div>`;
       })}
     </div>` : null}

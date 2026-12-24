@@ -2,7 +2,7 @@ import { contractItems } from './contracts.js';
 import { isV2, isFlow, v2Parts, flowParts, STEP_ID, RESERVED_STEP_SLUGS, stepSlug, flowWords, stepWords, mdText, words, lessonWords, hasDiagram, benchHits, WORD_CAPS, PART_CAPS, FLOW_CAPS, STEP_KINDS, STEP_BLOCKS, V2_BEAT } from './lesson.js';
 import { lessonDiagrams, diagramIssues, visualFitIssues, flowVisuals, notOwn } from './diagram.js';
 import { turnIssues, turnText, GUESS_FORMS } from './turn.js';
-import { cellIssues, isTask, whitespaceIssues, foldIssues } from './cell.js';
+import { cellIssues, isTask, whitespaceIssues, foldIssues, onceIds } from './cell.js';
 import { givenOf, givenIssues } from './given.js';
 import { mdBlocks } from './project-steps.js';
 import { lessonPath, screenFolders, fileKey } from './files.js';
@@ -649,6 +649,8 @@ export function deskIssues(screens, { desk } = {}) {
     if (steps.length > 1) bad('has two steps blocks, and the page reads only the first: join them into one');
     for (const item of steps[0]?.items || []) {
       const when = item?.when;
+      if (item?.once != null && item.once !== true) bad(`the step “${clip(mdText(item.md), 40)}”: once is true or left out`);
+      if (item?.once != null && when == null) bad(`the step “${clip(mdText(item.md), 40)}” has once but no when: there is nothing to stay ticked`);
       if (when == null) continue;
       const name = `the step “${clip(mdText(item.md), 40)}” waits for “${when}”`;
       if (work) bad(`${name}, but a screen worked on in files and a terminal ticks nothing by itself: remove when`);
@@ -742,7 +744,7 @@ export function screenChecks(topic, { bench = [], caseStudy = false, desk } = {}
       }
       if (b.type === 'compare') screenIssues.push(...compareIssues(b).map((m) => `${bw}: ${m}`));
       if (b.type === 'code') screenIssues.push(...literalCodeIssues(b).map((m) => `${bw}: ${m}`));
-      if (b.type === 'code_cell') screenIssues.push(...cellIssues(b).map((m) => `${bw}: ${m}`));
+      if (b.type === 'code_cell') screenIssues.push(...cellIssues(b, { once: onceIds(bs) }).map((m) => `${bw}: ${m}`));
       if (b.type === 'callout' && words(`${b.title || ''} ${mdText(b.md)}`) > C.md) screenIssues.push(`${bw}: the callout is over ${C.md} words`);
       if (b.type === 'systems') screenIssues.push(...systemsIssues(b).map((m) => `${bw}: ${m}`));
       if (b.type === 'carried') {
