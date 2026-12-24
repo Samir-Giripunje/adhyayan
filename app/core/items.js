@@ -181,6 +181,10 @@ export const countsTowardProof = (item) => !['design', 'explain'].includes(item.
 
 // Where several answers may be right, every option gets its own sentence once the question is marked, so this says
 // which of the four cases it was.
+// How high the box for a printed answer stands: the same for every question, so it tells nothing of the answer, and it
+// grows with what the learner types.
+export const answerRows = (typed) => Math.min(14, Math.max(3, String(typed ?? '').split('\n').length + 1));
+
 // A note written for a right option often opens "Right." or "Yes:", which reads wrong to someone who picked another. Only
 // a complete opening is left out; before a comma, a word that leans on the "yes" keeps it ("Yes, but").
 const OPENING = /^\s*(\*\*)?(?:Right|Correct|Yes|Exactly)(\*\*)?\s*([.!:,])(\*\*)?(?=\s|$)\s*/;

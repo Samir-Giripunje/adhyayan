@@ -1,5 +1,5 @@
 // The practice page's own decisions: what stands as the heading, which program goes to the desk, what his next move is.
-import { unopened, noteFor, gradeItem } from '../../app/core/items.js';
+import { unopened, noteFor, gradeItem, answerRows } from '../../app/core/items.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { taskFile, forFile, taskTitle, asHeading, besideOf, taskMove, questionMove, solutionParts, sameProgram, askedIn, answerRow, taskWords } from '../../app/core/task.js';
@@ -101,4 +101,11 @@ test('a printed answer of several lines counts typed on several lines or with sp
   for (const typed of ["start\nNameError: name 'total' is not defined", "start NameError: name 'total' is not defined"]) assert.equal(gradeItem(err, typed).correct, true, typed);
   const call = { kind: 'predict_output', answer: { value: '2\nTypeError: f() takes 1 argument' } };
   for (const typed of ['2\nTypeError: f() takes 1 argument', '2 TypeError: f() takes 1 argument']) assert.equal(gradeItem(call, typed).correct, true, typed);
+});
+
+test('the box for a printed answer starts at three lines whatever the answer, and grows with the typing', () => {
+  assert.equal(answerRows(undefined), 3);
+  assert.equal(answerRows('a\nb'), 3);
+  assert.equal(answerRows('a\nb\nc\nd'), 5);
+  assert.equal(answerRows('x\n'.repeat(40)), 14);
 });

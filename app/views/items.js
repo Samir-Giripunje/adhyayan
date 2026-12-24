@@ -1,7 +1,7 @@
 import { PY_MODE, ensurePythonMode } from '../core/pymode.js';
 import { labelVisible } from '../core/tracker.js';
 import { html, useState, useEffect, useRef, Md, cx, Icon, rng, shuffle } from '../lib.js';
-import { gradeItem, isAnswered, emptyResponse, rendererFor, leftRows, rightChoices, COMPLEXITY_CLASSES, normBigO, optionVerdict, noteFor, shownCode } from '../core/items.js';
+import { gradeItem, isAnswered, emptyResponse, rendererFor, leftRows, rightChoices, COMPLEXITY_CLASSES, normBigO, optionVerdict, noteFor, answerRows, shownCode } from '../core/items.js';
 import { moveItem, ORDER_HINT } from '../core/turn.js';
 import { traceCells } from '../core/stock.js';
 import { runPython, warmPython } from '../runner.js';
@@ -56,7 +56,7 @@ function ValueR({ item, value, set, res, locked }) {
   return html`<div class="num-row">
     ${item.kind === 'predict_output' && typeof a.value === 'string'
       // what a program prints may run over several lines, so Enter starts a new one
-      ? html`<${Textarea} class="num-in wide" rows="3" spellcheck="false" placeholder=${ask} value=${value} disabled=${locked} onInput=${(e) => set(e.target.value)} aria-label="answer" />`
+      ? html`<${Textarea} class="num-in wide" rows=${answerRows(value)} spellcheck="false" placeholder=${ask} value=${value} disabled=${locked} onInput=${(e) => set(e.target.value)} aria-label="answer" />`
       : html`<${Input} class="num-in" inputmode=${typeof a.value === 'number' ? 'decimal' : 'text'} placeholder=${ask} value=${value} disabled=${locked} onInput=${(e) => set(e.target.value)} aria-label="answer" />`}
     ${a.unit && html`<span class="unit">${a.unit}</span>`}
     ${res && html`<span class="num-key">Answer: <b>${String(a.value)}</b>${a.unit ? ` ${a.unit}` : ''}${a.tolerance ? ` (± ${a.tolerance})` : ''}</span>`}</div>`;

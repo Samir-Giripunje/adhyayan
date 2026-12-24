@@ -5,7 +5,7 @@
 //   a guess    asked before the answer is on the page. Never wrong: his guess and the answer stand side by side.
 //              With a program beside it the run gives the answer, so there is no key to press: he runs it.
 //   a question checked when he asks for it. Not right: the reason, and another go; after two, "Show me".
-import { noteFor, unopened } from '../../core/items.js';
+import { noteFor, unopened, answerRows } from '../../core/items.js';
 import { html, Md, useRef, useState, useEffect } from '../../lib.js';
 import { Ic, Key, Mark, on } from '../../looks/kit.js';
 import { ChoiceMd, cleanTurn, cleanGuess, freshTurn, fmtNum, withUnit } from '../turns.js';
@@ -114,7 +114,7 @@ function Fill({ block, v, set, marks }) {
 function Prints({ block, v, set }) {
   const s = S(block);
   if (s.options) return html`<${Choose} block=${{ spec: { options: s.options.map((o) => ({ id: o, md: `\`${o}\`` })) } }} v=${s.options.find((o) => normOutput(o) === normOutput(v))} set=${set} label="What it prints" />`;
-  return html`<textarea class="d-blank d-lines" rows="4" aria-label="What it prints" spellcheck=${false} value=${v || ''} disabled=${!set} onInput=${(e) => set?.(e.target.value)}></textarea>`;
+  return html`<textarea class="d-blank d-lines" rows=${answerRows(v)} aria-label="What it prints" spellcheck=${false} value=${v || ''} disabled=${!set} onInput=${(e) => set?.(e.target.value)}></textarea>`;
 }
 
 const FORM = { pick: Choose, order: Order, sort: Sort, fill: Fill, output: Prints };
