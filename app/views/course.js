@@ -51,34 +51,7 @@ function stats(c) {
   };
 }
 
-export function CoursesPage() {
-  const { content } = useStore();
-  useEffect(() => setCtx({ topic: null, layer: null, beat: null, beatTitle: '', section: 'Courses', selection: '' }), []);
-  const ids = content.courses?.ids || [];
-  return html`<div class="page courses-page">
-    <header class="page-head"><div class="kicker">Your courses</div><h1 class="display">What you are studying</h1>
-      <p class="lede">Each course is compiled from a goal by the architect, checked by the critic and the phase-S lints, and stocked topic by topic.</p>
-      <div class="btn-row"><${Button} variant="primary" href="#/new" data-testid="new-goal-btn"><${Icon} name="map" /> New goal</${Button}></div></header>
-    <div class="course-grid">${ids.map((id) => { const c = courseView(content, id); return c && html`<${CourseCard} key=${id} c=${c} />`; })}</div>
-  </div>`;
-}
-
 export const forecastLabel = (f) => (f?.source === 'gate' ? 'model estimate' : 'estimate (§14 arithmetic)');
-
-function CourseCard({ c }) {
-  const s = stats(c);
-  const f = c.sketch?.forecast;
-  const content = s.stocked + s.drafted;
-  return html`<a class="course-card" href=${`#/c/${c.course.id}`} data-course=${c.course.id}>
-    <div class="cc-top"><${Chip} class="archetype">${ARCH[c.course.archetype]}</${Chip}><${Chip}>${c.course.scope_class} scope</${Chip}>${c.course.goal.fork && html`<span class="chip fork-chip" title="The interpretation chosen at the fork">${c.course.goal.fork.cards.find((x) => x.id === c.course.goal.fork.chosen)?.label}</span>`}</div>
-    <h2 class="display">${c.course.title}</h2>
-    <p class="small muted">“${c.course.goal.text}” · ${c.course.goal.target} · ${c.course.goal.depth}</p>
-    <div class="cc-stats"><div><b>${c.course.stages.length}</b><span>stage${c.course.stages.length > 1 ? 's' : ''}</span></div><div><b>${s.units}</b><span>units</span></div><div><b>${s.topics}</b><span>topics</span></div><div><b>${s.kcs}</b><span>KCs</span></div></div>
-    <div class="tier-bar" title=${`${s.must} must · ${s.rec} recommended · ${s.opt} optional`}><i class="tb-must" style=${`flex:${s.must}`}></i><i class="tb-rec" style=${`flex:${s.rec}`}></i><i class="tb-opt" style=${`flex:${s.opt}`}></i></div>
-    <div class="cc-foot"><span>${s.must} must · ${s.rec} rec · ${s.opt} opt</span><span>${content ? `${s.stocked} stocked · ${s.drafted} drafted` : 'skeleton: lessons not stocked yet'}</span></div>
-    ${f && html`<div class="cc-forecast"><${Icon} name="clock" size=${13} /><span>≈ ${Math.round(f.median_weeks * 10) / 10} weeks at ${c.course.budget.daily_min} min × ${c.course.budget.days.length} days · ${f.binding} binds · <i>${forecastLabel(f)}</i></span></div>`}
-  </a>`;
-}
 
 export function CourseMapPage({ courseId }) {
   const c = useCourse(courseId);

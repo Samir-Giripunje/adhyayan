@@ -24,7 +24,6 @@
   .btn.ghost { background: transparent; border-color: transparent; color: var(--text-2); }
   .btn.run { color: var(--link); border-color: color-mix(in oklab, var(--link) 55%, var(--line)); }
   .btn.danger { color: var(--danger); }
-  .btn.has-note { color: var(--accent-text); }
   .btn.danger:disabled, .btn.run:disabled, .btn.danger[aria-disabled="true"], .btn.run[aria-disabled="true"] { color: var(--text-3); border-color: var(--line); }
   .btn.ghost:disabled, .btn.ghost[aria-disabled="true"] { background: transparent; border-color: transparent; }
   .btn.sm { min-height: 32px; padding: var(--sp-1_5) var(--sp-3); font-size: var(--fs-sm); }
@@ -79,7 +78,6 @@
 
   /* small status pills */
   .xp-chip { white-space: nowrap; font: var(--fw-semibold) var(--fs-2xs)/1.6 var(--mono); color: var(--st-done); background: color-mix(in oklab, var(--st-done) 12%, transparent); border: 1px solid color-mix(in oklab, var(--st-done) 30%, transparent); padding: 0 var(--sp-2); border-radius: var(--r-xs); font-variant-numeric: tabular-nums; }
-  .done-pill { display: inline-flex; align-items: center; gap: var(--sp-1_5); padding: var(--sp-1) var(--sp-2_5); border-radius: var(--r-pill); font: var(--fw-semibold) var(--fs-xs)/1.5 var(--mono); letter-spacing: .04em; color: var(--st-done); background: color-mix(in oklab, var(--st-done) 12%, transparent); border: 1px solid color-mix(in oklab, var(--st-done) 35%, transparent); }
   .status-dot { width: 9px; height: 9px; border-radius: var(--r-round); flex: none; background: var(--warning); }
   .status-dot.resolved { background: var(--success); }
 
@@ -101,17 +99,15 @@
   .field-label { font-weight: var(--fw-semibold); color: var(--text-2); }
   .field-hint { font-size: var(--fs-xs); color: var(--text-3); }
   .field-error { font-size: var(--fs-xs); color: var(--danger); }
-  .input, .textarea, .select,
-  .short-in, .num-in {
+  .input, .textarea, .select, .num-in {
     min-width: 0; padding: var(--sp-2_5) var(--sp-3); border: 1px solid var(--line-strong); border-radius: var(--r-sm); background: var(--bg-1); color: var(--text); font: inherit; font-size: var(--fs-base); line-height: 1.5;
     transition: border-color var(--dur-1) var(--ease-standard), box-shadow var(--dur-1) var(--ease-standard);
   }
-  .textarea, .short-in { width: 100%; resize: vertical; }
+  .textarea { width: 100%; resize: vertical; }
   .select { padding: var(--sp-1_5) var(--sp-2_5); font-size: var(--fs-md); max-width: 100%; }
   @media (hover: hover) { .input:hover:not(:disabled, :focus), .textarea:hover:not(:disabled, :focus), .select:hover:not(:disabled) { border-color: var(--text-3); } }
-  .input:focus-visible, .textarea:focus-visible, .select:focus-visible,
-  .short-in:focus-visible, .num-in:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-color: var(--line-strong); }
-  .input:disabled, .textarea:disabled, .select:disabled, .short-in:disabled, .num-in:disabled { background: var(--bg-3); color: var(--text-2); cursor: not-allowed; }
+  .input:focus-visible, .textarea:focus-visible, .select:focus-visible, .num-in:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-color: var(--line-strong); }
+  .input:disabled, .textarea:disabled, .select:disabled, .num-in:disabled { background: var(--bg-3); color: var(--text-2); cursor: not-allowed; }
   .input[aria-invalid="true"], .textarea[aria-invalid="true"] { border-color: var(--danger); }
   ::placeholder { color: var(--text-3); opacity: 1; }
 
@@ -183,13 +179,7 @@
   .bar.ok i { background: var(--success); } .bar.mid i { background: var(--warning); } .bar.bad i { background: var(--st-review); }
   .pbar { flex: 1; height: 8px; max-width: 420px; border-radius: var(--r-pill); overflow: hidden; background: var(--bg-3); border: 1px solid var(--line); }
   .progress-line { display: flex; align-items: center; gap: var(--sp-4); margin-top: var(--sp-2); }
-  .progress-segs { display: flex; gap: var(--sp-1); height: 8px; }
   /* a segment fills from the left when its step is done (smoothly, not a jump) */
-  .progress-segs i { position: relative; flex: 1; height: 100%; overflow: hidden; border-radius: var(--r-pill); background: var(--bg-3); border: 1px solid var(--line); transition: background-color var(--dur-2) var(--ease-standard), border-color var(--dur-2) var(--ease-standard), box-shadow var(--dur-2) var(--ease-standard); }
-  .progress-segs i::after { content: ''; position: absolute; inset: 0; background: var(--st-done); transform: scaleX(0); transform-origin: left; transition: transform var(--dur-3) var(--ease-out); }
-  .progress-segs i.done { border-color: var(--st-done); }
-  .progress-segs i.done::after { transform: none; }
-  .progress-segs i.now { background: var(--accent); border-color: var(--accent); box-shadow: var(--glow-dot); }
 
   /* ── StateNode: never colour alone. new = hollow ring · current = marigold dot with a soft glow · done = jade
      check · review = half ring (violet) · skipped = dashed ring · waiting / off = dotted ring ─────────────── */
@@ -208,23 +198,12 @@
   .just-done.shape-done::after { animation: sd-tick var(--dur-3) var(--ease-standard) both; }
 
   /* ── Meter: right / missed pills (a result at a glance), the ring, recall health, difficulty ───────── */
-  .meter { --i: 0; display: flex; justify-content: center; flex-wrap: wrap; gap: var(--sp-1_5); }
-  .meter i { width: 30px; height: 10px; border-radius: var(--r-pill); animation: meter-in var(--dur-2) var(--ease-out) both; animation-delay: calc(var(--dur-stagger) * var(--i) + var(--dur-1)); }
-  .meter-legend { display: flex; justify-content: center; gap: var(--sp-4); margin: var(--sp-2_5) 0 0; font-size: var(--fs-sm); color: var(--text-3); }
-  .meter-legend i { display: inline-block; width: 16px; height: 7px; border-radius: var(--r-pill); margin-right: var(--sp-1_5); vertical-align: 1px; }
-  .meter-legend i.right { background: var(--st-done); }
-  .meter-legend i.miss { border: 2px solid var(--st-review); }
-  .meter i.right { background: var(--st-done); }
-  .meter i.miss { background: color-mix(in oklab, var(--st-review) 14%, transparent); border: 2px solid var(--st-review); }
-  .meter i.todo { background: var(--bg-3); border: 1px solid var(--line); }
   .ring { position: relative; display: inline-grid; place-items: center; flex: none; }
   .ring svg { position: absolute; inset: 0; }
   .ring svg circle { transition: stroke-dasharray var(--dur-4) var(--ease-out); }
   .ring-in { position: relative; display: flex; flex-direction: column; align-items: center; line-height: 1; font-size: var(--fs-xs); font-variant-numeric: tabular-nums; }
   .health { display: inline-flex; align-items: center; gap: var(--sp-1_5); font-size: var(--fs-sm); color: var(--text-2); white-space: nowrap; }
   .health i { width: 9px; height: 9px; border-radius: var(--r-round); background: var(--line-2); flex: none; }
-  .health.h-fresh i { background: var(--success); } .health.h-fading i { background: var(--warning); }
-  .health.h-rusty i { background: var(--st-review); box-shadow: var(--halo-review); }
   .diff { display: inline-flex; align-items: center; gap: var(--sp-0_5); }
   .diff i { width: 6px; height: 12px; border-radius: var(--r-2xs); background: var(--line-2); }
   .diff i.on { background: var(--text-2); }
@@ -301,7 +280,6 @@
   /* drawer: a side panel under the top bar */
   .ov-drawer { top: calc(var(--topbar-h) + var(--sp-3)); right: var(--sp-4); bottom: var(--sp-4); width: min(var(--ov-width, 440px), calc(100vw - 32px)); border-radius: var(--r-lg); animation: drawer-in var(--dur-2) var(--ease-emphasized); }
   .ov[data-state="closing"] .ov-drawer { animation: drawer-out var(--dur-2) var(--ease-emphasized-exit) forwards; }
-  body:has(.stepbar) .ov-drawer { bottom: var(--sp-22); }
   /* sheet: from the bottom, with a grab handle */
   .ov-sheet { left: 0; right: 0; bottom: 0; max-height: 85vh; border-radius: var(--r-lg) var(--r-lg) 0 0; border-bottom: 0; padding-bottom: env(safe-area-inset-bottom); animation: sheet-in var(--dur-2) var(--ease-emphasized); }
   .ov-sheet::before { content: ''; position: absolute; left: 50%; top: 7px; width: 40px; height: 4px; margin-left: -20px; border-radius: var(--r-pill); background: var(--line-strong); }
@@ -336,10 +314,6 @@
   .enter-on .enter-item { animation: rise var(--dur-2) var(--ease-out) both; animation-delay: calc(var(--dur-stagger) * var(--i)); }
 
   /* ── Answer feedback: right settles with a jade tick that draws in; "Not yet" is a soft violet nudge ── */
-  .tick-draw { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
-  .tick-draw path { stroke-dasharray: 14; stroke-dashoffset: 0; }
-  .is-fresh .opt.right .opt-mark { animation: sd-pop var(--dur-3) var(--ease-spring) both; }
-  .is-fresh .opt.right .tick-draw path { animation: sd-dash var(--dur-3) var(--ease-out) both; }
   .is-fresh.is-wrong .verdict, .is-fresh .verdict.bad { animation: nudge var(--dur-3) var(--ease-standard) both; }
 
   /* ── Course emblem (tinted ring + glyph) ───────────────────────────────────────────────────────── */

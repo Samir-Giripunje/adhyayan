@@ -90,7 +90,6 @@
   @media (hover: hover) { .lk-tab:hover { color: var(--ink); background: var(--raise); } }
 
   /* code to read, and code where the learner types */
-  .lk-codebox { background: var(--well); border-radius: var(--r-box); padding: var(--sp-3) var(--sp-4); margin: 2px 0 1.1em; font: 400 var(--fs-code)/var(--lh-code) var(--font-code); box-shadow: var(--ring-line); overflow: auto; white-space: pre; color: var(--ink); }
   .lk-code { position: relative; flex: 1; min-height: 0; overflow: auto; background: var(--well); font: 400 var(--fs-code)/var(--lh-code) var(--font-code); padding: var(--sp-2_5) 0; }
   .lk-ln { display: flex; height: var(--lh-code); }
   .lk-ln .lk-no { width: 52px; text-align: right; padding-right: var(--sp-4); color: var(--ink-3); font-size: var(--fs-note); flex: none; }

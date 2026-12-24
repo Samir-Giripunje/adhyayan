@@ -22,7 +22,7 @@
   .dg-wire { fill: none; stroke: var(--wire); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
   .dg-head { fill: var(--wire); stroke: var(--wire); stroke-width: 1; stroke-linejoin: round; }
   .dg-head.open { fill: none; stroke-width: 1.6; stroke-linecap: round; }
-  .dg-edge.dashed .dg-wire, .dg-msg.k-reply .dg-wire { stroke-dasharray: 5 4; }
+  .dg-edge.dashed .dg-wire { stroke-dasharray: 5 4; }
   .dg-elabel rect { fill: var(--bg-1); stroke: var(--line); }
   .dg-etext, .dg-mtext { font-size: var(--fs-xs); font-weight: var(--fw-medium); fill: var(--text-2); }
   .dg-mtext { paint-order: stroke; stroke: var(--bg-1); stroke-width: 4; stroke-linejoin: round; }
@@ -36,10 +36,6 @@
 
   /* architecture: a line icon on a soft tile, one tint per family of parts */
   .dg-node { --tc: var(--text-3); }
-  .dg-node.t-user, .dg-node.t-client { --tc: var(--tint-0); }
-  .dg-node.t-server, .dg-node.t-service, .dg-node.t-lb { --tc: var(--tint-4); }
-  .dg-node.t-db, .dg-node.t-cache, .dg-node.t-store, .dg-node.t-queue { --tc: var(--tint-2); }
-  .dg-node.t-cdn, .dg-node.t-dns, .dg-node.t-external { --tc: var(--tint-5); }
   .dg-tile { fill: color-mix(in oklab, var(--tc) 13%, var(--bg-2)); stroke: color-mix(in oklab, var(--tc) 30%, transparent); stroke-width: 1; }
   .dg-icon { fill: none; stroke: var(--tc); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 
@@ -69,15 +65,11 @@
   .dg-legend { align-self: flex-start; display: flex; flex-wrap: wrap; gap: var(--sp-1) var(--sp-4); font-size: var(--fs-sm); color: var(--text-2); }
   .dg-legend span { display: inline-flex; align-items: center; gap: var(--sp-1_5); }
   .dg-sw { --sc: var(--series-1); width: 14px; height: 3px; border-radius: var(--r-pill); background: var(--sc); }
-  .dg-sw.s-1 { --sc: var(--series-2); } .dg-sw.s-2 { --sc: var(--series-3); } .dg-sw.s-3 { --sc: var(--series-4); }
   .dg-grid line { stroke: var(--line); stroke-width: 1; }
   .dg-grid text { font-family: var(--mono); font-size: var(--fs-xs); fill: var(--text-3); }
   .dg-axis { stroke: var(--line-strong); stroke-width: 1; }
   .dg-atitle { font-size: var(--fs-xs); font-weight: var(--fw-semibold); fill: var(--text-2); }
   .dg-series { --sc: var(--series-1); }
-  .dg-series.s-1, .dg-tip-sw.s-1 { --sc: var(--series-2); }
-  .dg-series.s-2, .dg-tip-sw.s-2 { --sc: var(--series-3); }
-  .dg-series.s-3, .dg-tip-sw.s-3 { --sc: var(--series-4); }
   .dg-tip-sw { --sc: var(--series-1); fill: var(--sc); }
   .dg-line { fill: none; stroke: var(--sc); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
   .dg-area { fill: color-mix(in oklab, var(--sc) 11%, transparent); }
@@ -100,8 +92,6 @@
   .dg-vval { font-family: var(--mono); font-size: var(--fs-xs); font-weight: var(--fw-semibold); fill: var(--text); }
   .dg-otype { font-family: var(--mono); font-size: var(--fs-2xs); letter-spacing: var(--tr-caps); fill: var(--text-3); }
   .dg-olabel { font-family: var(--mono); font-size: var(--fs-xs); font-weight: var(--fw-semibold); fill: var(--text); }
-  .dg-obj.o-function .dg-box { fill: color-mix(in oklab, var(--tint-0) 6%, var(--bg-2)); }
-  .dg-obj.o-cell .dg-box { fill: color-mix(in oklab, var(--tint-2) 7%, var(--bg-2)); }
   .dg-ref { fill: var(--wire); }
   .dg-mem { align-self: stretch; display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-start; gap: var(--sp-4) var(--sp-5); }
   .dg-mem .dg-code { --sx-bg: var(--code-bg); flex: 0 1 auto; min-width: 0; max-width: 100%; }
@@ -137,9 +127,7 @@
   .dg-play { display: flex; align-items: center; gap: var(--sp-2); padding: var(--sp-2) var(--sp-3); border-top: 1px solid var(--line); background: var(--bg-2); animation: rise var(--dur-2) var(--ease-out); }
   /* A picture taller than the room above the step bar keeps Back and Next in reach: they stay just above the bar while
      the picture is on screen. Not while a question stands under the picture. */
-  body:has(.stepbar) .dg-live.sticks > .dg-play { position: sticky; bottom: var(--sp-18); z-index: var(--z-sticky); }
   /* scrolled to, the bar lands above the step bar, not behind it */
-  body:has(.stepbar) .dg-play { scroll-margin-bottom: var(--sp-18); }
   .dg-play-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: var(--sp-0_5); padding: 0 var(--sp-1); }
   .dg-play-n { font-family: var(--mono); font-size: var(--fs-2xs); font-weight: var(--fw-semibold); letter-spacing: var(--tr-caps); text-transform: uppercase; color: var(--accent-text); }
   .dg-play-cap { font-size: var(--fs-md); line-height: var(--lh-md); color: var(--text); }
@@ -147,7 +135,6 @@
   .dg-stepper .btn { flex: none; min-height: var(--tap); }
   .dg-pause { padding: var(--sp-3) var(--sp-4) var(--sp-4); border-top: 1px solid var(--line); background: var(--bg-1); animation: rise var(--dur-2) var(--ease-out); }
   .dg-pause-h { display: flex; align-items: center; gap: var(--sp-1_5); margin: 0 0 var(--sp-2); font: var(--fw-semibold) var(--fs-2xs)/var(--lh-2xs) var(--mono); letter-spacing: var(--tr-caps); text-transform: uppercase; color: var(--accent-text); }
-  .dg-pause .fl-turn, .dg-pause .fl-guess { box-shadow: none; }
   .dg-cap { padding: var(--sp-3) var(--sp-5); border-top: 1px solid var(--line); font-size: var(--fs-md); line-height: var(--lh-md); color: var(--text-2); }
   .dg-credit { display: block; margin-top: var(--sp-1); font-size: var(--fs-xs); color: var(--text-3); }
   .dg-all { border-top: 1px solid var(--line); padding: var(--sp-3) var(--sp-5) var(--sp-4); }
@@ -177,10 +164,6 @@
   .dg-table tbody th { font-weight: var(--fw-semibold); color: var(--text); }
   .dg-k-compare.is-grid td, .dg-k-compare.is-grid thead th:not(:first-child) { text-align: center; }
   .dg-chip { display: inline-flex; align-items: center; gap: var(--sp-1); padding: var(--sp-0_5) var(--sp-2_5); border-radius: var(--r-pill); font-size: var(--fs-sm); font-weight: var(--fw-semibold); color: var(--text); }
-  .dg-chip.v-0 { background: color-mix(in oklab, var(--tint-0) 15%, var(--bg-2)); border: 1px solid color-mix(in oklab, var(--tint-0) 40%, transparent); }
-  .dg-chip.v-0::before { content: ''; width: 7px; height: 7px; border-radius: var(--r-round); background: var(--tint-0); }
-  .dg-chip.v-1 { background: var(--bg-3); color: var(--text-2); border: 1px solid var(--line-2); }
-  .dg-chip.v-2 { background: color-mix(in oklab, var(--tint-4) 14%, var(--bg-2)); border: 1px solid color-mix(in oklab, var(--tint-4) 40%, transparent); }
 
   /* zoom: the same diagram, full screen */
   .ov-modal.dg-zoom { width: min(1240px, 100%); max-height: calc(100dvh - 2 * var(--sp-5)); display: flex; flex-direction: column; overflow: hidden; }
@@ -207,7 +190,6 @@
     .dg-table td code, .dg-table th code { padding-inline: var(--sp-1); }
     .dg-table thead th { letter-spacing: .02em; }
     .dg-chip { padding: var(--sp-0_5) var(--sp-1_5); font-size: var(--fs-xs); }
-    .dg-chip.v-0::before { display: none; }
   }
   @media (hover: hover) {
     .dg-item[data-step] { cursor: default; }
@@ -222,7 +204,6 @@
   /* fault toggles on a sequence: the fault in place in danger red (a slow step in amber), the other places faint
      rings; the messages that then never happen fade and turn dashed */
   .dg-fz { --fz: var(--danger); cursor: pointer; }
-  .dg-fz.k-slow { --fz: var(--warning); }
   .dg-fz-dot { fill: var(--bg-1); stroke: var(--line-strong); stroke-width: 1.25; stroke-dasharray: 3 2.5; transition: r var(--dur-2) var(--ease-standard); }
   .dg-fz-hit { fill: transparent; }
   .dg-fz.is-on .dg-fz-dot { fill: var(--fz); stroke: var(--bg-1); stroke-width: 2; stroke-dasharray: none; }
@@ -235,15 +216,12 @@
   .dg-fchips { display: flex; flex-wrap: wrap; gap: var(--sp-1_5); }
   .dg-fchip { display: inline-flex; align-items: center; gap: var(--sp-1_5); min-height: 32px; padding: var(--sp-1) var(--sp-3); border: 1px solid var(--line-2); border-radius: var(--r-pill); background: var(--bg-1); color: var(--text-2); font: var(--fw-medium) var(--fs-sm) var(--sans); cursor: pointer; }
   .dg-fchip.on { border-color: var(--text); background: var(--bg-3); color: var(--text); outline: 1px solid var(--text); outline-offset: -2px; }
-  .dg-fchip.k-crash .icon, .dg-fchip.k-cut .icon { color: var(--danger); }
-  .dg-fchip.k-slow .icon { color: var(--warning); }
   .dg-fout { display: grid; gap: var(--sp-2); min-height: 2.5rem; }
   .dg-fout p { margin: 0; }
   .dg-fout-q { font-weight: var(--fw-semibold); }
   .dg-fouts { display: flex; flex-wrap: wrap; gap: var(--sp-1_5); }
   .dg-fo { display: inline-flex; align-items: center; gap: var(--sp-1); padding: var(--sp-0_5) var(--sp-2_5); border: 1px solid var(--line); border-radius: var(--r-xs); font-size: var(--fs-sm); color: var(--text-3); background: var(--bg-1); }
   .dg-fo.on { border-color: var(--text); color: var(--text); font-weight: var(--fw-semibold); background: var(--bg-3); }
-  button.dg-fo.can-pick { min-height: 32px; color: var(--text); border-color: var(--line-2); cursor: pointer; font: var(--fw-medium) var(--fs-sm) var(--sans); }
   .dg-fout-md, .dg-fout-md p { margin: 0; font-size: var(--fs-md); line-height: 1.5; color: var(--text-2); max-width: 68ch; }
 
   /* a traceback beside its numbered source: the trace exactly as printed (one line per row, never wrapped, so the
@@ -264,8 +242,6 @@
   .tb-part.is-lit { background: color-mix(in oklab, var(--code-ink) 9%, transparent); border-color: color-mix(in oklab, var(--code-ink) 22%, transparent); }
   .tb-part.can-tap { cursor: pointer; border-color: color-mix(in oklab, var(--code-ink) 16%, transparent); border-style: dashed; }
   .tb-part.is-picked, .tb-line.is-picked { border-style: solid; border-color: var(--accent); outline: 1px solid var(--accent); outline-offset: -2px; background: color-mix(in oklab, var(--accent) 16%, transparent); }
-  .tb-part.v-right, .tb-line.v-right, .tb-part.v-shown, .tb-line.v-shown { border-color: var(--success); outline: 1px solid var(--success); outline-offset: -2px; background: color-mix(in oklab, var(--success) 18%, transparent); }
-  .tb-part.v-wrong, .tb-line.v-wrong { border-color: var(--st-review); outline: 1px solid var(--st-review); outline-offset: -2px; background: color-mix(in oklab, var(--st-review) 16%, transparent); }
   .tb-file, .tb-tabs { margin: 0; padding: var(--sp-1_5) var(--sp-3); border-bottom: 1px solid color-mix(in oklab, var(--code-ink) 14%, transparent); color: var(--code-comment); font-size: var(--fs-2xs); letter-spacing: var(--tr-caps); }
   .tb-tabs { display: flex; gap: var(--sp-1); padding: var(--sp-1) var(--sp-2); }
   .tb-tab { padding: var(--sp-0_5) var(--sp-2); border: 0; border-radius: var(--r-xs); background: transparent; color: var(--code-comment); font: inherit; letter-spacing: inherit; text-transform: none; cursor: pointer; }
@@ -286,18 +262,12 @@
   .tb-ref { flex: none; width: 4.4em; padding-left: var(--sp-2); color: var(--code-comment); font-size: var(--fs-2xs); white-space: nowrap; }
   .tb-line.is-lit { --tb-tint: color-mix(in oklab, var(--accent) 20%, transparent); }
   .tb-line.is-picked { --tb-tint: color-mix(in oklab, var(--accent) 16%, transparent); }
-  .tb-line.v-right, .tb-line.v-shown { --tb-tint: color-mix(in oklab, var(--success) 18%, transparent); }
-  .tb-line.v-wrong { --tb-tint: color-mix(in oklab, var(--st-review) 16%, transparent); }
-  .tb-ask { display: grid; gap: var(--sp-2); padding: var(--sp-3) var(--sp-4) var(--sp-4); border-top: 1px solid var(--line); background: var(--bg-2); }
   @media (hover: hover) {
     .dg-fz:hover .dg-fz-dot { stroke: var(--fz); }
     .dg-fchip:hover { border-color: var(--line-strong); color: var(--text); }
-    button.dg-fo.can-pick:hover { border-color: var(--accent-edge); box-shadow: var(--ring-accent); }
     .tb-part.can-tap:hover { border-color: var(--accent); }
     button.tb-line:hover { border-color: var(--accent); }
   }
-  .tb-ask-h { display: flex; align-items: center; gap: var(--sp-1_5); margin: 0; }
-  .tb-ask .fl-turn { margin: 0; }
 
   /* the enter: parts rise in one after another, once (both kill switches in base.css stop it) */
   .dg-item { --i: 0; }

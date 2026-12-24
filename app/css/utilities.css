@@ -4,7 +4,7 @@
   .grow { flex: 1; }
   .mono { font-family: var(--mono); }
   .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); border: 0; }
-  body.plain-mode .shape-current, body.plain-mode .topic-node.current, body.plain-mode .lab-step.on, body.plain-mode .progress-segs i.now { box-shadow: var(--ring-accent); }
+  body.plain-mode .shape-current, body.plain-mode .topic-node.current, body.plain-mode .lab-step.on { box-shadow: var(--ring-accent); }
   body.plain-mode .card.interactive, body.plain-mode .btn, body.plain-mode .chip { transform: none; }
   body:not(.plain-mode) .cm-ln, body:not(.plain-mode) .cm-lv-facts { background: transparent; text-shadow: 0 0 8px var(--bg-0), 0 0 2px var(--bg-0); }
   body.plain-mode .cm-node.st-current { box-shadow: var(--ring-edge); }

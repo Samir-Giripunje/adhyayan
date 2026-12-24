@@ -14,7 +14,7 @@ import { ChangeBox, BuildingLine, useChange } from './change.js';
 import { useLessons, stateOf, LessonState, useGenerate, GenNote } from './generate.js';
 import { PreviewPage } from './preview.js';
 import { MixedLine } from './practise-again.js';
-import { formatOfFor } from './stepbar.js';
+import { formatOfFor } from '../core/sections.js';
 import { tagOf, shapeOf, rowFacts, hoursOf, hoursLabel, courseHoursOf, unitsOf } from '../core/steps.js';
 import { XP } from '../core/evidence.js';
 import { MoreLine } from './more.js';

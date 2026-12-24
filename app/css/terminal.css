@@ -12,15 +12,6 @@
   .term-where { margin-left: auto; color: var(--text-3); font-family: var(--term-font); font-size: var(--fs-xs); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; max-width: 45%; }
   .term-note { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-3); padding: var(--sp-2) var(--sp-3); background: var(--bg-2); border-bottom: 1px solid var(--line); color: var(--text); font-size: var(--fs-md); }
   .term-pane { height: 26rem; padding: var(--sp-2) 0 var(--sp-2) var(--sp-3); background: var(--term-bg); }
-  .files-pane { display: flex; flex-direction: column; gap: var(--sp-2); margin-bottom: var(--sp-4); min-width: 0; }
-  .files-editor { border: 1px solid var(--line); border-radius: var(--r-md); overflow: hidden; }
-  .files-out { max-height: 16rem; overflow: auto; margin: 0; padding: var(--sp-3); background: var(--term-bg); color: var(--term-fg); font: var(--fs-sm)/1.5 var(--term-font, monospace); white-space: pre-wrap; }
-  .term-dev { padding: var(--sp-6) var(--gutter); max-width: 62rem; margin: 0 auto; }
-  .term-row { display: flex; flex-wrap: wrap; gap: var(--sp-3); align-items: end; margin-block: var(--sp-3); }
-  .term-row label { display: flex; flex-direction: column; gap: var(--sp-1); font-size: var(--fs-sm); color: var(--text-2); }
-  .term-row input, .term-row select { font: inherit; color: var(--text); background: var(--bg-1); border: 1px solid var(--line-2); border-radius: var(--r-xs); padding: var(--sp-1_5) var(--sp-2); }
-  .term-row .term-line { flex: 1 1 20rem; }
-  .term-line input { font-family: var(--term-font); }
 }
 
 /* Python stays closed (app/py.js): one calm line, out of the way, until OK. */

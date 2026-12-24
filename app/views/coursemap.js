@@ -12,7 +12,7 @@ import { go, testHrefFor } from '../learner.js';
 export { testHrefFor };
 import { openProjects } from '../core/project.js';
 import { MixedLine } from './practise-again.js';
-import { formatOfFor } from './stepbar.js';
+import { formatOfFor } from '../core/sections.js';
 import { openTutor, setCtx, TutorAvatar, askWords } from './tutor.js';
 import { LessonState, stateOf } from './generate.js';
 import { MoreLine, ShortTag } from './more.js';

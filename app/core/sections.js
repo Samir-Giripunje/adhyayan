@@ -196,6 +196,12 @@ export function placeSection(section, existing, { created, change }) {
   return { ...section, id, created, ...(change ? { change } : {}) };
 }
 
+// What a "Try it" of the course is made of (code, written, design), by its id.
+export const formatOfFor = (content, courseId) => {
+  const byId = Object.fromEntries(sectionsOf(content, courseId).map((s) => [s.id, s]));
+  return (id) => byId[id]?.tryit?.format || byId[id]?.brief?.format || null;
+};
+
 // "Skip for now": the latest activity.skip for this activity wins. Skipping is not failing; it only leaves Next.
 export function skippedOf(events, course, activity) {
   let on = false;
