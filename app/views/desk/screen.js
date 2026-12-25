@@ -34,6 +34,7 @@ import { useFonts } from '../diagram.js';
 import { Tool, useTried } from './tool.js';
 import { Faults, faultsOf, faultsOpen } from './fault.js';
 import { Asks, Pad } from './asks.js';
+import { Earlier, useEarlierPlace } from './earlier.js';
 import { Other } from './other.js';
 import { Showing } from './showing.js';
 import { Tabs } from './tabs.js';
@@ -307,6 +308,7 @@ export function LessonScreen({ s, les, L, topic, ctx, trial, prompt, stage, root
 
   // words that come after a run or an answer are brought into view, once
   const box = useRef();
+  const [earlierAt, earlierOn] = useEarlierPlace(box, s.key); // what stands beside a question (earlier.js)
   const asksBox = useRef();
   const came = useRef({ after: !!after, then: !!thenAfter, first: true });
   useEffect(() => {
@@ -358,6 +360,7 @@ export function LessonScreen({ s, les, L, topic, ctx, trial, prompt, stage, root
       ${pictures.filter((p) => faultsOf(p.block)).map((p) => html`<${Faults} key=${`${p.id}-f`} block=${p.block} state=${les.pic(p.block)} onState=${(x) => les.setPic(p.block, x)} />`)}`;
   const asked = turn || then || pictures.some((p) => faultsOf(p.block) || pictureAt(p.block, les.pic(p.block)).asking || tapping(p.block, les.pic(p.block), () => {}));
   const under = below && asked ? html`${pictureQs}${first}${second}` : null;
+  const shownBeside = asks && again && html`<${Earlier} key=${`${s.key}-${earlierAt}`} where=${earlierAt} onFull=${earlierOn} entries=${shownAgain.filter((x) => x.block.type !== 'prose')} from=${{ title: again.title, href: hrefOf(again), back: s.i - again.i }} topic=${topic} sample=${sample} />`;
 
   return html`<${OpensScope} answered=${answeredOf(turn, guess, saved)} guess=${guess}><${Words} title=${s.title} back=${back} onward=${onward} lit=${lit === 'next' && !roundAhead} box=${box} askable=${!sample} beat=${ctx.beat}>
       ${lead}
@@ -370,11 +373,12 @@ export function LessonScreen({ s, les, L, topic, ctx, trial, prompt, stage, root
         onTake=${() => (mine ? setOther({ title: `${cell.file}, one way to write it`, text: cell.solution, words: 'Copy into my file', take: () => program.take(cell.solution) }) : taken(() => program.take(cell.solution)))} />`}
       ${under ? html`${came1}${came2}` : !asks && questions}
       <i ref=${tail} aria-hidden="true"></i>
+      ${earlierAt === 'words' && shownBeside}
     </${Words}>
     <div class="d-seam" role="separator" aria-orientation="vertical" aria-label="Width of the words" tabindex="0" ...${seam}></div>
     ${bare_ && board.pieces.length ? html`<${Board} board=${board} ctx=${ctx} more=${more} askable=${!sample} scene=${scene} />`
     : asks ? html`<${Asks} box=${asksBox} ctx=${ctx} askable=${!sample} scene=${scene} form=${turn.form} name=${guess ? 'Your guess' : 'The question'}
-        earlier=${again && { entries: shownAgain.filter((x) => x.block.type !== 'prose'), from: { title: again.title, href: hrefOf(again), back: s.i - again.i } }}>${questions}</${Asks}>`
+        earlier=${earlierAt !== 'words' && shownBeside}>${questions}</${Asks}>`
     : again ? html`<${Showing} entries=${shownAgain} from=${{ title: again.title, href: hrefOf(again), back: s.i - again.i }} les=${les} topic=${topic} ctx=${ctx} sample=${sample} scene=${scene} />`
     : kept.length ? html`<${Board} board=${{ pieces: kept.map((x) => ({ n: null, name: x.block.title || 'What you answered', title: null, is: 'words', parts: [x] })), words: [] }} ctx=${ctx} more=${more} askable=${!sample} scene=${scene} />`
     : bare_ ? html`<${Scene} of="beside" ...${scene} />`
