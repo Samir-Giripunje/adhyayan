@@ -228,6 +228,8 @@ export function caseRows({ visible, held = [], results = null, told, toldHeld, s
   if (!cases.length) rows = plain.map((t) => checkRow(t));
   else if (rows.every((r) => r.is === 'ok')) rows = [...rows, ...open.map((t) => checkRow(t))];
   if (!results) return { rows, right: false, head: '', more: '', is: 'idle' };
+  // no case and no check to tell of: there is no sentence about them
+  if (!rows.length && held.every(passed)) return { rows, right: sure || held.length > 0, head: '', more: '', is: 'idle' };
   if (rows.some((r) => r.is === 'ne')) {
     const cs = rows.filter((r) => r.kind === 'case');
     if (cs.length && cs.every((r) => r.is === 'ok')) return { rows, right: false, is: 'ne', head: 'What it prints is right. One thing is still open', more: '' };
