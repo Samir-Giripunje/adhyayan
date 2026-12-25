@@ -11,6 +11,7 @@ import { plotModel, amount } from '../../core/plot.js';
 import { WIDGETS } from '../../widgets.js';
 import { useRoom } from './small.js';
 import { Handle, Queue, Rows, Sum } from './tools.js';
+import { GraphWalk } from './graph.js';
 
 // Which of its tasks he has done: kept with everything else he did (never for a sample lesson).
 export function useTried(topic, sample) {
@@ -78,7 +79,7 @@ function Plot({ block, onState, place }) {
       <${Handle} at name=${x.label} says=${amount(at)} s=${{ min: x.min, max: x.max, step: plotModel.step(x) }} value=${at} onValue=${setAt} testid="desk-handle-at" /></div>`;
 }
 
-const DRAWN = { plot: Plot, 'queue-sim': Queue, 'trace-table': Rows, calc: Sum };
+const DRAWN = { plot: Plot, 'queue-sim': Queue, 'trace-table': Rows, calc: Sum, graph: GraphWalk };
 
 // again: it is shown again beside later words, as it was at the end: nothing in it is a task.
 // tried: useTried. shown: it stands in front (false: another tab does)

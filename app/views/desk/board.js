@@ -1,7 +1,8 @@
 // The right side of a screen, a question or a test question that has no program and no picture: what it is about, large
 // enough to work with. What goes there is decided in app/core/board.js. The words on the left keep a small way to each
 // piece where it was taken out (Told); several pieces have numbers, and the one he reads about comes into view.
-import { html, Md, useRef, useState, useEffect, useLayoutEffect, useMemo } from '../../lib.js';
+import { html, Md, useRef, useState, useEffect, useLayoutEffect, useMemo, question } from '../../lib.js';
+import { settler } from '../../core/settle.js';
 import { Ic, Scene, Surface, on } from '../../looks/kit.js';
 import { quietMotion } from '../../motion.js';
 import { boardOf, boardOfItem } from '../../core/board.js';
@@ -30,7 +31,8 @@ export const Told = ({ board, ctx, more }) => board.words.map((x, i) => (x.piece
 export function useShort(desk, box, deps) {
   useLayoutEffect(() => {
     // (a look may draw a short one larger: it stays short until the room is really gone)
-    const look = () => { const el = desk.current; el.toggleAttribute('data-spare', el.clientHeight - box.current.firstElementChild.getBoundingClientRect().height > (el.hasAttribute('data-spare') ? 70 : 220)); };
+    const settle = settler({ best: () => false }); // what a look draws there may change the board's height
+    const look = () => { const el = desk.current, had = el.hasAttribute('data-spare'); el.toggleAttribute('data-spare', settle(had, el.clientHeight - box.current.firstElementChild.getBoundingClientRect().height > (had ? 70 : 220), question())); };
     const sized = new ResizeObserver(look);
     sized.observe(desk.current);
     sized.observe(box.current.firstElementChild);

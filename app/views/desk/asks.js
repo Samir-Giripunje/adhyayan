@@ -1,7 +1,7 @@
 // The right side of a screen that asks something and has nothing else to work with: the question itself, large enough to
 // think at. What the words say stays in sight beside it, and what comes after his answer stands under it.
 // A number to work out gets a pad: a sum on a line, and what it comes to beside it. Nobody looks at what is on it.
-import { html, useRef, useState, useEffect, useLayoutEffect, useMemo } from '../../lib.js';
+import { html, useRef, useState, useEffect, useLayoutEffect, useMemo, useMeasured } from '../../lib.js';
 import { Scene, Surface, on } from '../../looks/kit.js';
 import { padValues, padSay } from '../../core/pad.js';
 import { useShort, Names } from './board.js';
@@ -22,7 +22,7 @@ export function Pad({ text, onText, onTake }) {
 // The picture or table of an earlier screen that this one keeps beside it: under the question while both can be seen at
 // once, and else a key that opens it over the desk. It is read here, nothing in it is his next move.
 function Earlier({ box, entries, from }) {
-  const [small, setSmall] = useState(false);
+  const [small, setSmall] = useMeasured(false, { best: () => true }); // by its button it fits any room
   const [open, setOpen] = useState(false);
   const el = useRef(), shut = useRef();
   const room = useRef('');

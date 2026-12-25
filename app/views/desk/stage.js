@@ -2,7 +2,8 @@
 // surface, how much room is left under a short result, the seam, and the turn from one look into the other.
 // A part says "his next move could be here" (data-place="run"); the stage finds the one that is on the screen, and the
 // look says how its guide stands beside it. No look is named here.
-import { useRef, useLayoutEffect } from '../../lib.js';
+import { useRef, useLayoutEffect, question } from '../../lib.js';
+import { settler } from '../../core/settle.js';
 import { applyLook } from '../../looks/index.js';
 import { deskLook } from '../../looks/desk.js';
 import { setSetting } from '../../store.js';
@@ -125,6 +126,7 @@ export function useSpare(root, { quiet, full, deps }) {
     const desk = root.current?.querySelector('.d-desk');
     if (desk && full) desk.removeAttribute('data-spare');
     if (!desk || quiet) return;
+    const settle = settler({ best: () => false });
     const look = () => {
       const said = desk.querySelector('.d-said');
       const program = desk.querySelector('.d-program');
@@ -132,7 +134,7 @@ export function useSpare(root, { quiet, full, deps }) {
       const css = getComputedStyle(said);
       const need = [...said.children].reduce((h, el) => h + (el.matches('.d-printed') && getComputedStyle(el).display !== 'none' ? el.scrollHeight : el.offsetHeight) + parseFloat(getComputedStyle(el).marginBottom) + parseFloat(getComputedStyle(el).marginTop), 0) + parseFloat(css.paddingTop) + parseFloat(css.paddingBottom);
       const above = said.getBoundingClientRect().top - desk.getBoundingClientRect().top;
-      desk.toggleAttribute('data-spare', desk.clientHeight - above - need > 170);
+      desk.toggleAttribute('data-spare', settle(desk.hasAttribute('data-spare'), desk.clientHeight - above - need > 170, question()));
     };
     look();
     const sized = new ResizeObserver(look);

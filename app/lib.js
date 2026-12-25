@@ -5,6 +5,7 @@ import { mermaidHtml } from './core/mermaid-html.js';
 import { keepNumbered } from './core/util.js';
 import { boxHtml, inlineHtml, breakable } from './core/codehtml.js';
 import { kindOf, fenceWords } from './core/codekind.js';
+import { settler } from './core/settle.js';
 
 export const cx = (...xs) => xs.filter(Boolean).join(' ');
 export const uid = (p = 'x') => `${p}-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
@@ -196,9 +197,33 @@ const ICONS = {
 };
 export const iconPaths = (name) => ICONS[name] || ICONS.dot;
 
+// ── measuring the page ──────────────────────────────────────────────────────────────────────────────────────────────
+// How many times the person has done something: a loop of measures can't make this grow (core/settle.js).
+let turns = 0;
+if (typeof window !== 'undefined') for (const t of ['keydown', 'pointerdown', 'wheel']) window.addEventListener(t, () => { turns++; }, { capture: true, passive: true });
+export const question = () => `${turns}|${window.innerWidth}x${window.innerHeight}|${document.documentElement.style.getPropertyValue('--words')}`;
+
+// State that a measure of the page sets. Every such measure goes through here (never a plain useState), so that one that
+// disagrees with itself stops at the best it had instead of going round for ever. opts: same, best (core/settle.js).
+// -> [value, offer(next)]
+export function useMeasured(initial, opts) {
+  const [value, set] = useState(initial);
+  const kept = useRef(value);
+  const offer = useMemo(() => {
+    const settle = settler(opts);
+    return (next) => {
+      const got = settle(kept.current, next, question());
+      if (got === kept.current) return;
+      kept.current = got;
+      set(() => got);
+    };
+  }, []);
+  return [value, offer];
+}
+
 // True while the element is wider than its box (it scrolls sideways): the page then says "Scroll for more".
 export function useOverflowX(ref, deps = []) {
-  const [wide, setWide] = useState(false);
+  const [wide, setWide] = useMeasured(false, { best: () => true });
   useEffect(() => {
     const el = ref.current;
     if (!el) return undefined;

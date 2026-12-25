@@ -4,7 +4,7 @@
 // The picture of the lessons is the one of names and values: which name holds which value while a program runs. It is
 // drawn here, from the same measured layout as before (app/core/diagram-layout.js): names as tags, values in boxes, an
 // arrow between them. The other kinds are drawn by app/views/diagram.js.
-import { html, Md, useRef, useState, useMemo, useLayoutEffect, useEffect } from '../../lib.js';
+import { html, Md, useRef, useState, useMemo, useLayoutEffect, useEffect, useMeasured } from '../../lib.js';
 import { Ic, Key, Surface, on } from '../../looks/kit.js';
 import { layoutMemory, layoutDiagram, approxMeasure } from '../../core/diagram-layout.js';
 import { playSteps, steppedFrom, pauseBefore, veilCut, diagramText, PLAYABLE } from '../../core/diagram.js';
@@ -22,7 +22,8 @@ import { useRoom } from './small.js';
 
 // Whether the box cuts off the end of its drawing: then the page says so, and offers the whole.
 function useGoesOn(box) {
-  const [on_, set] = useState(false);
+  // (the line that says so takes its height from the drawing, so it may not agree with itself: then it stays said)
+  const [on_, set] = useMeasured(false, { best: () => true });
   useLayoutEffect(() => {
     const el = box.current;
     if (!el) return undefined;
@@ -127,8 +128,10 @@ function Listing({ code, line, ran }) {
 
 // The drawing's box in a picture that has a program too (core/picture-fit.js), measured on the panel. What comes and
 // goes from step to step (a longer caption) is taken from the program, not from the drawing.
+const sameFit = (a, b) => !!a && !!b && a.beside === b.beside && Math.abs((a.w || 0) - (b.w || 0)) < 3 && Math.abs((a.h || 0) - (b.h || 0)) < 3;
+const lessFit = (a, b) => (!a || (b.w || b.h) < (a.w || a.h) ? b : a); // two that take turns: the smaller drawing
 function useFit(ref, L, code, prints) {
-  const [at, set] = useState(null);
+  const [at, set] = useMeasured(null, { same: sameFit, best: lessFit });
   useLayoutEffect(() => {
     const panel = ref.current?.closest('.d-picture');
     if (!L || !code || !panel) return undefined;
@@ -142,7 +145,7 @@ function useFit(ref, L, code, prints) {
       const next = fit({ w: L.width, h: L.height, big: BIG, lines: code.split('\n').length, line: list.firstElementChild?.offsetHeight || 30,
         room: { w: panel.clientWidth - px('marginLeft', 'marginRight'), h: panel.clientHeight - fixed.reduce((n, el) => n + tall(el), 0) - px('marginTop', 'marginBottom') - parseFloat(around.marginTop) - parseFloat(around.marginBottom) },
         pad: { x: px('paddingLeft', 'paddingRight'), y: px('paddingTop', 'paddingBottom') } });
-      set((was) => (was && was.beside === next.beside && Math.abs((was.w || 0) - (next.w || 0)) < 3 && Math.abs((was.h || 0) - (next.h || 0)) < 3 ? was : next));
+      set(next);
     };
     look();
     const sized = new ResizeObserver(look);
