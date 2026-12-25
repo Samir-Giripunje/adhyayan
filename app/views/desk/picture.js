@@ -6,7 +6,7 @@
 // arrow between them. The other kinds are drawn by app/views/diagram.js.
 import { html, Md, useRef, useState, useMemo, useLayoutEffect, useEffect } from '../../lib.js';
 import { Ic, Key, Surface, on } from '../../looks/kit.js';
-import { layoutMemory, approxMeasure } from '../../core/diagram-layout.js';
+import { layoutMemory, layoutDiagram, approxMeasure } from '../../core/diagram-layout.js';
 import { playSteps, steppedFrom, pauseBefore, veilCut, diagramText, PLAYABLE } from '../../core/diagram.js';
 import { targetKey } from '../../core/traceback.js';
 import { pyLines } from '../../core/codehtml.js';
@@ -163,6 +163,26 @@ export function PictureAsks({ block, state, onState, move, lit }) {
   return html`<div class="d-block d-pause" ref=${box}>${asking.turn
     ? html`<${Question} key=${before} block=${asking.turn} rec=${pics.pauses[before]} guess=${!!asking.guess} asked=${move === 'guess'} lit=${lit === 'answer'} onChange=${(r) => onState({ ...pics, pauses: { ...pics.pauses, [before]: { ...r, sig: turnSig(asking.turn) } } })} />`
     : html`<div class="d-callout d-block" data-is="tip"><${Md} src=${asking.note_md} /></div>`}</div>`;
+}
+
+// Whether the drawing stays clear with `asks` px of a question under it: as tall as it is drawn when nothing presses on it.
+// Pressed into less, its boxes close up until the arrows run through them. A kind whose height cannot be known says no.
+export function clearUnder(panel, block, asks) {
+  const drawing = panel?.querySelector(':scope > .d-drawing');
+  if (!drawing || block.kind === 'traceback' || (block.kind === 'memory' && block.spec.code)) return false;
+  const px = (c, ...k) => k.reduce((n, x) => n + parseFloat(c[x] || 0), 0);
+  const c = getComputedStyle(drawing);
+  const w = drawing.clientWidth - px(c, 'paddingLeft', 'paddingRight');
+  if (w <= 0) return false;
+  const spec = block.spec || {};
+  const many = (spec.nodes?.length || 0) > 5; // few boxes are enlarged into spare room, and need only their own size
+  const L = layoutDiagram(block, { width: Math.max(260, Math.min(680, w)), measure, room: many ? { w, h: 1e5 } : undefined });
+  if (!L.width) return false;
+  // what stays in the panel beside the two: the tabs, the foot. The title and the line about more give their room up.
+  const rest = [...panel.children].filter((el) => !el.matches('.d-drawing, .d-picture-asks, .d-picture-name, .d-picture-more, .d-niche') && getComputedStyle(el).position !== 'absolute')
+    .reduce((n, el) => n + el.offsetHeight + px(getComputedStyle(el), 'marginTop', 'marginBottom'), 0);
+  const left = panel.clientHeight - rest - Math.min(asks + 16, panel.clientHeight * 0.56) - px(c, 'paddingTop', 'paddingBottom', 'marginTop', 'marginBottom');
+  return left >= L.height * Math.min(1, w / L.width);
 }
 
 // lit: the key is his next move. shown: it stands in front (false: another tab does)

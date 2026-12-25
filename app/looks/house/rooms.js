@@ -44,3 +44,14 @@ export function furnished(i, w) {
       + G(mid, 0, 1, 0, FURNISHED[kind](c, m)),
   };
 }
+
+// Where a learner is tested: a unit test, a stage's exam, practice, the recall before a lesson. A unit's room explains its
+// unit, so beside a question about it the room would help to answer. Every course has this one hall in its place: the
+// door, the clock and two lamps, which burn brighter as the answers come.
+export const HALL = {
+  w: 150,
+  lamps: [{ ...pend(34, 12, 0.7, '#e0a43a'), r: 150 }, { ...pend(116, 12, 0.7, '#e0a43a'), r: 150 }],
+  draw: (c) => shell(c, 150, { wall: '#6f8895', low: '#53707f', tint: '#8098a5' })
+    + B(56, 36, 38, 59, c('#e9d9b4'), 1.5) + B(60, 40, 30, 55, c('#7d4a2c')) + B(64, 45, 22, 20, c('#8f5836'), 1) + B(64, 70, 22, 20, c('#8f5836'), 1) + O(85, 68, 1.6, c('#e0b24a')) + B(52, 93, 46, 2, c('#c08a55'))
+    + dial(c, 75, 19, 11, 10, 10),
+};

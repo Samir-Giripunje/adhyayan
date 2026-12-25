@@ -1,8 +1,9 @@
 // The post office, the house of System Design: the rooms of its first twelve units. Each room names its unit (`unit`), so it
-// stays with that unit wherever it stands (houses.js). A request is a letter. In every
+// stays with that unit wherever it stands (houses.js). A room stands beside the questions of its unit, so no label or figure in
+// it may answer one. A request is a letter. In every
 // room one thing explains the unit, and it is the largest thing there; what a room means stands over its drawing.
 import { B, O, E, D, S_, T, G, N, shell, pend, pane, night } from './art.js';
-import { letter, parcel, tube, mouth, counter, slate, sheet, pin, plate, say, ring, hand, who } from './post-kit.js';
+import { letter, parcel, tube, mouth, counter, slate, sheet, pin, plate, say, ring, hand, who, scrawl } from './post-kit.js';
 
 export const POST_1 = [
   // finding the server. A name is looked up in the book and gives a number; the slip beside it holds the answer, until its date.
@@ -49,11 +50,11 @@ export const POST_1 = [
 
   // the interview. A tiny wish on a slip becomes a filled-in form: who, how many, how fast, and what stays out.
   { unit: 'sd-u2-framework', w: 250, lamps: [pend(58, 13, 0.75, '#e0a43a'), pend(194, 13, 0.75, '#e0a43a')], draw(c) {
-    const row = (y, q, a, out) => say(c, 87, y, q, 6.4, '#4b6fa5') + say(c, 134, y, a, 6.4) + (out ? S_(`M132 ${y - 2.2}H${134 + a.length * 3.9 + 2}`, c('#c8413a'), 1.4) : '');
+    const row = (y, q, w, out) => say(c, 87, y, q, 6.4, '#4b6fa5') + scrawl(c, 134, y - 1.6, w) + (out ? S_(`M132 ${y - 2.2}H${136 + w}`, c('#c8413a'), 1.4) : '');
     return shell(c, 250, { wall: '#7d8f6a', low: '#5b6d49', tint: '#8d9f79' })
       + G(56, 38, 1, -5, sheet(c, -14, -9, 28, 18, '#f3d777') + pin(c, 0, -7.4) + T(0, 0.6, 4.6, 'make us', c('#38424d')) + T(0, 6, 4.6, 'an app', c('#38424d')))
       + S_('M88 96L98 62M162 96L152 62', c('#7d4a2c'), 3.2) + B(76, 7, 98, 68, c('#6b4630'), 1.5) + B(79, 10, 92, 62, c('#fbf3df'), 0.8) + B(112, 4.6, 26, 5.6, c('#c99a3f'), 1.2)
-      + row(20.5, 'who', 'readers') + row(31, 'how many', '2 million') + row(41.500, 'how fast', 'in 0.2 s') + S_('M86 46.500H165', c('#d9c7a0'), 0.8) + row(55, 'not now', 'chat', 1) + row(65.500, '', 'video', 1)
+      + row(20.5, 'who', 24) + row(31, 'how many', 30) + row(41.500, 'how fast', 18) + S_('M86 46.500H165', c('#d9c7a0'), 0.8) + row(55, 'not now', 18, 1) + row(65.500, '', 24, 1)
       + who(c, 196, 95, 1, { skin: '#e0b08a', hair: '#8d9296', style: 'long', top: '#8a4a5e', skirt: '#4a4456', L: '-24 -31', R: '8 -14', glasses: true }) + G(171, 62, 1, 40, B(-1, -9, 2, 11, c('#e0a43a'), 0.4) + D('M-1 2h2l-1 2.600z', c('#38424d')))
       + B(26, 70, 42, 4, c('#c08a55'), 1) + B(29, 74, 3, 21, c('#7d4a2c')) + B(62, 74, 3, 21, c('#7d4a2c')) + N(3, (i) => sheet(c, 34 + i * 1.5, 67 - i * 1.6, 22, 3)) + B(59, 62, 5, 8, c('#c8553d'), 1) + S_('M60.500 62v-6M62.500 62v-7.500', c('#e0a43a'), 1.2);
   } },
@@ -82,7 +83,7 @@ export const POST_1 = [
       + B(22, 66, 20, 29, c('#a9683f'), 1) + N(3, (i) => B(24, 69 + i * 8.6, 16, 6.4, c('#c08a55'), 0.6) + O(32, 72.2 + i * 8.6, 0.9, c('#6b4630'))) + G(30, 62, 1, -6, B(-10, -3, 24, 5, c('#eaf2f6'), 2.4) + O(14, -0.500, 2.4, c('#bcd0dc')));
   } },
 
-  // load balancing. Any counter may serve anyone, because what must be remembered lies in one drawer all three reach. The second sorter waits for the day the first one fails.
+  // load balancing. Any counter may serve anyone, because what must be remembered lies in a drawer all three reach. The second sorter waits for the day the first one fails.
   { unit: 'sd-u5-scale-out', w: 250, lamps: [pend(56, 12, 0.7, '#e0a43a'), pend(172, 12, 0.7, '#e0a43a')], draw(c) {
     const sorter = (x, y, on) => D(`M${x - 13} ${y}h26l-4 15h-18z`, c(on ? '#4a5863' : '#7c8a92')) + O(x, y + 7.4, 5.2, c('#f6eed9')) + (on ? S_(`M${x} ${y + 7.4}l3.400 -3`, c('#c8413a'), 1.5) : S_(`M${x} ${y + 7.4}v-4.400`, c('#8b8f8c'), 1.2)) + O(x, y + 7.4, 1, c('#23292e'));
     const way = 'M62 48V54Q62 60 74 60H92M62 54Q62 50 92 40M62 54Q64 82 92 80', men = [[114, '#c8553d', { skin: '#d9a27a', hair: '#5a3420', style: 'cap' }], [160, '#3f7d78', { skin: '#8d5a3c', hair: '#1f1a18', style: 'cap' }], [206, '#4b6fa5', { skin: '#c98d62', hair: '#2b2320', style: 'cap', glasses: true }]];
@@ -91,7 +92,7 @@ export const POST_1 = [
       + S_(way, c('#6f8791'), 5) + S_(way, c('#dfe9e4'), 1.4, ' opacity=".6"') + letter(c, 78, 46, 0.7, '#fbf3df', -14) + letter(c, 81, 60, 0.7, '#cfe0dc', 0) + letter(c, 76, 77.5, 0.7, '#fbf3df', 14)
       + men.map(([x, f, o]) => who(c, x, 92, 0.86, { ...o, top: f, L: '-11 -20', R: '11 -20' })).join('')
       + men.map(([x], i) => B(x - 15, 22, 30, 11, c('#6b4630'), 1) + B(x - 13.5, 23.5, 27, 8, c('#f6eed9')) + T(x, 30.2, 7, i + 1, c('#38424d')) + N(2, (k) => S_(`M${x + (k ? 20 : -20)} 34V68`, c('#e9d9b4'), 1.6))).join('')
-      + D('M92 68H230L234 74H88z', c('#c08a55')) + B(90, 74, 142, 21, c('#7d4a2c'), 1) + B(96, 77.5, 130, 13, c('#c08a55'), 1) + N(21, (i) => B(101 + i * 5.8, 74 - (i * 7) % 3, 4.6, 7, c(['#fbf3df', '#cfe0dc', '#f0dfae'][i % 3]), 0.4)) + B(96, 80.5, 130, 11.5, c('#a9683f'), 1) + B(136, 83, 50, 6.8, c('#f6eed9'), 0.8) + T(161, 88.3, 5, 'one drawer', c('#38424d'))
+      + D('M92 68H230L234 74H88z', c('#c08a55')) + B(90, 74, 142, 21, c('#7d4a2c'), 1) + B(96, 77.5, 130, 13, c('#c08a55'), 1) + N(21, (i) => B(101 + i * 5.8, 74 - (i * 7) % 3, 4.6, 7, c(['#fbf3df', '#cfe0dc', '#f0dfae'][i % 3]), 0.4)) + B(96, 80.5, 130, 11.5, c('#a9683f'), 1) + B(150, 84.5, 22, 3, c('#e0b24a'), 1.2)
       + men.map(([x], i) => N([2, 3, 2][i], (k) => B(x - 6 + k * 0.8, 67 - k * 1.8, 12, 1.8, c(k % 2 ? '#fbf3df' : '#cfe0dc'), 0.4))).join('');
   } },
 
@@ -103,14 +104,14 @@ export const POST_1 = [
       + N(2, (r) => B(30, 47.5 + r * 12, 54, 1.8, c('#6b4630')) + N(4, (i) => G(37 + i * 13.4, 42.6 + r * 12, 1, 0, B(-5.4, -4.4, 10.8, 9, c(['#8fb0c0', '#e0b24a', '#9fc49a', '#d9a0a0'][i]), 0.6) + D('M-5.400 4.600v-3l3.600 -3l2.600 2l3 -3.400l1.600 2v5.400z', c(['#4b6fa5', '#a9683f', '#3f7d78', '#8a4a5e'][i]))))) + plate(c, 57, 78, 'copies', 6.4) + B(24, 60, 66, 3.6, c('#c08a55'), 1)
       + B(104, 22, 38, 73, c('#e9d9b4'), 1.5) + B(108, 26, 30, 69, nt ? '#0d2230' : '#eaf2ea') + D('M108 26l11 6v66l-11 -3z', c('#7d4a2c')) + O(116, 64, 1.2, c('#e0b24a')) + B(106, 11, 34, 9, c('#38424d'), 1) + T(123, 17.8, 6, 'way in', c('#f6eed9')) + letter(c, 130, 55, 0.85, '#fbf3df', -8) + letter(c, 128, 70, 0.7, '#cfe0dc', 8)
       + who(c, 153, 95, 1, { skin: '#c98d62', hair: '#2b2320', style: 'cap', top: '#2f4a68', legs: '#1d2c3c', L: '-14 -24', R: '7 -15', beard: true })
-      + slate(c, 170, 20, 60, 52) + T(200, 30.5, 5.6, 'who is where', c('#f0dfae')) + S_('M176 33.500H224', c('#f4ecd8'), 0.6) + at.map(([n, k], i) => say(c, 176, 42.5 + i * 10, n, 5.8, '#f4ecd8') + B(212, 37 + i * 10, 11, 7.4, c(i === 1 ? '#f0c04c' : '#f6eed9'), 0.6) + T(217.5, 42.8 + i * 10, 5.8, k, c('#38424d'))).join('') + S_('M184 72l-5 23M216 72l5 23', c('#6b4630'), 2.6);
+      + slate(c, 170, 20, 60, 52) + scrawl(c, 182, 29, 36, '#f4ecd8') + S_('M176 33.500H224', c('#f4ecd8'), 0.6) + at.map(([n, k], i) => say(c, 176, 42.5 + i * 10, n, 5.8, '#f4ecd8') + B(212, 37 + i * 10, 11, 7.4, c(i === 1 ? '#f0c04c' : '#f6eed9'), 0.6) + T(217.5, 42.8 + i * 10, 5.8, k, c('#38424d'))).join('') + S_('M184 72l-5 23M216 72l5 23', c('#6b4630'), 2.6);
   } },
 
   // rate limiting. The tap gives one token at a time; a full glass runs over, and an empty one means: come back later. Each letter costs a token.
   { unit: 'sd-u7-protect-assemble', w: 250, lamps: [pend(48, 13, 0.75, '#e0a43a'), pend(206, 13, 0.75, '#e0a43a')], draw(c) {
     const coin = (x, y, r = 0) => G(x, y, 1, r, E(0, 0, 4.4, 3, c('#b8842a')) + E(0, -0.9, 4.4, 3, c('#f0c04c')) + E(0, -0.9, 2.6, 1.6, 'none', ` stroke="${c('#b8842a')}" stroke-width=".7"`));
     return shell(c, 250, { wall: '#8a5f78', low: '#6c455d', tint: '#987088' })
-      + tube(c, 'M118 -30V8', 7) + B(108, 7, 20, 7, c('#c99a3f'), 1.5) + B(113.5, 13, 9, 7, c('#c99a3f'), 1) + S_('M128 10.500h7M135 6v9', c('#c99a3f'), 2.4) + coin(118, 25, 20) + plate(c, 84, 14, '1 a second', 5.4)
+      + tube(c, 'M118 -30V8', 7) + B(108, 7, 20, 7, c('#c99a3f'), 1.5) + B(113.5, 13, 9, 7, c('#c99a3f'), 1) + S_('M128 10.500h7M135 6v9', c('#c99a3f'), 2.4) + coin(118, 25, 20)
       + D('M96 34h44l-5 41h-34z', c('#dfeeea'), ' opacity=".32"') + N(20, (i) => { const r = Math.floor(i / 4); return coin(105.5 + (i % 4) * 8.2 + (r % 2) * 1.4, 71 - r * 7.6, (i * 37) % 24 - 12); }) + S_('M96 34l5 41h34l5 -41', c('#eef6f2'), 1.8) + S_('M102 40l3 28', c('#ffffff'), 1.6, ' opacity=".6"')
       + coin(143.5, 35, 30) + coin(149, 52, 55) + S_('M146 40q3 3 3.400 7', c('#fff3d2'), 1) + coin(152, 73) + coin(93, 73.5, 8) + counter(c, 76, 84, 75)
       + B(176, 52, 13, 43, c('#4a5863'), 2) + B(178.5, 57, 8, 2.6, c('#1c242b'), 1) + G(182.500, 68, 1, 0, S_('M0 0L22 -7M0 0L20 9M0 0L-11 12', c('#aebbbd'), 3) + O(0, 0, 4, c('#8d9aa1'))) + coin(182.5, 51.4, 0) + plate(c, 194, 44, '1 letter, 1 token', 4.8)
@@ -121,7 +122,7 @@ export const POST_1 = [
   // cache. Copies stand on the small shelf by the counter, each with its time; the originals are down in the archive, a long way off.
   { unit: 'sd-u8-cache-fundamentals', w: 250, lamps: [pend(122, 12, 0.75, '#3f7d78'), { x: 206, y: 62, r: 0, body: (c) => S_('M206 46v6', c('#c99a3f'), 1.6) + B(203, 52, 6, 9, c('#c99a3f'), 1), flame: () => O(206, 64, 3, '#fff6da') }], draw(c) {
     return shell(c, 250, { wall: '#b7604d', low: '#8e4536', pat: 's', tint: '#c4705c' })
-      + B(28, 18, 74, 46, c('#6b4630'), 1.5) + B(30.5, 20.5, 69, 41, c('#4a2b19')) + [33, 47, 61].map((y, r) => B(29, y, 72, 2.4, c('#a9683f'), 0.5) + N(5, (i) => (r === 1 && i === 3 ? '' : letter(c, 38 + i * 13.6, y - 4.8, 0.78, (i + r) % 3 ? '#fbf3df' : '#f0c04c') + (G(41 + i * 13.6, y - 1.6, 1, 5, B(-4.6, -2.8, 9.2, 5.6, c('#c8413a'), 0.6) + T(0, 1.3, 3.9, '5m', c('#f6eed9'))))))).join('') + plate(c, 65, 14, 'copies', 6)
+      + B(28, 18, 74, 46, c('#6b4630'), 1.5) + B(30.5, 20.5, 69, 41, c('#4a2b19')) + [33, 47, 61].map((y, r) => B(29, y, 72, 2.4, c('#a9683f'), 0.5) + N(5, (i) => (r === 1 && i === 3 ? '' : letter(c, 38 + i * 13.6, y - 4.8, 0.78, (i + r) % 3 ? '#fbf3df' : '#f0c04c') + (G(41 + i * 13.6, y - 1.6, 1, 5, B(-4.6, -2.8, 9.2, 5.6, c('#c8413a'), 0.6) + O(0, 0, 2.2, c('#f6eed9')) + S_('M0 -1.400V0H1.300', c('#38424d'), 0.6)))))).join('') + plate(c, 65, 14, 'copies', 6)
       + counter(c, 14, 116, 70) + S_('M36 70q0 -6 6 -6t6 6', c('#e0b24a'), 1.2) + D('M35 70q0 -7 7 -7t7 7z', c('#f0c04c')) + O(42, 62.4, 1.3, c('#f0c04c')) + letter(c, 74, 67, 1, '#fbf3df', -8)
       + who(c, 114, 95, 0.96, { skin: '#d9a27a', hair: '#2b2320', style: 'long', top: '#4b6fa5', L: '-19 -31', R: '9 -15' }) + G(95, 66, 1, 8, letter(c, 0, 0, 0.8, '#fbf3df'))
       + B(150, 24, 88, 71, c('#e9d9b4'), 2) + B(154, 28, 80, 67, c('#1c2a30')) + N(8, (i) => B(154 + i * 9.6, 52 + i * 5.6, 80 - i * 9.6, 5.8, c(i % 2 ? '#7d6a58' : '#8d7965'))) + S_('M158 42L230 84', c('#c99a3f'), 1.8) + N(6, (i) => S_(`M${164 + i * 12} ${46 + i * 7}v9`, c('#c99a3f'), 1.2))
@@ -147,8 +148,8 @@ export const POST_1 = [
       + B(46, 16, 70, 50, c('#6b4630'), 1.5) + B(48.5, 18.5, 65, 45, c('#4a2b19')) + [32, 47.5, 63].map((y, r) => B(47, y, 68, 2.2, c('#a9683f'), 0.4) + N(5, (i) => (r === 1 && i === 0 ? '' : B(50.6 + i * 12.8, y - 11, 10.6, 11, c(['#e0b24a', '#8fb0c0', '#9fc49a', '#d9a0a0', '#fbf3df'][(i + r * 2) % 5]), 0.6) + S_(`M${52.6 + i * 12.8} ${y - 7.4}h6.600M${52.6 + i * 12.8} ${y - 4.6}h4.400`, c('#6b5a48'), 0.8)))).join('')
       + who(c, 28, 95, 0.96, { skin: '#c98d62', hair: '#8d9296', style: 'bald', top: '#6f8f5e', legs: '#4a4038', beard: true, L: '-9 -15', R: '16 -39' })
       + G(45, 49, 1, -16, B(-6, -6.5, 12, 13, c('#a79f8c'), 0.6) + S_('M-3.600 -2.400h7M-3.600 1h5', c('#7d776a'), 0.9) + S_('M-6 -6.500L0 0M-6 0L0 -6.500M-6 -3.200a3.400 3.400 0 0 0 3.200 -3.200', c('#e8ece8'), 0.5)) + O(39, 60, 0.8, c('#d8d4c6')) + O(43, 63, 0.6, c('#d8d4c6')) + O(48, 61, 0.7, c('#d8d4c6'))
-      + plate(c, 82, 76, 'not asked for since May', 4.6) + B(50, 80, 62, 15, c('#8a5433'), 1) + N(2, (i) => B(53 + i * 29.5, 82.5, 27, 10, c('#a9683f'), 0.8))
+      + B(50, 80, 62, 15, c('#8a5433'), 1) + N(2, (i) => B(53 + i * 29.5, 82.5, 27, 10, c('#a9683f'), 0.8))
       + B(132, 20, 58, 50, c('#e9d9b4'), 1.5) + B(135.5, 23.5, 51, 43, c('#3a4a52')) + N(5, (i) => { const x = 141 + i * 10, h = [23, 28, 25, 30, 22][i], k = ['#d9a27a', '#8d5a3c', '#c98d62', '#e2b591', '#a86f48'][i]; return S_(`M${x} 67L${x + [2, 1, 0, -1, -2][i]} ${67 - h}`, c(['#c8553d', '#4b6fa5', '#e0a43a', '#3f7d78', '#8a4a5e'][i]), 5) + hand(c, x + [2, 1, 0, -1, -2][i], 66 - h, k); }) + B(128, 66, 66, 5, c('#c08a55'), 1) + B(131, 71, 60, 24, c('#7d4a2c'), 1) + B(142, 74, 38, 8, c('#f6eed9'), 0.8) + T(161, 80, 5.4, 'card 7', c('#38424d'))
-      + N(7, (i) => B(196 + i * 9, 72 + i * 3.6, 9.2, 23 - i * 3.6, c(i % 2 ? '#8d7965' : '#7d6a58'))) + who(c, 216, 80, 0.8, { skin: '#a86f48', hair: '#1f1a18', style: 'curly', top: '#c8413a', legs: '#2f4a68', L: '-10 -24', R: '11 -21' }) + S_('M200 50h-7M202 57h-8M200 64h-6', c('#ffffff'), 1.1, ' opacity=".7"') + plate(c, 219, 38, 'one runs', 5);
+      + N(7, (i) => B(196 + i * 9, 72 + i * 3.6, 9.2, 23 - i * 3.6, c(i % 2 ? '#8d7965' : '#7d6a58'))) + who(c, 216, 80, 0.8, { skin: '#a86f48', hair: '#1f1a18', style: 'curly', top: '#c8413a', legs: '#2f4a68', L: '-10 -24', R: '11 -21' }) + S_('M200 50h-7M202 57h-8M200 64h-6', c('#ffffff'), 1.1, ' opacity=".7"');
   } },
 ];

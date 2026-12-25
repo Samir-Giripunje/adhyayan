@@ -423,6 +423,9 @@
   .d-listing li:is([data-ran], [data-now])::after { background: var(--trace); opacity: 1; }
   .d-listing li:is([data-ran], [data-now])::before { color: var(--mark); }
   .d-drawing { padding: 18px 22px; }
+  /* the names of a sequence stay at the very top of the drawing, on their own ground: what is scrolled away passes under
+     them, never above (a sticky thing stops short of the box's padding) */
+  .d-page .d-drawing .dg-heads { top: -18px; background: var(--panel); }
   .d-mem text { font-family: var(--font-code); font-size: 13px; fill: var(--ink); }
   .d-page .d-mem :is(.d-mem-head, .d-mem-note, .d-mem-type) { font-family: var(--font-text); font-size: 13px; fill: var(--ink-2); }
   .d-mem-title { font-weight: 600; }
@@ -703,6 +706,7 @@
     .d-listing li { min-height: 28px; }
     .d-page .d-picture-name { padding: 11px 20px 8px; }
     .d-drawing { padding: 10px 20px; }
+    .d-page .d-drawing .dg-heads { top: -10px; }
     .d-question { padding: 11px 16px 13px; }
     .d-tool-goal { padding-bottom: 6px; font-size: 15px; }
     .d-worth div { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }

@@ -74,5 +74,5 @@ export function TurnRound({ stop, les, L, topic, ctx, stage, root, back, onward,
         ${orphans.map((br) => html`<${Added} key=${br.id} br=${br} topic=${topic} layer=${L.beat?.part} />`)}`}
     </${Words}>
     <div class="d-seam" aria-hidden="true"></div>
-    ${more ? html`<${Showing} key=${more.id} id="deeper" entries=${[more]} les=${les} topic=${topic} ctx=${ctx} sample=${sample} />` : html`<${Scene} of="beside" L=${L} at=${kind === 'recall' ? -1 : kind === 'part' ? stop.sit.to + 1 : L.steps.length} done=${(i) => les.isDone(L.steps[i])} end=${kind === 'keep'} courseId=${courseId} topicId=${topic.id} />`}`;
+    ${more ? html`<${Showing} key=${more.id} id="deeper" entries=${[more]} les=${les} topic=${topic} ctx=${ctx} sample=${sample} />` : html`<${Scene} of="beside" L=${L} at=${kind === 'recall' ? -1 : kind === 'part' ? stop.sit.to + 1 : L.steps.length} done=${(i) => les.isDone(L.steps[i])} end=${kind === 'keep'} test=${kind === 'recall'} courseId=${courseId} topicId=${topic.id} />`}`;
 }

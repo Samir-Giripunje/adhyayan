@@ -11,14 +11,21 @@ const drawing = {
   type: 'diagram', id: 'dg-shop', kind: 'architecture', title: 'The sheet', alt: 'The phone sends the order to the server, which saves it in the database.',
   spec: { nodes: [{ id: 'p', type: 'user', label: 'Phone' }, { id: 's', type: 'server', label: 'Server' }, { id: 'd', type: 'db', label: 'Database' }], edges: [{ from: 'p', to: 's', label: 'order' }, { from: 's', to: 'd', label: 'save' }] },
 };
+// a sheet of many boxes: pressed into what a question under it would leave, its arrows would run through them
+const sheet = {
+  type: 'diagram', id: 'dg-big', kind: 'architecture', title: 'The big sheet', alt: 'The phone orders from the server, which keeps the photo, charges the card and saves the order. A helper reads new orders, fetches the photo, prints a ticket and sends a text.',
+  spec: { nodes: ['Phone', 'Server', 'Photos', 'Card', 'Database', 'Helper', 'Printer', 'Texts'].map((label) => ({ id: label, type: 'service', label })), edges: [['Phone', 'Server'], ['Server', 'Photos'], ['Server', 'Card'], ['Server', 'Database'], ['Helper', 'Database'], ['Helper', 'Photos'], ['Helper', 'Printer'], ['Helper', 'Texts']].map(([from, to]) => ({ from, to, label: 'ask' })) },
+};
+const long = Array.from({ length: 9 }, (_, i) => `Paragraph ${i + 1}: the shop takes orders for cakes, keeps a photo of each and prints a ticket for the baker before dawn.`).join('\n\n');
 const table = { type: 'compare', title: 'What the team wrote', columns: ['Part', 'If it stops'], rows: [['Server', 'no orders'], ['Database', 'no orders'], ['Phone', 'one customer']] };
 const pick = (id) => ({ type: 'turn', id, form: 'pick', prompt_md: 'What do you do first?', spec: { options: [{ id: 'a', md: 'Ask who saves the order', correct: true }, { id: 'b', md: 'Buy a second server' }, { id: 'c', md: 'Wait for the weekend' }] } });
 const TOPIC = {
   ...readJson('atlas/topics/sd-dns/topic.json'), format: 'predict-step', parts: undefined, answer: undefined, example: undefined, how: undefined, check: undefined, visual: undefined, deeper: [],
   screens: [
     { id: 's-table', title: 'Picture and table', md: 'Read the sheet and the notes.', blocks: [drawing, table], turn: pick('tn-table') },
-    { id: 's-long', title: 'A long case', md: Array.from({ length: 9 }, (_, i) => `Paragraph ${i + 1}: the shop takes orders for cakes, keeps a photo of each and prints a ticket for the baker before dawn.`).join('\n\n'), blocks: [drawing], turn: pick('tn-long') },
+    { id: 's-long', title: 'A long case', md: long, blocks: [drawing], turn: pick('tn-long') },
     { id: 's-short', title: 'A short case', md: 'The shop takes orders.', blocks: [drawing], turn: pick('tn-short') },
+    { id: 's-big', title: 'A big sheet', md: long, blocks: [sheet], turn: pick('tn-big') },
     { id: 's-charts', title: 'Charts in words', md: 'Both ways:\n\n```mermaid\nflowchart LR\n  A[Reader] <--> B[Cache]\n```\n\nAnd in turn:\n\n```mermaid\nsequenceDiagram\n  Worker->>Queue: take a job\n```' },
   ],
 };
@@ -83,8 +90,19 @@ for (const look of LOOKS) {
     await d.close();
   });
 
-  test(`${look}: a chart written into a lesson is drawn, or said in sentences, never shown as its source`, async () => {
+  test(`${look}: a sheet that a question under it would cramp keeps its height, and the words scroll with the question`, async () => {
     const d = await open(4, look, { width: 1280, height: 800 });
+    const { page } = d;
+    await page.locator('.d-read .d-question').waitFor();
+    await page.locator('.d-desk svg.dg-svg').waitFor();
+    assert.equal(await page.getByTestId('desk-under-picture').count(), 0);
+    assert.ok(await page.locator('.d-read').evaluate((e) => e.scrollHeight > e.clientHeight), 'the words and the question scroll');
+    assert.deepEqual(d.errors, []);
+    await d.close();
+  });
+
+  test(`${look}: a chart written into a lesson is drawn, or said in sentences, never shown as its source`, async () => {
+    const d = await open(5, look, { width: 1280, height: 800 });
     const { page } = d;
     await page.locator('.d-read').getByText('Worker → Queue: take a job').waitFor();
     assert.equal(await page.locator('.d-read .d-drawing svg').count(), 1, 'the two-way chart is drawn');

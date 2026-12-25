@@ -6,6 +6,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { houseOf, wordsOf, undrawn, PLANS } from '../../app/looks/house/houses.js';
 import { ROOMS, scene } from '../../app/looks/house/art.js';
+import { HALL } from '../../app/looks/house/rooms.js';
 import { highWall } from '../../app/looks/house/high.js';
 
 // A course of so many units in each stage, as storyOf() gives it; and one of named units.
@@ -71,8 +72,9 @@ test('any other course gets a furnished house of its own size', () => {
   });
 
 test('every room draws in both lights, lit and dark, with its high wall', () => {
-  const all = [...ROOMS.slice(1), ...houseOf('system-design', SD).rooms.slice(1), ...houseOf('x', course(12)).rooms.slice(1)];
-  assert.equal(all.length, 21 + 29 + 12);
+  assert.doesNotMatch(scene(HALL, 'day', [1, 1]), /<text/, 'the hall of the tests says nothing');
+  const all = [HALL, ...ROOMS.slice(1), ...houseOf('system-design', SD).rooms.slice(1), ...houseOf('x', course(12)).rooms.slice(1)];
+  assert.equal(all.length, 1 + 21 + 29 + 12);
   for (const [i, R] of all.entries()) for (const th of ['night', 'day']) for (const lit of [0, 1]) {
     const s = scene(R, th, R.lamps.map(() => lit), R.w < 1000 ? highWall(R, i) : undefined);
     assert.doesNotMatch(s, /NaN|undefined|\[object/, `room ${i + 1}, ${th}`);

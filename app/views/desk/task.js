@@ -460,7 +460,7 @@ export function DeskRun({ courseId, title, queue, at, go, answered, onAnswered, 
       list: firsts.map(({ r, i }, k) => ({ key: r.key, title: rows[k], kind: 'screen', is: k === own ? 'here' : i < at ? 'past' : 'ahead', here: k === own, done: !!answered[r.key], onClick: i <= far.current || answered[r.key] ? () => go(i) : null })),
     },
   };
-  const scene = { courseId, topicId, at: Math.max(0, own), done: (k) => !!answered[firsts[k]?.r.key], L: { of: firsts.length === 1 ? 'task' : 'tasks', name: typeof kind === 'string' ? kind : 'The tasks', steps: firsts.map(({ r }, k) => ({ key: r.key, title: rows[k] })) } };
+  const scene = { courseId, topicId, test: true, at: Math.max(0, own), done: (k) => !!answered[firsts[k]?.r.key], L: { of: firsts.length === 1 ? 'task' : 'tasks', name: typeof kind === 'string' ? kind : 'The tasks', steps: firsts.map(({ r }, k) => ({ key: r.key, title: rows[k] })) } };
   const give = (r, meta) => onAnswered(row, r, meta);
   const shared = { key: row.key, row, item, k, runRef, desk, words, prompt, scene, later: later && row.ctx !== 'exit', comesBack, answered: answered[row.key], onAnswered: give, topic: courses.atlas.topics[topicId], profiles: courses.profiles };
   return html`<${Frame} desk=${desk} bar=${bar} testid=${testid} facts=${{ 'data-page': 'task', 'data-item': item.id, 'data-kind': item.kind, ...facts }}>

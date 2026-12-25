@@ -28,7 +28,8 @@ import { cleanTurn, cleanGuess, freshTurn } from '../../core/kept.js';
 import { Program, onAndOn } from './program.js';
 import { Result } from './result.js';
 import { Prompt } from './prompt.js';
-import { Picture, PictureAsks, picturePhase, pictureAt, tapping } from './picture.js';
+import { Picture, PictureAsks, picturePhase, pictureAt, tapping, clearUnder } from './picture.js';
+import { useFonts } from '../diagram.js';
 import { Tool, useTried } from './tool.js';
 import { Faults, faultsOf, faultsOpen } from './fault.js';
 import { Asks, Pad } from './asks.js';
@@ -40,7 +41,6 @@ import { roundKey, useKept } from './round-kept.js';
 import { roundWaits } from './round.js';
 import { roundsIn } from '../../core/round.js';
 
-const ASK_ROOM = 320;  // px: a question with its choices, or its box and key
 const LOOK_MS = 4000;  // so long the broken line comes before Next
 const bare = (code) => String(code).replace(/\s+/g, '').replace(/'/g, '"');
 const FOLDER = 'reports';
@@ -254,21 +254,37 @@ export function LessonScreen({ s, les, L, topic, ctx, trial, prompt, stage, root
   const told = useMemo(() => (byRun && saved && cell && closed && end && (isDone || program_) && !text.stale ? { block: turn, rec: saved } : null), [byRun, saved?.v, closed, end, isDone || program_, text.stale]);
   useSpare(root, { quiet: running, full: onAndOn(play), deps: [running, onAndOn(play), play, look, light, text.stale, program.ready, told, shown, other, check.res] });
 
-  // A question under words too long to leave it in sight stands under the drawing instead, so that both are read at once.
-  // Measured where the words end, which is the same wherever the question stands.
+  // A question stands under the words wherever it fits there without scrolling. Where it doesn't, it stands under the
+  // drawing, if the drawing stays clear at the height that leaves; if not, it stays with the words, which scroll. Once
+  // answered it stays put while the window does: what comes after an answer must not send the question away.
   const mark = useRef();
   const [crowded, setCrowded] = useState(false);
   const drawnHere = pictures.length > 0 && !cell && !typing;
+  const inFront = pictures.find((p) => p.id === shown);
+  const asksTall = useRef(0);
+  const sizeSeen = useRef('');
+  const fonts = useFonts();
   useLayoutEffect(() => {
     const el = box.current, at = mark.current;
-    if (!drawnHere || !el || !at) return undefined;
-    const look = () => setCrowded(at.getBoundingClientRect().top - el.getBoundingClientRect().top + el.scrollTop + ASK_ROOM > el.clientHeight);
+    if (!drawnHere || !inFront || !el || !at) return undefined;
+    const look = () => {
+      const size = `${el.clientWidth}x${el.clientHeight}`;
+      if (answered && sizeSeen.current === size) return;
+      const top = (n) => n.getBoundingClientRect().top - el.getBoundingClientRect().top + el.scrollTop;
+      const end = top(at), under = !!root.current.querySelector('.d-picture-asks');
+      // measured while it stands under the words, and remembered for when it does not
+      if (!under && el.lastElementChild !== at) asksTall.current = top(el.lastElementChild) + el.lastElementChild.offsetHeight - end;
+      if (!asksTall.current) return;
+      const fits = under ? end + asksTall.current + parseFloat(getComputedStyle(el).paddingBottom) <= el.clientHeight : el.scrollHeight <= el.clientHeight + 1;
+      sizeSeen.current = size;
+      setCrowded(!fits && clearUnder(root.current.querySelector('.d-picture:not([hidden])'), inFront.block, asksTall.current));
+    };
     look();
     const sized = new ResizeObserver(look);
     sized.observe(el);
     [...el.children].forEach((x) => sized.observe(x));
     return () => sized.disconnect();
-  }, [drawnHere]);
+  }, [drawnHere, inFront?.id, answered, crowded, fonts]);
   const below = drawnHere && crowded && pictures.some((p) => p.id === shown);
 
   // A table on the right has width to spare: where the words beside it don't fit, they get more of the page. It stays so
