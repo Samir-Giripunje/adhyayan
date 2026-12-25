@@ -4,6 +4,7 @@
 // alternative (also what the tutor and the novice simulation read), and the step-sync helpers that tie numbered steps
 // in the lesson text to diagram elements.
 import { layoutDiagram, layoutBoxes, boxesOverlap, approxMeasure, memoryLabels, frameName, resolveAnnotation } from './diagram-layout.js';
+import { arrowFaults } from './arrow-clear.js';
 
 export { MEMORY_LABELS, memoryLabels, frameName } from './diagram-layout.js';
 import { FLOW_CAPS } from './lesson.js';
@@ -471,7 +472,19 @@ export function diagramIssues(block, { validate, later = [], exists, bytes, howM
     if (L.groups) for (const g of L.groups) for (const n of L.nodes) if (!g.nodes.includes(n.id) && boxesOverlap(g, n, -2)) bad(`at ${width} px, the zone "${g.label}" covers ${n.id}, which is not in it: reorder the nodes or the zones`);
     if (block.kind !== 'image' && L.width && width / L.width < LIMITS.phone_scale) bad(`at ${width} px it would shrink to ${Math.round((width / L.width) * 100)}% (text too small on a phone): fewer columns or shorter labels`);
   }
+  if (block.kind === 'flow' || block.kind === 'architecture') for (const m of arrowIssues(block)) bad(m);
   return [...new Set(out)];
+}
+
+// The panel a drawing has on a 1280 by 800 laptop. There every arrow must read, with letters at their own size: the
+// layout tries every gap and both directions, so what is left here only the author can change.
+export const PANEL = { w: 660, h: 480 };
+export function arrowIssues(block) {
+  let L;
+  try { L = layoutDiagram(block, { width: PANEL.w, room: PANEL, measure: approxMeasure }); } catch { return []; }
+  const out = arrowFaults(L).slice(0, 3).map((f) => `on a 1280 px laptop the arrow ${f.from} → ${f.to} cannot be read (${f.what}): fewer boxes side by side, shorter words on the arrows, or a sequence instead`);
+  if (L.width > PANEL.w) out.push(`on a 1280 px laptop it is ${L.width} px wide in a panel of ${PANEL.w}, so its letters fall under 12 px: fewer boxes side by side, or shorter words on the arrows`);
+  return out;
 }
 
 // Every diagram block in a lesson: a flow lesson's step blocks (step tags checked against that step's own md) and

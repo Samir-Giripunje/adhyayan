@@ -1,7 +1,7 @@
 // The chart of a run, under the sentence of the result and over what was printed (app/core/run-chart.js). The run before
 // stays behind it, faint, so that what a change did is seen. It is drawn as the lessons' given charts are
 // (app/views/diagram.js ChartSvg, with their colours: the wrapper is a `.d-drawing`).
-import { html, useState, useEffect, useLayoutEffect, useMemo, useRef, cx } from '../../lib.js';
+import { html, useState, useEffect, useLayoutEffect, useMemo, useRef, cx, useMeasured } from '../../lib.js';
 import { layoutDiagram } from '../../core/diagram-layout.js';
 import { drawn, sameRun } from '../../core/run-chart.js';
 import { ChartSvg, measure, useFonts } from '../diagram.js';
@@ -13,12 +13,9 @@ const heightNow = () => (innerHeight < 860 ? 148 : 188);
 // comes is the place it takes.
 function useRoom() {
   const box = useRef();
-  const [room, setRoom] = useState({ w: 0, h: heightNow() });
+  const [room, setRoom] = useMeasured({ w: 0, h: heightNow() }, { same: (a, b) => a.w === b.w && a.h === b.h, best: (a, b) => (a.w <= b.w ? a : b) });
   useLayoutEffect(() => {
-    const look = () => setRoom((r) => {
-      const next = { w: Math.floor(box.current?.clientWidth || 0), h: heightNow() };
-      return next.w === r.w && next.h === r.h ? r : next;
-    });
+    const look = () => setRoom({ w: Math.floor(box.current?.clientWidth || 0), h: heightNow() });
     look();
     const sized = new ResizeObserver(look);
     sized.observe(box.current);

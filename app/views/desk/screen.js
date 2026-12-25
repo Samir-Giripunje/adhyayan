@@ -1,7 +1,7 @@
 // One screen of a lesson: its words on the left, and on the right what it works with: a program and its result, the
 // prompt (>>>), a picture. This file puts the facts together and asks app/core/move.js what comes next; everything that
 // shows the way (the lit key, Diya, the bead, the ticks) is told by that one answer.
-import { html, Md, useState, useEffect, useLayoutEffect, useRef, useMemo } from '../../lib.js';
+import { html, Md, useState, useEffect, useLayoutEffect, useRef, useMemo, useMeasured } from '../../lib.js';
 import { useStore } from '../../store.js';
 import { Scene, on } from '../../looks/kit.js';
 import { move as nextMove, litKey, ticks as ticksOf, done as programDone, openStep } from '../../core/move.js';
@@ -261,7 +261,8 @@ export function LessonScreen({ s, les, L, topic, ctx, trial, prompt, stage, root
   // drawing, if the drawing stays clear at the height that leaves; if not, it stays with the words, which scroll. Once
   // answered it stays put while the window does: what comes after an answer must not send the question away.
   const mark = useRef();
-  const [crowded, setCrowded] = useState(false);
+  const [crowded, setCrowded] = useMeasured(false, { best: () => false }); // two places that take turns: with the words, which scroll
+  const tail = useRef();
   const drawnHere = pictures.length > 0 && !cell && !typing;
   const inFront = pictures.find((p) => p.id === shown);
   const asksTall = useRef(0);
@@ -275,10 +276,11 @@ export function LessonScreen({ s, les, L, topic, ctx, trial, prompt, stage, root
       if (answered && sizeSeen.current === size) return;
       const top = (n) => n.getBoundingClientRect().top - el.getBoundingClientRect().top + el.scrollTop;
       const end = top(at), under = !!root.current.querySelector('.d-picture-asks');
-      // measured while it stands under the words, and remembered for when it does not
-      if (!under && el.lastElementChild !== at) asksTall.current = top(el.lastElementChild) + el.lastElementChild.offsetHeight - end;
-      if (!asksTall.current) return;
-      const fits = under ? end + asksTall.current + parseFloat(getComputedStyle(el).paddingBottom) <= el.clientHeight : el.scrollHeight <= el.clientHeight + 1;
+      // measured while it stands under the words, and remembered for when it does not. It ends where the mark after it
+      // stands (its margins too), and it fits by the one rule wherever it stands now: else the two places take turns.
+      if (!under) asksTall.current = top(tail.current) - end;
+      if (asksTall.current <= 0) return;
+      const fits = end + asksTall.current + parseFloat(getComputedStyle(el).paddingBottom) <= el.clientHeight + 1;
       sizeSeen.current = size;
       setCrowded(!fits && clearUnder(root.current.querySelector('.d-picture:not([hidden])'), inFront.block, asksTall.current));
     };
@@ -366,6 +368,7 @@ export function LessonScreen({ s, les, L, topic, ctx, trial, prompt, stage, root
       ${cell && !trial && html`<${Help} cell=${cell} rec=${rec} mine=${mine} done=${isDone || facts.passed === true} onRec=${(r) => les.setCell(cell, r)}
         onTake=${() => (mine ? setOther({ title: `${cell.file}, one way to write it`, text: cell.solution, words: 'Copy into my file', take: () => program.take(cell.solution) }) : taken(() => program.take(cell.solution)))} />`}
       ${under ? html`${came1}${came2}` : !asks && questions}
+      <i ref=${tail} aria-hidden="true"></i>
     </${Words}>
     <div class="d-seam" role="separator" aria-orientation="vertical" aria-label="Width of the words" tabindex="0" ...${seam}></div>
     ${bare_ && board.pieces.length ? html`<${Board} board=${board} ctx=${ctx} more=${more} askable=${!sample} scene=${scene} />`

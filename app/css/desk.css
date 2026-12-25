@@ -137,6 +137,16 @@
   .d-drawing > * { max-width: 100%; }
   /* a tool: the curves' names with their worth, the graph, the handles, and one thing to try */
   .d-page .d-graph { overflow: hidden; }
+  /* the graph tool: it has all the room the tool's frame leaves it */
+  .d-page .d-tool > .d-walk { flex: 1 1 0; min-height: 260px; margin: 0; overflow: auto; display: grid; place-content: safe center; }
+  .d-walk svg { display: block; user-select: none; }
+  .d-walk-node { cursor: pointer; outline: 0; }
+  .d-walk-edge path { fill: none; }
+  .d-walk-name { pointer-events: none; }
+  .d-walk-says { display: flex; flex-wrap: wrap; align-items: center; gap: 4px var(--sp-3); }
+  .d-walk-says > span:first-child { flex: 1 1 14rem; }
+  .d-walk-says .d-quiet { margin-left: auto; }
+  @media (prefers-reduced-motion: reduce) { .d-walk * { animation: none !important; } }
   .d-graph svg { display: block; cursor: ew-resize; touch-action: none; user-select: none; }
   .d-graph path { fill: none; }
   .d-graph :is(.d-graph-point, .d-graph-mark, .d-graph-roof) text { paint-order: stroke; stroke: var(--under); stroke-width: 5px; stroke-linejoin: round; }

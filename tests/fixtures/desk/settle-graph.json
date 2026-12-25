@@ -1,0 +1,186 @@
+{
+ "note": "Two screens as System Design had them: a state chart drawn left to right with a question (it froze the page), and the walk over follows (the graph tool).",
+ "screens": [
+  {
+   "id": "s-a-state-nia-can-see",
+   "title": "A state Nia can see",
+   "md": "The page shows whatever the row's `state` says, so somebody has to write each word. The server writes *waiting*. The worker writes *running* when it takes the job, *done* when the file is stored, and *failed*, with a reason, when it can't make the file.\n\nThen one morning job 88 has said **running** for 20 minutes. A file like Nia's normally takes 30 seconds.",
+   "blocks": [
+    {
+     "type": "diagram",
+     "id": "dg-job-states",
+     "kind": "flow",
+     "title": "The states of one job",
+     "alt": "A job goes from waiting to running when a worker takes it, then to done when the worker has stored the file, or to failed when the worker gives up.",
+     "spec": {
+      "direction": "LR",
+      "nodes": [
+       {
+        "id": "w",
+        "label": "waiting"
+       },
+       {
+        "id": "r",
+        "label": "running"
+       },
+       {
+        "id": "d",
+        "label": "done"
+       },
+       {
+        "id": "f",
+        "label": "failed"
+       }
+      ],
+      "edges": [
+       {
+        "from": "w",
+        "to": "r",
+        "label": "worker takes it"
+       },
+       {
+        "from": "r",
+        "to": "d",
+        "label": "file is stored"
+       },
+       {
+        "from": "r",
+        "to": "f",
+        "label": "worker gives up"
+       }
+      ]
+     }
+    }
+   ],
+   "turn": {
+    "type": "turn",
+    "id": "tn-stuck-running",
+    "form": "pick",
+    "prompt_md": "What is the likeliest story?",
+    "spec": {
+     "options": [
+      {
+       "id": "a",
+       "md": "The worker finished, but Nia's page has not refreshed",
+       "why_md": "The page asks the server every few seconds, so a row marked done would show."
+      },
+      {
+       "id": "b",
+       "md": "The worker stopped midway, and nobody took the job over",
+       "why_md": "Yes. A dead worker can't write its own ending.",
+       "correct": true
+      },
+      {
+       "id": "c",
+       "md": "The file is simply very big, so it needs all that time",
+       "why_md": "Possible, but forty times the normal time is far more likely a worker that is gone."
+      },
+      {
+       "id": "d",
+       "md": "The job failed, and a failed job is shown as running",
+       "why_md": "A worker that fails and lives writes *failed*. The trouble is one that can't write at all."
+      }
+     ]
+    }
+   },
+   "after_md": "**A dead worker writes nothing, so its last word stays: running.** So the way out of *running* must not depend on the worker that was running. You already have part of it: the **lease** from *Message queues and load leveling*. If the job is only hidden while a worker has it, then when the lease runs out with no *done*, another worker takes it and can finish it. A lease is set for each queue: the mail queue's is 30 seconds, and this one's is 2 minutes, longer than its slowest file. A system that crosses the job off as soon as it is taken has nobody to take over.\n\nBut what if every try dies, on a file that crashes each worker? After a few tries the job is put aside, and **whatever puts it aside must also write *failed*** on the row. Keep the time it was taken, too, so the page can say *started 20 minutes ago, this is unusual* and offer to try again."
+  },
+  {
+   "id": "s-a-chain-of-follows",
+   "title": "A chain of follows",
+   "md": "Say Bookbay lets readers follow each other, and authors have accounts too. Nia asks: **is there any chain of follows from me to Asha Rao?** Somebody I follow, who follows somebody, who follows her. (Bookbay, these people and every figure in this lesson are invented.)\n\nSix follows are enough to see the shape of the question. An arrow says who follows whom.",
+   "blocks": [
+    {
+     "type": "visual",
+     "id": "v-walk-follows",
+     "widget": "graph",
+     "title": "Who follows whom",
+     "goal_md": "Walk from Nia to Asha Rao. Tap Nia, then someone she follows, and carry on. The arrows say who follows whom.",
+     "alt": "Five people and six arrows, each from a person to someone they follow. Nia follows Omar and Lena. Lena follows Omar. Omar follows Raj. Raj follows Nia and Asha Rao.",
+     "params": {
+      "directed": true,
+      "nodes": [
+       {
+        "id": "nia",
+        "label": "Nia",
+        "x": 8,
+        "y": 50
+       },
+       {
+        "id": "omar",
+        "label": "Omar",
+        "x": 52,
+        "y": 84
+       },
+       {
+        "id": "lena",
+        "label": "Lena",
+        "x": 24,
+        "y": 12
+       },
+       {
+        "id": "raj",
+        "label": "Raj",
+        "x": 70,
+        "y": 50
+       },
+       {
+        "id": "asha",
+        "label": "Asha Rao",
+        "x": 93,
+        "y": 50
+       }
+      ],
+      "edges": [
+       [
+        "nia",
+        "omar"
+       ],
+       [
+        "nia",
+        "lena"
+       ],
+       [
+        "lena",
+        "omar"
+       ],
+       [
+        "omar",
+        "raj"
+       ],
+       [
+        "raj",
+        "nia"
+       ],
+       [
+        "raj",
+        "asha"
+       ]
+      ]
+     },
+     "tasks": [
+      {
+       "id": "t1",
+       "prompt": "Tap your way from Nia until you stand on **Asha Rao**.",
+       "when": {
+        "all": [
+         {
+          "var": "selected",
+          "op": "==",
+          "value": 4
+         },
+         {
+          "var": "visited",
+          "op": ">=",
+          "value": 4
+         }
+        ]
+       },
+       "aha_md": "You found her by looking only one step ahead each time. Nothing told you how many steps it would take."
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

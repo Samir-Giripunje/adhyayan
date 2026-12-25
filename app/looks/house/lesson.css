@@ -558,6 +558,29 @@
   .d-page .d-graph { padding: 10px 22px 6px; }
   .d-graph text { fill: var(--ink-2); font: 400 13.5px var(--font-text); font-variant-numeric: tabular-nums; }
   .d-page .d-graph-axis { fill: var(--ink-3); }
+  /* the graph to walk: little lamps and the paths between them. The one he stands at is lit, those he can reach glow. */
+  .d-page .d-tool > .d-walk { padding: 8px 22px 12px; }
+  .d-walk-name { fill: var(--ink); font: 650 15px var(--font-text); }
+  .d-walk-box { fill: var(--raise); stroke: var(--line-2); stroke-width: 1.6; }
+  .d-walk-halo { fill: none; stroke: transparent; stroke-width: 2.5; }
+  .d-walk-edge path { stroke: var(--ink-3); stroke-width: 1.8; stroke-linecap: round; }
+  .d-walk-edge polygon { fill: var(--ink-3); stroke: var(--ink-3); stroke-width: 1.5; stroke-linejoin: round; }
+  .d-walk-edge[data-is="next"] path { stroke: var(--is-now); stroke-width: 2.4; stroke-dasharray: 2 7; animation: house-walk 1.2s linear infinite; }
+  .d-walk-edge[data-is="next"] polygon { fill: var(--is-now); stroke: var(--is-now); }
+  .d-walk-edge[data-is="walked"] path { stroke: var(--is-now); stroke-width: 4; filter: drop-shadow(0 0 5px color-mix(in srgb, var(--key) 60%, transparent)); }
+  .d-walk-edge[data-is="walked"] polygon { fill: var(--is-now); stroke: var(--is-now); }
+  .d-walk-node[data-is="seen"] .d-walk-box { stroke: var(--is-past); }
+  .d-walk-node[data-is="walked"] .d-walk-box { fill: color-mix(in srgb, var(--key) 22%, var(--raise)); stroke: var(--is-now); stroke-width: 2; }
+  .d-walk-node[data-is="next"] .d-walk-box { stroke: var(--is-now); stroke-width: 2.4; }
+  .d-walk-node[data-is="next"] .d-walk-halo { stroke: color-mix(in srgb, var(--key) 45%, transparent); stroke-width: 6; animation: house-breathe 2s ease-in-out infinite; }
+  .d-walk-node[data-is="here"] .d-walk-box { fill: var(--key); stroke: var(--key-2); filter: drop-shadow(0 0 14px color-mix(in srgb, var(--key) 75%, transparent)); }
+  .d-walk-node[data-is="here"] .d-walk-name { fill: var(--key-ink); }
+  [data-begun] .d-walk-node:not([data-is]) { opacity: .72; }
+  .d-walk-node:hover .d-walk-box { stroke: var(--is-now); }
+  .d-walk-node:focus-visible .d-walk-halo { stroke: var(--focus); stroke-width: 2.5; animation: none; }
+  .d-walk-count { color: var(--ink-3); }
+  .d-page .d-walk-says .d-quiet { padding: 4px 10px; font: inherit; }
+  .d-page .d-walk-says .d-quiet:disabled { opacity: .45; cursor: default; }
   .d-graph-grid path { stroke: var(--line); }
   .d-graph-base { stroke: var(--line-2); stroke-width: 1.5; }
   .d-graph .d-curve path { stroke: var(--c); stroke-width: 3.4; stroke-linecap: round; stroke-linejoin: round; }
@@ -729,6 +752,8 @@
     .d-page .d-option { padding-block: 7px; }
   }
 }
+@keyframes house-walk { to { stroke-dashoffset: -9; } }
+@keyframes house-breathe { 50% { stroke-opacity: .25; } }
 @keyframes house-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
 @keyframes house-duck { from { scale: 1 .7; } to { scale: 1 1; } }
 @keyframes house-tall { 0%, 100% { scale: 1 1; } 45% { scale: 1.06 1.3; } }
