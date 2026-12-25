@@ -55,7 +55,7 @@
   }
   :root[data-look="house"] .pg-unit { height: 100vh; min-height: 560px; overflow: hidden; }
   :root[data-look="house"] .pg-first .hs-file { position: fixed; }
-  :root[data-look="house"] .pg-side { position: absolute; left: 18px; top: 18px; bottom: 18px; width: clamp(430px, 31.5vw, 520px); margin-top: 48px; }
+  :root[data-look="house"] .pg-side { position: absolute; left: 18px; top: 18px; bottom: 18px; width: clamp(480px, 38vw, 600px); margin-top: 48px; }
   :root[data-look="house"] .pg-side.short { bottom: auto; max-height: calc(100% - 84px); }
   :root[data-look="house"] .pg-in { padding: var(--sp-4) var(--sp-6) var(--sp-1); flex: none; }
   :root[data-look="house"] .pg-in h1 { font: var(--w-title) var(--fs-h1)/1.1 var(--font-title); margin: var(--sp-3) 0 var(--sp-1_5); color: var(--ink); }
@@ -76,11 +76,15 @@
   :root[data-look="house"] .pg-ahead div, :root[data-look="house"] .pg-ways-end div { display: flex; align-items: center; gap: var(--sp-4); }
   :root[data-look="house"] .pg-ahead div { gap: var(--sp-2); }
   /* the unit's opening stands in the room beside the list, so the list is no longer for it */
-  :root[data-look="house"] .pg-opening { position: absolute; left: calc(36px + clamp(430px, 31.5vw, 520px)); top: 66px; width: min(470px, 36vw); max-height: calc(100% - 180px); overflow: auto; padding: var(--sp-4) var(--sp-5); border-radius: var(--r-panel); background: var(--panel); box-shadow: var(--ring-line); color: var(--ink); font-size: var(--fs-small); line-height: 1.55; z-index: 2; }
+  :root[data-look="house"] .pg-opening { position: absolute; left: calc(36px + clamp(480px, 38vw, 600px)); top: 66px; width: min(470px, 34vw); max-height: calc(100% - 180px); overflow: auto; padding: var(--sp-4) var(--sp-5); border-radius: var(--r-panel); background: var(--panel); box-shadow: var(--ring-line); color: var(--ink); font-size: var(--fs-small); line-height: 1.55; z-index: 2; }
   :root[data-look="house"] .pg-opening h2 { font: var(--w-title) var(--fs-lead)/1.2 var(--font-title); margin: 0 0 var(--sp-2); }
   :root[data-look="house"] .pg-opening .md > * { margin: 0 0 var(--sp-2); }
   :root[data-look="house"] .pg-opening .md > :last-child { margin: 0; }
   :root[data-look="house"] .pg-side .lk-lamps li[data-kind="extra"] .lk-row { min-height: 40px; }
+  /* a lesson beside the way says so next to its title, and keeps the course's line under it, read or not */
+  :root[data-look="house"] .pg-side li[data-kind="extra"] .lk-text :is(b, .lk-note) { display: inline; }
+  :root[data-look="house"] .pg-side li[data-kind="extra"] .lk-note { margin-left: var(--sp-2); color: var(--ink-3); position: static; width: auto; height: auto; overflow: visible; clip-path: none; white-space: nowrap; }
+  :root[data-look="house"] .pg-side li[data-kind="extra"] .lk-row .lk-line { display: block; }
   :root[data-look="house"] .pg-trail { display: flex; align-items: center; justify-content: space-between; }
   :root[data-look="house"] .pg-can { list-style: none; margin: var(--sp-4) 0 0; padding: 0; }
   :root[data-look="house"] .pg-can li { display: flex; gap: var(--sp-3); padding: var(--sp-2_5) 0; border-top: 1px solid var(--line); line-height: 1.5; }

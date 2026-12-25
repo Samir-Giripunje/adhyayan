@@ -3,19 +3,17 @@
 // not here yet shows its house dark, and one that is being made is a house with the scaffold still round it.
 import { html } from '../../lib.js';
 import { Picture } from './pictures.js';
-import { houseOf, lightOf, lightKey, drawHouse, unfinished } from './houses.js';
+import { houseOf, lightOf, lightKey, drawHouse, unfinished, PLANS } from './houses.js';
 import { pal, B, O, E, S_, N } from './art.js';
 
 const SPAN = 1190; // how wide a plot is, in the measure of the houses
-const SIZES = { python: [3, 4, 5, 3, 2, 4], 'system-design': [3, 3, 3, 3, 5, 4, 4, 5] };
-
 // The house of a course nobody has opened here: all that is known of it is how many lessons it has.
 export function guess(id, lessons) {
   const rooms = Math.max(1, Math.min(24, Math.round((lessons || 1) / 4.5)));
   const floors = Math.ceil(rooms / 4);
-  const sizes = SIZES[id] || Array.from({ length: floors }, (_, i) => Math.floor(rooms / floors) + (i < rooms % floors ? 1 : 0));
+  const plan = PLANS[id] || Array.from({ length: floors }, (_, i) => Array.from({ length: Math.floor(rooms / floors) + (i < rooms % floors ? 1 : 0) }, () => null));
   let n = 0;
-  const stages = sizes.map((k) => ({ passed: false, units: Array.from({ length: k }, () => ({ n: ++n, lessons: [], lit: 0, half: 0 })) }));
+  const stages = plan.map((s) => ({ passed: false, units: s.map((unit) => ({ id: unit || `u${n + 1}`, n: ++n, lessons: [], lit: 0, half: 0 })) }));
   return { stages, units: stages.flatMap((s) => s.units) };
 }
 

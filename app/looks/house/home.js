@@ -5,7 +5,7 @@ import { tonight } from '../../core/house.js';
 import { Picture } from './pictures.js';
 import { houseOf, lightOf, lightKey, drawHouse } from './houses.js';
 import { FH } from './art.js';
-import { readyRoom } from './room.js';
+import { readyRoom, sideOf } from './room.js';
 import { Ic, Defs, skyBody } from './common.js';
 
 const pc = (v, of) => `${((100 * v) / of).toFixed(3)}%`;
@@ -28,7 +28,7 @@ function HouseDrawing({ view, onUnit, th }) {
   const point = (u) => (e) => { readyRoom(H, u, th); setTip({ u, r: e.currentTarget.getBoundingClientRect() }); };
   const into = (u) => {
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches || !box.current) return onUnit(u);
-    const el = box.current, p = H.place[u.n], w = el.offsetWidth, side = Math.max(430, Math.min(520, innerWidth * 0.315)) + 18;
+    const el = box.current, p = H.place[u.n], w = el.offsetWidth, side = sideOf(innerWidth);
     const q = w / at.w, k = (innerWidth - side) / (p.w * q), r = el.getBoundingClientRect(), fy = (p.y + 94 - at.y) * q;
     setTip(null);
     setZoom(`translate(${side - (p.x - at.x) * q * k - r.left}px,${innerHeight - 44 - fy * k - r.top}px) scale(${k})`);

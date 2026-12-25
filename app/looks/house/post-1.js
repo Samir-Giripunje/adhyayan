@@ -1,11 +1,12 @@
-// The post office, the house of System Design: its first twelve rooms (one for each unit). A request is a letter. In every
+// The post office, the house of System Design: the rooms of its first twelve units. Each room names its unit (`unit`), so it
+// stays with that unit wherever it stands (houses.js). A request is a letter. In every
 // room one thing explains the unit, and it is the largest thing there; what a room means stands over its drawing.
 import { B, O, E, D, S_, T, G, N, shell, pend, pane, night } from './art.js';
 import { letter, parcel, tube, mouth, counter, slate, sheet, pin, plate, say, ring, hand, who } from './post-kit.js';
 
 export const POST_1 = [
-  // 1, finding the server. A name is looked up in the book and gives a number; the slip beside it holds the answer, until its date.
-  { w: 250, lamps: [pend(70, 12, 0.75, '#c8553d'), pend(178, 12, 0.75, '#c8553d')], draw(c) {
+  // finding the server. A name is looked up in the book and gives a number; the slip beside it holds the answer, until its date.
+  { unit: 'sd-u0a-find-the-server', w: 250, lamps: [pend(70, 12, 0.75, '#c8553d'), pend(178, 12, 0.75, '#c8553d')], draw(c) {
     const names = [['news.in', 12], ['rail.in', 31], ['shop.in', 47], ['town.in', 9]];
     return shell(c, 250, { wall: '#4d7f86', low: '#365f66', pat: 'b' })
       + B(8, 14, 62, 46, c('#6b4630'), 1.5) + N(12, (i) => { const x = 11 + (i % 4) * 14.3, y = 16.6 + Math.floor(i / 4) * 14.2, n = 40 + i; return B(x, y, 12.8, 12.4, c('#3f281b'), 0.6) + ([1, 4, 7, 10].includes(i) ? letter(c, x + 6.4, y + 5, 0.66, i % 2 ? '#fbf3df' : '#cfe0dc', i % 3 ? -6 : 5) : '') + B(x + 2.6, y + 8.4, 7.6, 4, c(n === 47 ? '#f0c04c' : '#e9d9b4'), 0.4) + T(x + 6.4, y + 11.6, 3.6, n, c('#38424d')); })
@@ -16,8 +17,8 @@ export const POST_1 = [
       + who(c, 214, 95, 0.92, { skin: '#c98d62', hair: '#3a2a22', style: 'bun', top: '#c8553d', skirt: '#5a3a4a', L: '-13 -21', R: '8 -15' }) + letter(c, 200, 73, 0.9, '#fbf3df', -8);
   } },
 
-  // 2, talking to the server. One counter numbers the pieces and signs for each; the slot takes a postcard and signs for nothing. The sealed cover hides the letter, not the address.
-  { w: 250, lamps: [pend(132, 13, 0.7, '#3f7d78'), pend(216, 13, 0.7, '#3f7d78')], draw(c) {
+  // talking to the server. One counter numbers the pieces and signs for each; the slot takes a postcard and signs for nothing. The sealed cover hides the letter, not the address.
+  { unit: 'sd-u0b-talk-to-the-server', w: 250, lamps: [pend(132, 13, 0.7, '#3f7d78'), pend(216, 13, 0.7, '#3f7d78')], draw(c) {
     return shell(c, 250, { wall: '#c9a45e', low: '#9a7638', tint: '#d8b878' })
       + B(16, 14, 108, 11, c('#6b4630'), 1) + B(17.6, 15.6, 104.8, 7.8, c('#f6eed9'), 0.5) + T(70, 21.8, 6.4, 'numbered and signed for', c('#38424d'))
       + who(c, 44, 92, 0.95, { skin: '#d9a27a', hair: '#7a4a2a', style: 'cap', top: '#4b6fa5', L: '-10 -19', R: '13 -25', glasses: true })
@@ -32,8 +33,8 @@ export const POST_1 = [
       + G(216, 52, 1, 0, B(-22, -16, 44, 32, c('#fbf3df'), 1.2) + S_('M-21.400 -15.400L0 2L21.400 -15.400', c('#b9a987'), 1.3) + O(0, 1, 6, c('#a02f28')) + O(0, 1, 4, c('#c8413a')) + S_('M-2 1h4M0 -1v4', c('#f6dcc0'), 0.9) + T(0, 13, 4.6, 'to: shop.in', c('#38424d')));
   } },
 
-  // 3, speed. Two tubes: how long the way is and how wide it is are two things. The letter in the wide tube arrives with many others, not sooner because it is wide.
-  { w: 250, lamps: [pend(36, 11, 0.7, '#3f7d78'), pend(214, 11, 0.7, '#3f7d78')], draw(c) {
+  // speed. Two tubes: how long the way is and how wide it is are two things. The letter in the wide tube arrives with many others, not sooner because it is wide.
+  { unit: 'sd-u1-speed-and-apis', w: 250, lamps: [pend(36, 11, 0.7, '#3f7d78'), pend(214, 11, 0.7, '#3f7d78')], draw(c) {
     const long = 'M252 24H66Q56 24 56 32T66 40H176Q186 40 186 47';
     return shell(c, 250, { wall: '#b7604d', low: '#8e4536', pat: 's', tint: '#c4705c' })
       + tube(c, long, 7.4) + [226, 178, 130, 84].map((x) => letter(c, x, 24, 0.52)).join('') + [92, 148].map((x) => letter(c, x, 40, 0.52)).join('')
@@ -46,8 +47,8 @@ export const POST_1 = [
       + who(c, 226, 95, 0.86, { skin: '#8d5a3c', hair: '#1f1a18', style: 'curly', top: '#e0a43a', legs: '#4a5863', L: '-13 -26', R: '9 -15' }) + letter(c, 211, 72, 0.7, '#fbf3df', -6);
   } },
 
-  // 4, the interview. A tiny wish on a slip becomes a filled-in form: who, how many, how fast, and what stays out.
-  { w: 250, lamps: [pend(58, 13, 0.75, '#e0a43a'), pend(194, 13, 0.75, '#e0a43a')], draw(c) {
+  // the interview. A tiny wish on a slip becomes a filled-in form: who, how many, how fast, and what stays out.
+  { unit: 'sd-u2-framework', w: 250, lamps: [pend(58, 13, 0.75, '#e0a43a'), pend(194, 13, 0.75, '#e0a43a')], draw(c) {
     const row = (y, q, a, out) => say(c, 87, y, q, 6.4, '#4b6fa5') + say(c, 134, y, a, 6.4) + (out ? S_(`M132 ${y - 2.2}H${134 + a.length * 3.9 + 2}`, c('#c8413a'), 1.4) : '');
     return shell(c, 250, { wall: '#7d8f6a', low: '#5b6d49', tint: '#8d9f79' })
       + G(56, 38, 1, -5, sheet(c, -14, -9, 28, 18, '#f3d777') + pin(c, 0, -7.4) + T(0, 0.6, 4.6, 'make us', c('#38424d')) + T(0, 6, 4.6, 'an app', c('#38424d')))
@@ -57,8 +58,8 @@ export const POST_1 = [
       + B(26, 70, 42, 4, c('#c08a55'), 1) + B(29, 74, 3, 21, c('#7d4a2c')) + B(62, 74, 3, 21, c('#7d4a2c')) + N(3, (i) => sheet(c, 34 + i * 1.5, 67 - i * 1.6, 22, 3)) + B(59, 62, 5, 8, c('#c8553d'), 1) + S_('M60.500 62v-6M62.500 62v-7.500', c('#e0a43a'), 1.2);
   } },
 
-  // 5, estimation. Weigh one letter, count in tens: the sack is near enough to a thousand.
-  { w: 250, lamps: [pend(54, 13, 0.75, '#c8553d'), pend(190, 13, 0.75, '#c8553d')], draw(c) {
+  // estimation. Weigh one letter, count in tens: the sack is near enough to a thousand.
+  { unit: 'sd-u3-estimation', w: 250, lamps: [pend(54, 13, 0.75, '#c8553d'), pend(190, 13, 0.75, '#c8553d')], draw(c) {
     return shell(c, 250, { wall: '#5f7f9c', low: '#46637e', tint: '#7090ac' })
       + slate(c, 14, 14, 84, 42) + say(c, 21, 26, '1 letter', 6.4, '#f0dfae') + say(c, 66, 26, '20 g', 6.4, '#f4ecd8') + say(c, 21, 36.500, '1 sack', 6.4, '#f0dfae') + say(c, 62, 36.500, '≈20 kg', 6.4, '#f4ecd8') + S_('M20 40.500H92', c('#f4ecd8'), 0.7) + say(c, 21, 50, 'about 1,000', 7.6, '#ffd98f')
       + B(108, 84, 62, 11, c('#4a5863'), 2) + B(102, 79, 74, 6, c('#8d9aa1'), 1.5) + B(168, 32, 6, 50, c('#4a5863'), 1) + O(171, 26, 13, c('#38424d')) + O(171, 26, 10.8, c('#f6eed9')) + S_('M171 26L176.500 18.500', c('#c8413a'), 1.6) + D('M174 16.200a10 10 0 0 1 6 5.400l-2.800 1.300a7 7 0 0 0 -4.200 -3.800z', c('#9fc49a')) + O(171, 26, 1.4, c('#38424d'))
@@ -68,8 +69,8 @@ export const POST_1 = [
       + who(c, 92, 95, 0.9, { skin: '#a86f48', hair: '#23292e', style: 'turban', top: '#c98a3a', L: '-9 -15', R: '15 -29', beard: true });
   } },
 
-  // 6, from design to a timed answer. The whole plan is on the board, and its narrowest door is ringed; the clock has its forty-five minutes in slices.
-  { w: 250, lamps: [pend(64, 11, 0.7, '#3f7d78'), pend(186, 11, 0.7, '#3f7d78')], draw(c) {
+  // from design to a timed answer. The whole plan is on the board, and its narrowest door is ringed; the clock has its forty-five minutes in slices.
+  { unit: 'sd-u4-design-flow', w: 250, lamps: [pend(64, 11, 0.7, '#3f7d78'), pend(186, 11, 0.7, '#3f7d78')], draw(c) {
     const cut = (a, b, f) => { const p = (k) => `${(Math.sin(k * Math.PI / 30) * 13).toFixed(1)} ${(-Math.cos(k * Math.PI / 30) * 13).toFixed(1)}`; return D(`M0 0L${p(a)}A13 13 0 ${b - a > 30 ? 1 : 0} 1 ${p(b)}z`, c(f)); };
     return shell(c, 250, { wall: '#c98a6b', low: '#a8614b', tint: '#d59a7c' })
       + S_('M66 96L76 66M164 96L154 66M115 96V66', c('#6b4630'), 3) + D('M52 72L58 12H172L178 72z', c('#8a5433')) + D('M56 69L61.500 15H168.500L174 69z', c('#2f5f86'))
@@ -81,8 +82,8 @@ export const POST_1 = [
       + B(22, 66, 20, 29, c('#a9683f'), 1) + N(3, (i) => B(24, 69 + i * 8.6, 16, 6.4, c('#c08a55'), 0.6) + O(32, 72.2 + i * 8.6, 0.9, c('#6b4630'))) + G(30, 62, 1, -6, B(-10, -3, 24, 5, c('#eaf2f6'), 2.4) + O(14, -0.500, 2.4, c('#bcd0dc')));
   } },
 
-  // 7, load balancing. Any counter may serve anyone, because what must be remembered lies in one drawer all three reach. The second sorter waits for the day the first one fails.
-  { w: 250, lamps: [pend(56, 12, 0.7, '#e0a43a'), pend(172, 12, 0.7, '#e0a43a')], draw(c) {
+  // load balancing. Any counter may serve anyone, because what must be remembered lies in one drawer all three reach. The second sorter waits for the day the first one fails.
+  { unit: 'sd-u5-scale-out', w: 250, lamps: [pend(56, 12, 0.7, '#e0a43a'), pend(172, 12, 0.7, '#e0a43a')], draw(c) {
     const sorter = (x, y, on) => D(`M${x - 13} ${y}h26l-4 15h-18z`, c(on ? '#4a5863' : '#7c8a92')) + O(x, y + 7.4, 5.2, c('#f6eed9')) + (on ? S_(`M${x} ${y + 7.4}l3.400 -3`, c('#c8413a'), 1.5) : S_(`M${x} ${y + 7.4}v-4.400`, c('#8b8f8c'), 1.2)) + O(x, y + 7.4, 1, c('#23292e'));
     const way = 'M62 48V54Q62 60 74 60H92M62 54Q62 50 92 40M62 54Q64 82 92 80', men = [[114, '#c8553d', { skin: '#d9a27a', hair: '#5a3420', style: 'cap' }], [160, '#3f7d78', { skin: '#8d5a3c', hair: '#1f1a18', style: 'cap' }], [206, '#4b6fa5', { skin: '#c98d62', hair: '#2b2320', style: 'cap', glasses: true }]];
     return shell(c, 250, { wall: '#c9a45e', low: '#9a7638', tint: '#d8b878' })
@@ -94,8 +95,8 @@ export const POST_1 = [
       + men.map(([x], i) => N([2, 3, 2][i], (k) => B(x - 6 + k * 0.8, 67 - k * 1.8, 12, 1.8, c(k % 2 ? '#fbf3df' : '#cfe0dc'), 0.4))).join('');
   } },
 
-  // 8, the edge. At the window copies of the cards many ask for; one door with a porter for the rest; and a board that says who works in which room now.
-  { w: 250, lamps: [pend(58, 11, 0.7, '#c8553d'), pend(158, 11, 0.7, '#c8553d')], draw(c, m) {
+  // the edge. At the window copies of the cards many ask for; one door with a porter for the rest; and a board that says who works in which room now.
+  { unit: 'sd-u6-edge-gateway', w: 250, lamps: [pend(58, 11, 0.7, '#c8553d'), pend(158, 11, 0.7, '#c8553d')], draw(c, m) {
     const nt = night(m), at = [['letters', '4'], ['parcels', '7'], ['money', '2']];
     return shell(c, 250, { wall: '#5d8f86', low: '#437068', tint: '#6d9f96' })
       + pane(c, m, 8, 16, 34, 40) + B(26, 60, 62, 35, c('#c8553d'), 1.5) + N(6, (i) => B(26 + i * 10.4, 22, 5.2, 11, c('#f6eed9'))) + B(26, 21, 62, 3, c('#8f3222'), 1) + N(6, (i) => D(`M${26 + i * 10.4} 33h5.200a2.600 2.600 0 0 1 -5.200 0z`, c('#f6eed9')) + D(`M${31.2 + i * 10.4} 24h5.200v9a2.600 2.600 0 0 1 -5.200 0z`, c('#c8553d'))) + B(27, 36, 2.6, 26, c('#6b4630')) + B(84.4, 36, 2.6, 26, c('#6b4630'))
@@ -105,8 +106,8 @@ export const POST_1 = [
       + slate(c, 170, 20, 60, 52) + T(200, 30.5, 5.6, 'who is where', c('#f0dfae')) + S_('M176 33.500H224', c('#f4ecd8'), 0.6) + at.map(([n, k], i) => say(c, 176, 42.5 + i * 10, n, 5.8, '#f4ecd8') + B(212, 37 + i * 10, 11, 7.4, c(i === 1 ? '#f0c04c' : '#f6eed9'), 0.6) + T(217.5, 42.8 + i * 10, 5.8, k, c('#38424d'))).join('') + S_('M184 72l-5 23M216 72l5 23', c('#6b4630'), 2.6);
   } },
 
-  // 9, rate limiting. The tap gives one token at a time; a full glass runs over, and an empty one means: come back later. Each letter costs a token.
-  { w: 250, lamps: [pend(48, 13, 0.75, '#e0a43a'), pend(206, 13, 0.75, '#e0a43a')], draw(c) {
+  // rate limiting. The tap gives one token at a time; a full glass runs over, and an empty one means: come back later. Each letter costs a token.
+  { unit: 'sd-u7-protect-assemble', w: 250, lamps: [pend(48, 13, 0.75, '#e0a43a'), pend(206, 13, 0.75, '#e0a43a')], draw(c) {
     const coin = (x, y, r = 0) => G(x, y, 1, r, E(0, 0, 4.4, 3, c('#b8842a')) + E(0, -0.9, 4.4, 3, c('#f0c04c')) + E(0, -0.9, 2.6, 1.6, 'none', ` stroke="${c('#b8842a')}" stroke-width=".7"`));
     return shell(c, 250, { wall: '#8a5f78', low: '#6c455d', tint: '#987088' })
       + tube(c, 'M118 -30V8', 7) + B(108, 7, 20, 7, c('#c99a3f'), 1.5) + B(113.5, 13, 9, 7, c('#c99a3f'), 1) + S_('M128 10.500h7M135 6v9', c('#c99a3f'), 2.4) + coin(118, 25, 20) + plate(c, 84, 14, '1 a second', 5.4)
@@ -117,8 +118,8 @@ export const POST_1 = [
       + G(46, 47, 1, -3, sheet(c, -27, -13, 54, 26, '#f6eed9') + pin(c, 0, -11) + T(0, -1.5, 5.4, 'glass empty?', c('#38424d')) + T(0, 7, 5.4, 'come later', c('#a03228')));
   } },
 
-  // 10, cache. Copies stand on the small shelf by the counter, each with its time; the originals are down in the archive, a long way off.
-  { w: 250, lamps: [pend(122, 12, 0.75, '#3f7d78'), { x: 206, y: 62, r: 0, body: (c) => S_('M206 46v6', c('#c99a3f'), 1.6) + B(203, 52, 6, 9, c('#c99a3f'), 1), flame: () => O(206, 64, 3, '#fff6da') }], draw(c) {
+  // cache. Copies stand on the small shelf by the counter, each with its time; the originals are down in the archive, a long way off.
+  { unit: 'sd-u8-cache-fundamentals', w: 250, lamps: [pend(122, 12, 0.75, '#3f7d78'), { x: 206, y: 62, r: 0, body: (c) => S_('M206 46v6', c('#c99a3f'), 1.6) + B(203, 52, 6, 9, c('#c99a3f'), 1), flame: () => O(206, 64, 3, '#fff6da') }], draw(c) {
     return shell(c, 250, { wall: '#b7604d', low: '#8e4536', pat: 's', tint: '#c4705c' })
       + B(28, 18, 74, 46, c('#6b4630'), 1.5) + B(30.5, 20.5, 69, 41, c('#4a2b19')) + [33, 47, 61].map((y, r) => B(29, y, 72, 2.4, c('#a9683f'), 0.5) + N(5, (i) => (r === 1 && i === 3 ? '' : letter(c, 38 + i * 13.6, y - 4.8, 0.78, (i + r) % 3 ? '#fbf3df' : '#f0c04c') + (G(41 + i * 13.6, y - 1.6, 1, 5, B(-4.6, -2.8, 9.2, 5.6, c('#c8413a'), 0.6) + T(0, 1.3, 3.9, '5m', c('#f6eed9'))))))).join('') + plate(c, 65, 14, 'copies', 6)
       + counter(c, 14, 116, 70) + S_('M36 70q0 -6 6 -6t6 6', c('#e0b24a'), 1.2) + D('M35 70q0 -7 7 -7t7 7z', c('#f0c04c')) + O(42, 62.4, 1.3, c('#f0c04c')) + letter(c, 74, 67, 1, '#fbf3df', -8)
@@ -127,8 +128,8 @@ export const POST_1 = [
       + B(162, 30, 64, 11, c('#f6eed9'), 1) + T(194, 38, 7, 'to the archive', c('#38424d')) + letter(c, 172, 46, 0.6, '#fbf3df', 20);
   } },
 
-  // 11, write strategies. One counter, three ways down to the archive: to the shelf and the archive at once; to the shelf, and to the archive later; past the shelf. What lies in the tray can be lost.
-  { w: 250, lamps: [pend(28, 12, 0.7, '#c8553d'), pend(188, 32, 0.65, '#c8553d')], draw(c) {
+  // write strategies. One counter, three ways down to the archive: to the shelf and the archive at once; to the shelf, and to the archive later; past the shelf. What lies in the tray can be lost.
+  { unit: 'sd-u9-write-strategies', w: 250, lamps: [pend(28, 12, 0.7, '#c8553d'), pend(188, 32, 0.65, '#c8553d')], draw(c) {
     const lane = (y, d) => tube(c, d, 5.6) + O(62, y, 4.6, c('#f6eed9'));
     return shell(c, 250, { wall: '#4f6f93', low: '#3a5677', pat: 'd', tint: '#7492b4' })
       + lane(24, 'M62 24H103M84 24Q90 11 104 11H216') + lane(47, 'M62 47H103') + lane(70, 'M62 70H92Q100 70 100 77T110 84H216')
@@ -140,8 +141,8 @@ export const POST_1 = [
       + who(c, 34, 95, 0.96, { skin: '#8d5a3c', hair: '#1f1a18', style: 'bun', top: '#e0a43a', skirt: '#8a4a2e', L: '-9 -16', R: '18 -28' }) + D('M42 70h12v25h-12z', c('#7d4a2c')) + B(39, 68, 18, 4, c('#c08a55'), 1);
   } },
 
-  // 12, eviction and hot keys. When the shelf is full, the copy nobody has asked for the longest goes (its original stays in the archive). Many want the same card: one runs for it, the others wait.
-  { w: 250, lamps: [pend(66, 12, 0.75, '#e0a43a'), pend(182, 12, 0.75, '#e0a43a')], draw(c) {
+  // eviction and hot keys. When the shelf is full, the copy nobody has asked for the longest goes (its original stays in the archive). Many want the same card: one runs for it, the others wait.
+  { unit: 'sd-u10-scaling-caches', w: 250, lamps: [pend(66, 12, 0.75, '#e0a43a'), pend(182, 12, 0.75, '#e0a43a')], draw(c) {
     return shell(c, 250, { wall: '#93a9b5', low: '#6f8895', pat: 'd', tint: '#b4c5ce' })
       + B(46, 16, 70, 50, c('#6b4630'), 1.5) + B(48.5, 18.5, 65, 45, c('#4a2b19')) + [32, 47.5, 63].map((y, r) => B(47, y, 68, 2.2, c('#a9683f'), 0.4) + N(5, (i) => (r === 1 && i === 0 ? '' : B(50.6 + i * 12.8, y - 11, 10.6, 11, c(['#e0b24a', '#8fb0c0', '#9fc49a', '#d9a0a0', '#fbf3df'][(i + r * 2) % 5]), 0.6) + S_(`M${52.6 + i * 12.8} ${y - 7.4}h6.600M${52.6 + i * 12.8} ${y - 4.6}h4.400`, c('#6b5a48'), 0.8)))).join('')
       + who(c, 28, 95, 0.96, { skin: '#c98d62', hair: '#8d9296', style: 'bald', top: '#6f8f5e', legs: '#4a4038', beard: true, L: '-9 -15', R: '16 -39' })
