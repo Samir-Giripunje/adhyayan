@@ -510,6 +510,8 @@
   .d-rows li[data-new] { background: var(--paper-hit); }
   .d-picture-foot { display: flex; align-items: center; gap: 14px; min-height: var(--h-foot); padding: 8px 18px 8px 12px; border-top: 1px solid var(--line); }
   .d-picture-says:first-child { padding-left: 10px; }
+  /* a sequence's names stand on their own ground where the drawing scrolls, so that no message runs through their row */
+  .d-page .d-picture:is([data-large], :has(> [data-testid="desk-goes-on"])) .d-drawing .dg-heads { background: var(--panel); }
   .d-picture-says { flex: 1; font-size: var(--fs-ui); line-height: 1.4; }
   .d-picture-count { margin-right: 6px; color: var(--ink-3); font-variant-numeric: tabular-nums; }
   .d-page .d-step { margin-left: 52px; }

@@ -111,6 +111,8 @@ const theTest = (theme, size) => walk(async (hold) => {
     const first = !drawn.has(item.kind);
     drawn.add(item.kind);
     if (first) await d.both(`${item.kind} in the test`);
+    // a test shows no unit's room beside its questions: the House has its hall there
+    assert.deepEqual(await page.locator('.d-scene:not(.d-scene-unit) [data-testid=nook]:not([data-hall])').count(), 0);
     if (n === 0) { // a note, and nothing chosen
       await page.getByTestId('flag-fab').click();
       await d.both('a note on a question');

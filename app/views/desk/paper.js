@@ -188,7 +188,7 @@ export function DeskPaper({ part, courseId, model }) {
     onward: !it ? { words: busy ? 'Trying your programs …' : part.laterParts ? 'Hand in this part' : 'Hand it in', sign: 'tick', onClick: () => !busy && part.handIn(), no: busy, testid: 'submit-test' }
       : { words: cur + 1 < items.length ? 'Next question' : 'Look it over', onClick: () => stamp(cur + 1), testid: 'test-next' },
   };
-  const scene = { courseId, topicId, at: cur, done: (i) => items[i] && part.done(items[i]), L: { of: items.length === 1 ? 'question' : 'questions', name: title, say: 'answered', steps: items.map((x, i) => ({ key: x.id, title: unmark(rowTitles(items, (y) => askedIn(y, 64))[i]) })) } };
+  const scene = { courseId, topicId, test: true, at: cur, done: (i) => items[i] && part.done(items[i]), L: { of: items.length === 1 ? 'question' : 'questions', name: title, say: 'answered', steps: items.map((x, i) => ({ key: x.id, title: unmark(rowTitles(items, (y) => askedIn(y, 64))[i]) })) } };
   const shared = { part, desk, words, model, scene, profiles: getContent().courses.profiles };
   return html`<${Frame} desk=${desk} bar=${bar} testid="test-runner" facts=${{ 'data-page': 'test', 'data-item': it?.id || null }}>
     ${!it ? html`<${LookOver} ...${shared} />` : isCode(it) ? html`<${PaperProgram} key=${it.id} ...${shared} item=${it} />` : html`<${PaperQuestion} key=${it.id} ...${shared} item=${it} />`}

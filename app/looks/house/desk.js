@@ -58,11 +58,12 @@ export default {
   },
 
   // The unit's own room: small in the bar with all its lamps lit, as its sign; under a short result, and beside words
-  // that have no program, as it is today, with the lamp of this lesson as bright as he has come.
+  // that have no program, as it is today, with the lamp of this lesson as bright as he has come. Where he is tested
+  // (`test`), the hall stands there in every course instead.
   scenes: {
     unit: ({ courseId, topicId }) => html`<${Room} courseId=${courseId} topicId=${topicId} burn="all" />`,
-    rest: ({ courseId, topicId, L, done, play }) => html`<${Room} courseId=${courseId} topicId=${topicId} burn=${lampOf(L, done)}>${play && Laptop(play)}</${Room}>`,
-    beside: ({ courseId, topicId, L, done, end, dark }) => html`<${Room} courseId=${courseId} topicId=${topicId} tall burn=${dark ? 0 : end ? 0.97 : lampOf(L, done)} />`,
+    rest: ({ courseId, topicId, L, done, play, test }) => html`<${Room} courseId=${courseId} topicId=${topicId} hall=${test} burn=${lampOf(L, done)}>${play && Laptop(play)}</${Room}>`,
+    beside: ({ courseId, topicId, L, done, end, dark, test }) => html`<${Room} courseId=${courseId} topicId=${topicId} hall=${test} tall burn=${dark ? 0 : end ? 0.97 : lampOf(L, done)} />`,
   },
 
   // The guide is Diya: 46 × 42, and her flame is at (35, 14). She stands beside his next move.
