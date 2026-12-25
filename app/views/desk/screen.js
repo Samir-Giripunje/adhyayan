@@ -17,6 +17,7 @@ import { onEngine } from '../../py.js';
 import { Item } from './item.js';
 import { useProgram, fileNews } from './use-program.js';
 import { useRun } from './use-run.js';
+import { drawsCharts } from '../../core/run-chart.js';
 import { useCheck, checks, sameStart } from './use-check.js';
 import { typedDone } from './use-prompt.js';
 import { useSpare, seam } from './stage.js';
@@ -301,7 +302,7 @@ export function LessonScreen({ s, les, L, topic, ctx, trial, prompt, stage, root
         earlier=${again && { entries: shownAgain.filter((x) => x.block.type !== 'prose'), from: { title: again.title, href: hrefOf(again), back: s.i - again.i } }}>${questions}</${Asks}>`
     : again ? html`<${Showing} entries=${shownAgain} from=${{ title: again.title, href: hrefOf(again), back: s.i - again.i }} les=${les} topic=${topic} ctx=${ctx} sample=${sample} scene=${scene} />`
     : bare_ ? html`<${Scene} of="beside" ...${scene} />`
-    : html`<div class="d-desk" data-compares=${on(shown === 'file' && !trial && cell.check?.output != null)} data-shows=${shown === 'file' ? 'file' : shown?.startsWith('given') ? 'given' : shown === 'prompt' ? 'prompt' : tools.some((t) => t.id === shown) ? 'tool' : 'picture'}>
+    : html`<div class="d-desk" data-charts=${on(drawsCharts(cell))} data-compares=${on(shown === 'file' && !trial && cell.check?.output != null)} data-shows=${shown === 'file' ? 'file' : shown?.startsWith('given') ? 'given' : shown === 'prompt' ? 'prompt' : tools.some((t) => t.id === shown) ? 'tool' : 'picture'}>
       ${cell && program.ready && html`<${Program} api=${api} program=${program} cell=${cell} mine=${mine} play=${play} running=${running} stale=${text.stale} lit=${wanted_ ? null : lit} hidden=${shown !== 'file'}
         steps=${walk} onSteps=${() => setWalk(!walk)} onRun=${start} onStop=${run.stop} onTyped=${typed} news=${news} after=${fileAfter}
         onFresh=${!mine && !cell.readonly && !trial && text.changed ? () => taken(() => program.take(cell.code)) : null}>${shown === 'file' && row}</${Program}>

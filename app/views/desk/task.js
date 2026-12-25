@@ -4,7 +4,7 @@
 // always was (app/views/runner.js gives the rows and takes the answers).
 import { html, Md, useState, useEffect, useLayoutEffect, useRef, useMemo } from '../../lib.js';
 import { getContent, now } from '../../store.js';
-import { Ic, Key, Mark, Scene } from '../../looks/kit.js';
+import { Ic, Key, Mark, Scene, on } from '../../looks/kit.js';
 import { useCourseStory, unitOfLesson } from '../../looks/data.js';
 import { gradeItem, isAnswered, emptyResponse, unopened } from '../../core/items.js';
 import { isWritten, pointsOf, goodAnswer, selfCheck } from '../../core/written.js';
@@ -21,6 +21,7 @@ import { canRun } from '../../core/alone.js';
 import { useDesk, Frame } from './frame.js';
 import { useProgram } from './use-program.js';
 import { useRun } from './use-run.js';
+import { drawsCharts } from '../../core/run-chart.js';
 import { useCases } from './use-cases.js';
 import { usePrompt } from './use-prompt.js';
 import { seam } from './stage.js';
@@ -231,7 +232,7 @@ function TaskProgram({ row, item, k, runRef, desk, words, prompt, topic, answere
         ${k.seen && !right && html`<h2 class="d-block-name">One way to write it</h2><${Md} class="d-block" src=${ours.says} />${ours.code && html`<${Block} block=${{ type: 'code', lang: 'python', kind: 'python', code: ours.code }} />`}<p class="d-block">Read it until you could say why each line is there. Then write it yourself, without looking.</p>`}`}
       ${side === 'tries' && html`<${Tries} list=${k.tries} starter=${starter} code=${program.now()} item=${item} right=${right} onTake=${take} />`}
     </${Words}><${Seam} />
-    <div class="d-desk" data-cases data-shows=${front === 'file' ? 'file' : front === 'prompt' ? 'prompt' : 'given'}>
+    <div class="d-desk" data-cases data-charts=${on(drawsCharts(cell))} data-shows=${front === 'file' ? 'file' : front === 'prompt' ? 'prompt' : 'given'}>
       ${program.ready && html`<${Program} api=${api} program=${program} cell=${cell} mine=${false} play=${play} running=${running} stale=${text.stale} lit=${wanted ? null : lit} hidden=${front !== 'file'}
         steps=${walk} onSteps=${() => setWalk(!walk)} onRun=${start} onStop=${run.stop} onTyped=${(t) => { program.typed(t); know(); }} onFresh=${text.changed ? () => take(starter) : null}>${front === 'file' && row_}</${Program}>`}
       ${front === 'file' && (show ? html`<${Cases} rows=${show.rows} file=${file} starter=${programOf(item)} sentence=${sentence} old=${text.stale && !!res?.rows} onPoint=${(n) => api.current?.point(n)} />`

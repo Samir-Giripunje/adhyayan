@@ -239,6 +239,32 @@
   .d-said { display: flex; flex-direction: column; }
   .d-said > * { flex: none; }
   .d-page .d-said > .d-printed { flex: 0 1 auto; min-height: calc(var(--rows) * var(--lh-print) + 24px); } /* never less than five lines of it, eight of a long message */
+  /* the chart of a run (views/desk/run-chart.js): between the sentence and the print, never shrunk */
+  .d-page .d-said > .d-runchart.d-drawing { display: block; place-items: normal; flex: none; margin: 0 0 12px; overflow: visible; }
+  .d-runchart { position: relative; }
+  .d-runchart figcaption { display: flex; flex-wrap: wrap; align-items: center; column-gap: 16px; min-height: 26px; font-size: var(--fs-sm); }
+  .d-runchart strong { font-weight: 650; }
+  .d-runchart-key { display: flex; flex-wrap: wrap; gap: 2px 14px; }
+  .d-runchart-key > span { display: inline-flex; align-items: center; gap: 6px; }
+  .d-runchart-key .dg-sw { width: 18px; height: 3px; border-radius: var(--r-2xs); background: var(--sc); }
+  .d-runchart-key .dg-sw { --sc: var(--series-1); } .d-runchart-key .dg-sw.s-1 { --sc: var(--series-2); } .d-runchart-key .dg-sw.s-2 { --sc: var(--series-3); } .d-runchart-key .dg-sw.s-3 { --sc: var(--series-4); }
+  .d-runchart-key:not([data-type="bar"]) .dg-sw.s-1 { background: repeating-linear-gradient(90deg, var(--sc) 0 7px, transparent 7px 10px); }
+  .d-runchart-key:not([data-type="bar"]) .dg-sw.s-2 { background: repeating-linear-gradient(90deg, var(--sc) 0 3px, transparent 3px 6px); }
+  .d-sw-now, .d-sw-before { width: 18px; height: 3px; border-radius: var(--r-2xs); background: var(--series-1); }
+  .d-sw-before { opacity: .38; }
+  .d-runchart-room { display: grid; }
+  .d-runchart-room > p { place-self: center; }
+  .d-runchart .dg-ghost-run { opacity: .34; }
+  .d-runchart .dg-ghost-run rect { fill: none; stroke: var(--sc); stroke-width: 1.5; }
+  .d-runchart[data-waiting] svg { opacity: .34; }
+  @media (prefers-reduced-motion: no-preference) {
+    .d-runchart[data-arrives] .dg-series:not(.dg-ghost-run) { animation: d-runchart-draw calc(var(--dur-4) * 2) ease-out both; }
+    .d-runchart[data-arrives] .dg-ann { animation: d-runchart-mark var(--dur-3) calc(var(--dur-4) * 1.5) ease-out both; }
+  }
+  @keyframes d-runchart-draw { from { clip-path: inset(-12px 100% -12px -12px); } to { clip-path: inset(-12px -160px -12px -12px); } }
+  @keyframes d-runchart-mark { from { opacity: 0; } }
+  .d-page .d-said > .d-runchart ~ .d-printed { min-height: calc(min(var(--rows), 4) * var(--lh-print) + 24px); }
+
   .d-read { scroll-padding: 24px 0 30px; } /* what is brought into view stands clear of the soft edges */
   .d-printed { scroll-padding: 58px 0 46px; } /* the lines that stay lie on nothing he goes to with the keyboard */
   .d-trace-end { position: sticky; bottom: 0; }

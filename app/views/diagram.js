@@ -117,7 +117,7 @@ function SequenceSvg({ L, ctx }) {
     ${(L.faults || []).map((f) => html`<${FaultMark} key=${f.key} f=${f} on=${ctx.fault === f.id} onPick=${ctx.onFault} />`)}`;
 }
 
-function ChartSvg({ L, ctx, spec }) {
+export function ChartSvg({ L, ctx, spec }) {
   const [tip, setTip] = useState(null);
   const p = L.plot;
   const all = L.series.flatMap((s) => (s.bars ? s.bars.map((b) => ({ x: b.x + b.w / 2, y: b.y, s, v: b.v, xv: spec.x?.categories?.[b.xi] ?? b.xi })) : s.points.map((q, i) => ({ x: q.x, y: q.y, s, v: s.data[i][1], xv: s.data[i][0] }))));
@@ -137,6 +137,10 @@ function ChartSvg({ L, ctx, spec }) {
     <line class="dg-axis" x1=${p.x} x2=${p.x + p.w} y1=${L.baseline} y2=${L.baseline} />
     <text class="dg-atitle" x=${p.x - 4 < 0 ? 0 : 2} y="16">${L.yTitle}</text>
     <text class="dg-atitle" x=${p.x + p.w} y=${L.height - 6} text-anchor="end">${L.xTitle}</text>
+    ${(L.ghosts || []).map((g, i) => html`<g class=${cx('dg-series dg-ghost-run', `s-${g.k % 4}`)} key=${`g${i}`} aria-hidden="true">
+      ${g.d && html`<path class="dg-line" d=${g.d} />`}
+      ${g.bars && g.bars.map((b) => html`<rect x=${b.x} y=${b.y} width=${b.w} height=${b.h} rx="3" />`)}
+    </g>`)}
     ${L.series.map((s, k) => html`<g ...${itemProps(s.key, ctx, k)} class=${cx('dg-item dg-series', `s-${k % 4}`, ctx.lit.has(s.key) && 'is-lit')} key=${s.key}>
       ${s.area && html`<path class="dg-area" d=${s.area} />`}
       ${s.d && html`<path class="dg-line" d=${s.d} />`}

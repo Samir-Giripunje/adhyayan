@@ -383,6 +383,35 @@ There is no total word cap and no step count: the format sets the screens, and e
 - The starter and the solution `import` the file themselves. Put nothing in a given file that the learner is meant to work out: they can open it.
 - **A package.** A given file's name may hold one folder (`stall/money.py`), and so may the learner's `file` (`stall/receipt.py`); each such folder gets an empty `__init__.py`, so `from .money import label` works. The learner's file is then never run as a script: `run` names a given program outside the folder (`till.py`) that imports it, and Run starts that program. A file in a folder needs `run`. Tests import the module by its dotted name (`import stall.receipt`); the package's modules are forgotten between the program and the tests and between runs.
 
+**A chart of the run.** A given `.py` file can hand the app a chart of what the learner's program just did. It is drawn under the result, over the printed lines, and the chart of the run before stays behind it, faint. The learner's own file needs nothing: the given file calls it from the function their program already calls. Write these lines in the given file, as they are:
+
+```python
+import sys
+
+def chart(spec):   # the run's chart, inside Adhyayan; in a terminal this does nothing
+    show = getattr(sys, "adhy_chart", None)
+    if show:
+        show(spec)
+```
+
+and call it with the data, after the work is done:
+
+```python
+    chart({"type": "line", "title": "Free seats, minute by minute",
+           "alt": f"Free seats with a hold of {hold} minutes. The last seat was sold at {sold_out}.",
+           "x": {"label": "after 10:00", "unit": "min"},
+           "y": {"label": "still free", "unit": "seats"},
+           "series": [{"label": "free seats", "points": points}]})
+```
+
+- The dict is the `spec` of a `chart` diagram (`type` `line`, `area` or `bar`; `x`, `y`; `series` with `points` or `values`; `annotations`), plus `alt` (needed: what a screen reader and *In words* say, at most 400 characters, so put the run's own figure in it) and `title` (at most 60).
+- Up to 4 series and 2,000 points a series; a long line is thinned before it is drawn and a sharp drop stays where it was. At most 8 annotations.
+- **The last call of a run is its chart.** A program that runs two cases shows the second.
+- A run that ends in an error, is stopped, or ends with `sys.exit(1)` has no chart. Nothing is printed, and a check never sees the chart: do not check one.
+- *The run before* is shown only when `type`, the axis labels, units and categories are the same, so keep them fixed and let only the numbers (and the title, if you like) change. Fix `y.max` when the scale has a natural top.
+- The chart is small (about 150 to 190 px of drawing): two series read well, four seldom do.
+- `tools/stock-check.mjs` runs the cell and says what is wrong with a chart the app could not draw.
+
 **A real database (`import sqlite3`)**: cells, code items, their tests and labs can use Python's `sqlite3`. The app loads it only for a program that names `sqlite3` (prelude, code or a test), from its own files, so nothing comes from the network and other lessons start as fast as before. The app has SQLite 3.39.0; no other package can be imported.
 
 - **What a run leaves behind.** In practice and tests every Run, every check and the hand-in start in an empty folder holding only the given files. In a lesson's cells the files a program wrote stay, so a later cell may read what an earlier one wrote (nothing to ask for), until Python restarts. Everywhere, database connections are closed after each run, so a forgotten `commit` never leaves the next one "database is locked".

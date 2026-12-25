@@ -268,6 +268,11 @@
   }
   .d-desk[data-spare] { grid-template-rows: minmax(0, min(var(--share, max(46%, min(54%, 100% - 370px))), calc(var(--program) + var(--more) * var(--lh-code)))) minmax(0, auto) minmax(150px, 1fr); }
   .d-desk[data-compares] { --share: 46%; } /* what it should print stands there already, and wants its lines */
+  /* a screen whose given files draw the run (data-charts): the program gives its empty lines to the result, from the
+     start, so that nothing moves when the chart comes */
+  .d-desk[data-charts][data-shows="file"] { grid-template-rows: minmax(0, min(var(--share, max(40%, min(52%, 100% - 420px))), calc(var(--program) + var(--lh-code) / 2))) minmax(0, 1fr); }
+  .d-desk[data-charts] .d-sentence { margin-bottom: 10px; }
+  .d-desk[data-charts] .d-said { padding-top: 14px; }
   /* a long program (data-long: views/desk/editor.js): Run stands over it, and until it has run it has the height, with
      the empty result as a strip under it */
   .d-desk[data-long][data-shows="file"] { grid-template-rows: minmax(0, min(var(--share, max(46%, min(54%, 100% - 370px))), calc(var(--program) + var(--more) * var(--lh-code)))) minmax(0, 1fr); }
