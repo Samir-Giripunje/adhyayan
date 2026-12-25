@@ -82,9 +82,9 @@
   :root[data-look="house"] .pg-opening .md > :last-child { margin: 0; }
   :root[data-look="house"] .pg-side .lk-lamps li[data-kind="extra"] .lk-row { min-height: 40px; }
   /* a lesson beside the way says so next to its title, and keeps the course's line under it, read or not */
-  :root[data-look="house"] .pg-side li[data-kind="extra"] .lk-text :is(b, .lk-note) { display: inline; }
-  :root[data-look="house"] .pg-side li[data-kind="extra"] .lk-note { margin-left: var(--sp-2); color: var(--ink-3); position: static; width: auto; height: auto; overflow: visible; clip-path: none; white-space: nowrap; }
-  :root[data-look="house"] .pg-side li[data-kind="extra"] .lk-row .lk-line { display: block; }
+  :root[data-look="house"] .pg-side li[data-kind="extra"] .lk-text { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: var(--sp-2); }
+  :root[data-look="house"] .pg-side li[data-kind="extra"] .lk-note { color: var(--ink-3); position: static; width: auto; height: auto; overflow: visible; clip-path: none; white-space: nowrap; }
+  :root[data-look="house"] .pg-side li[data-kind="extra"] .lk-row .lk-line { display: block; flex-basis: 100%; }
   :root[data-look="house"] .pg-trail { display: flex; align-items: center; justify-content: space-between; }
   :root[data-look="house"] .pg-can { list-style: none; margin: var(--sp-4) 0 0; padding: 0; }
   :root[data-look="house"] .pg-can li { display: flex; gap: var(--sp-3); padding: var(--sp-2_5) 0; border-top: 1px solid var(--line); line-height: 1.5; }
