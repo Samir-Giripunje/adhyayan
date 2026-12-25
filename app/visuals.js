@@ -457,7 +457,8 @@ function NearCellsBody({ P, onState }) {
   const reset = () => { change(fresh); announce(); };
   const gate = useOpens();
   const asleep = (k) => gate.shut(P.waits[k]);
-  const why = (k) => asleep(k) && html`<${Why} why=${gate.why} />`;
+  // said once above the controls, however many sleep: said on each, it pushes the last reading off the map's side
+  const someAsleep = P.controls.some((k) => asleep(k));
   const woke = (k) => (gate.woke(P.waits[k]) ? '' : undefined);
   const atStart = s.at === P.start && s.around === P.around && s.split === P.split && s.size === P.size;
 
@@ -550,9 +551,10 @@ function NearCellsBody({ P, onState }) {
       <div class="nc-side">
         <p class="nc-hint" data-testid="nc-hint" data-gone=${s.moved ? '' : undefined}>Drag the dot, or use the arrow keys</p>
         ${P.controls.length > 0 && html`<div class="nc-controls">
-          ${has('around') && html`<button type="button" class="nc-switch" aria-pressed=${s.around} data-testid="nc-around" data-woke=${woke('around')} disabled=${asleep('around')} onClick=${() => flip('around')}><i aria-hidden="true"></i>the squares around${why('around')}</button>`}
-          ${has('split') && html`<button type="button" class="nc-switch" aria-pressed=${s.split} data-testid="nc-split" data-woke=${woke('split')} disabled=${asleep('split')} onClick=${() => flip('split')}><i aria-hidden="true"></i>split crowded squares${why('split')}</button>`}
-          ${has('size') && !s.split && html`<div class="nc-sizes"><span class="nc-name" id=${`${id}-size`}>Side of a square${why('size')}</span>
+          ${someAsleep && html`<p class="nc-why"><${Why} why=${gate.why} /></p>`}
+          ${has('around') && html`<button type="button" class="nc-switch" aria-pressed=${s.around} data-testid="nc-around" data-woke=${woke('around')} disabled=${asleep('around')} onClick=${() => flip('around')}><i aria-hidden="true"></i>the squares around</button>`}
+          ${has('split') && html`<button type="button" class="nc-switch" aria-pressed=${s.split} data-testid="nc-split" data-woke=${woke('split')} disabled=${asleep('split')} onClick=${() => flip('split')}><i aria-hidden="true"></i>split crowded squares</button>`}
+          ${has('size') && !s.split && html`<div class="nc-sizes"><span class="nc-name" id=${`${id}-size`}>Side of a square</span>
             <div class="nc-steps" role="radiogroup" aria-labelledby=${`${id}-size`}>${P.sizes.map((z) => html`<button type="button" role="radio" aria-checked=${z === s.size} tabindex=${z === s.size ? 0 : -1} data-testid="nc-size" data-size=${z} data-woke=${woke('size')} disabled=${asleep('size')} onClick=${() => pick(z)} onKeyDown=${sizeKey}>${ncSizeName(z)}</button>`)}</div></div>`}
         </div>`}
         <dl class="nc-read" data-testid="nc-read">

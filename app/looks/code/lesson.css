@@ -748,7 +748,7 @@
      works, what keeps. */
   .d-drawing { --dg-hot: var(--is-now); --series-1: var(--syn-number); --series-2: var(--syn-name); --series-3: var(--syn-text); --series-4: var(--syn-keyword); }
   /* one series alone is what the program came to; two that are compared are orange and blue, and lessons call them so */
-  .d-picture > .d-drawing:not(:has(.s-1)) { --series-1: var(--is-now); }
+  :is(.d-picture > .d-drawing, .d-small-drawing):not(:has(.s-1)) { --series-1: var(--is-now); }
   .d-drawing .dg-box { fill: var(--panel); stroke: var(--line-2); stroke-width: 1.2; }
   .d-page .d-said > .d-runchart.d-drawing { padding: 8px 14px 4px; border-radius: var(--r-paper); background: var(--print); }
   .d-drawing .dg-label { font-size: 13.5px; }

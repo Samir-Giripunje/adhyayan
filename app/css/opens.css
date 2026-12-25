@@ -32,8 +32,9 @@
 }
 /* inside the map's switches the words take a line of their own */
 @layer looks {
-  .d-page .nc-switch:has(> .d-why-waits) { flex-wrap: wrap; }
-  .d-page .nc-switch > .d-why-waits, .d-page .nc-name > .d-why-waits { flex-basis: 100%; display: block; margin-left: 0; }
+  .d-page .nc-why { margin: calc(-1 * var(--sp-2)) 0 calc(-1 * var(--sp-2)); color: var(--ink-3); font-size: var(--fs-xs); line-height: 1.2; }
+  .d-page .nc-why > .d-why-waits { display: block; margin-left: 0; }
+  .d-page .nc-switch:disabled { opacity: .5; cursor: default; }
   .d-page .nc-steps button:disabled { opacity: .5; cursor: default; }
 }
 @layer looks {
