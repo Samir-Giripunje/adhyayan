@@ -723,8 +723,9 @@
             "required": ["label"],
             "properties": {
               "label": { "type": "string", "minLength": 1, "maxLength": 60},
-              "points": { "type": "array", "maxItems": 40, "items": { "type": "array", "items": { "type": "number" }, "minItems": 2, "maxItems": 2} },
-              "values": { "type": "array", "maxItems": 40, "items": { "type": "number" } }
+              "points": { "type": "array", "maxItems": 100, "items": { "type": "array", "items": { "type": "number" }, "minItems": 2, "maxItems": 2} },
+              "values": { "type": "array", "maxItems": 100, "items": { "type": "number" } },
+              "before": { "type": "boolean", "description": "Bar chart: how it was before, drawn pale beside today's. The first before goes with the first other series." }
             },
             "additionalProperties": false,
             "oneOf": [{ "required": ["points"] }, { "required": ["values"] }]
@@ -742,6 +743,7 @@
               "y": { "type": "number" },
               "series": { "type": ["string", "integer"] },
               "label": { "type": "string", "minLength": 1, "maxLength": 80},
+              "opens": { "const": "answered", "description": "A marked bar that waits for the question on its screen." },
               "step": {
                 "type": "integer",
                 "minimum": 1,
@@ -751,7 +753,13 @@
             },
             "additionalProperties": false
           }
-        }
+        },
+        "markers": { "type": "array", "minItems": 1, "maxItems": 4, "description": "Limits: dashed lines with their names. y a level; x a moment (line charts with a number axis).", "items": { "type": "object", "required": ["label"], "properties": { "x": { "type": "number" }, "y": { "type": "number" }, "label": { "type": "string", "minLength": 1, "maxLength": 60 } }, "additionalProperties": false, "oneOf": [{ "required": ["x"] }, { "required": ["y"] }] } },
+        "stacked": { "type": "boolean", "description": "Bar chart: the series are parts of one bar." },
+        "total": { "type": "number", "description": "With stacked: the whole." },
+        "rest": { "type": "string", "minLength": 1, "maxLength": 40, "description": "With total: the name of what is left open." },
+        "scale": { "const": "log", "description": "A log value axis. Times given in ns, µs, ms or s are said in the unit that suits each value." },
+        "lying": { "type": "boolean", "description": "Bar chart: the bars lie down (long names, many bars)." }
       },
       "additionalProperties": false
     },
@@ -933,6 +941,7 @@
         "title": { "type": "string", "minLength": 1, "maxLength": 80},
         "caption_md": { "$ref": "#/$defs/md" },
         "alt": { "type": "string", "minLength": 20, "maxLength": 400, "description": "What a screen-reader user should understand from the diagram." },
+        "opens": { "const": "answered", "description": "A chart that would give the answer away waits for the question on its screen." },
         "spec": { "type": "object" },
         "start": { "type": "integer", "minimum": 1, "maximum": 12, "description": "Flow, sequence or memory: open at this step (1-based) with Next line / Back, instead of the final state. See app/core/diagram.js (playIssues)." },
         "pauses": {

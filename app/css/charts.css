@@ -1,0 +1,23 @@
+/* What a chart of a lesson has beside lines and bars (app/views/chart-marks.js): a number on each bar, a limit as a
+   dashed line with its name, stacked parts, what is left of a whole, a pale bar from before, a bar that waits. Roles only,
+   so both looks draw it in their own colours. */
+@layer components {
+  .dg-val { font-size: var(--fs-sm); font-weight: var(--fw-semibold); fill: var(--text); }
+  .dg-val-soft { font-weight: var(--fw-medium); fill: var(--text-2); }
+  .dg-val-in { paint-order: stroke; stroke: var(--bg-1); stroke-width: 3; stroke-linejoin: round; }
+  .dg-row text, .d-drawing .dg-row text { font-family: var(--sans); fill: var(--text-2); }
+  .dg-limit line { stroke: var(--is-limit, var(--text-2)); stroke-width: 1.6; stroke-dasharray: 7 4; }
+  .dg-ann-bar .dg-atext { font-weight: var(--fw-semibold); }
+  .dg-limit text { font-size: var(--fs-xs); font-weight: var(--fw-medium); fill: var(--text); }
+  .dg-series.dg-before { --sc: var(--is-rest, var(--text-3)); }
+  .dg-series.dg-before .dg-bar, .dg-sw.dg-was { fill: color-mix(in oklab, var(--is-rest, var(--text-3)) 24%, transparent); stroke: var(--is-rest, var(--text-3)); stroke-width: 1.2; }
+  .dg-legend[data-type="bar"] .dg-sw.dg-was { background: color-mix(in oklab, var(--is-rest, var(--text-3)) 24%, transparent); border: 1.5px solid var(--is-rest, var(--text-3)); }
+  .dg-series.dg-part-of .dg-bar { fill: color-mix(in oklab, var(--sc) 34%, transparent); stroke: var(--sc); stroke-width: 1.6; }
+  .dg-legend[data-stacked] .dg-sw:not(.dg-rest-sw) { background: color-mix(in oklab, var(--sc) 34%, transparent); border: 2px solid var(--sc); }
+  .dg-remains { fill: none; stroke: var(--text-3); stroke-width: 1.4; stroke-dasharray: 5 4; }
+  .dg-legend .dg-sw.dg-rest-sw { width: 12px; height: 12px; border-radius: var(--r-2xs); background: none; border: 1.5px dashed var(--text-3); }
+  .dg-bar.dg-asleep, .dg-series .dg-bar.dg-asleep { fill: none; stroke: var(--text-3); stroke-width: 1.4; stroke-dasharray: 4 4; }
+  .d-drawing > [data-woke] { display: flex; flex-direction: column; align-items: center; }
+  .dg-ann-bar[data-woke] { animation: dg-wake var(--dur-blink) var(--ease-out) 2; }
+  @keyframes dg-wake { 40% { opacity: .25; } }
+}
