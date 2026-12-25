@@ -6,6 +6,7 @@
 import { html, useState, useEffect, useRef, useMemo, cx } from './lib.js';
 import { shardParams, shardState, shardVars, shardLayout, ruleOf, askKey, askedWords, placedWords, counted, boxName } from './core/shards.js';
 import { Button } from './views/kit.js';
+import { useOpens, Why } from './opens.js';
 
 export function ShardBoxes({ params = {}, onState, narrow }) {
   const [P, wrong] = useMemo(() => { try { return [shardParams(params), null]; } catch (e) { return [null, e.message]; } }, [params]);
@@ -17,6 +18,8 @@ function ShardBody({ P, onState, narrow }) {
   const start = () => ({ rule: P.rules[0].id, ask: null, log: {}, seen: [P.rules[0].id] });
   const [s, setS] = useState(start);
   const touched = useRef(false), first = useRef(true);
+  const gate = useOpens();
+  const woke = (x) => (gate.woke(x) ? '' : undefined);
   const tried = s.ask ? (s.log[askKey(s.ask)] || []).length : 0;
   const vars = shardVars(P, s.rule, s.ask, tried, s.seen.length);
   useEffect(() => { onState?.(vars, touched.current && !first.current); first.current = false; }, [s.rule, askKey(s.ask), tried, s.seen.length]);
@@ -45,11 +48,11 @@ function ShardBody({ P, onState, narrow }) {
 
   return html`<div class="gv gv-shards" data-testid="shard-boxes" data-rule=${rule.id} data-asking=${s.ask ? '' : undefined}>
     <div class="sb-rules" role="group" aria-label="Which rule places them">
-      ${P.rules.map((r) => html`<button type="button" class="sb-rule" key=${r.id} data-testid="sb-rule" data-id=${r.id} aria-pressed=${r.id === rule.id} onClick=${() => go({ rule: r.id })}>${r.label}</button>`)}
+      ${P.rules.map((r) => html`<button type="button" class="sb-rule" key=${r.id} data-testid="sb-rule" data-id=${r.id} aria-pressed=${r.id === rule.id} data-woke=${woke(r)} disabled=${gate.shut(r)} onClick=${() => go({ rule: r.id })}>${r.label}${gate.shut(r) && html`<${Why} why=${gate.why} />`}</button>`)}
     </div>
     <p class="sb-how">${rule.how}</p>
     ${P.questions.length > 0 && html`<div class="sb-questions" role="group" aria-label="Questions to ask"><span class="sb-ask-l">Ask for</span>
-      ${P.questions.map((x) => html`<button type="button" class="sb-q" key=${x.id} data-testid="sb-question" data-id=${x.id} aria-pressed=${s.ask?.q === x.id} onClick=${() => go({ ask: s.ask?.q === x.id ? null : { q: x.id } })}>${x.label}</button>`)}
+      ${P.questions.map((x) => html`<button type="button" class="sb-q" key=${x.id} data-testid="sb-question" data-id=${x.id} aria-pressed=${s.ask?.q === x.id} data-woke=${woke(x)} disabled=${gate.shut(x)} onClick=${() => go({ ask: s.ask?.q === x.id ? null : { q: x.id } })}>${x.label}${gate.shut(x) && html`<${Why} why=${gate.why} />`}</button>`)}
     </div>`}
     <svg class="sb-svg" viewBox=${`0 0 ${L.W} ${L.H}`} role="group" aria-label=${`${counted(P.chips.length, P.chipWord)} in ${counted(st.there.length, P.boxWord)}, placed ${rule.label.toLowerCase()}.`}>
       ${!narrow && html`<g class="sb-wires" aria-hidden="true">

@@ -43,7 +43,7 @@ test('a walk, a hidden row and a button that wait for the answer, both looks, ke
   for (const look of LOOKS) { await d.look(look); await d.check(`scan, ${look}`); }
   await d.go(2);
   assert.equal(await btn(page, 'off').isDisabled(), true);
-  assert.equal(await page.locator('.rr-why:visible').innerText(), 'after your guess');
+  assert.match(await btn(page, 'off').innerText(), /after your guess/);
   await btn(page, 'add').click();
   await shot(page, 'page-asleep');
   await page.getByTestId('guess-skip').click();

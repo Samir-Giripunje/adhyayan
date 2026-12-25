@@ -5,7 +5,7 @@
 // part that would give the screen's question away waits for it (opens: "answered", app/opens.js).
 import { html, useState, useEffect, useLayoutEffect, useMemo, useRef, cx } from './lib.js';
 import { rowsParams, rowsState, rowsVars, rowsSaid, canDo, places, markAt } from './core/rows.js';
-import { useOpens } from './opens.js';
+import { useOpens, Why } from './opens.js';
 import { quietMotion } from './motion.js';
 import { Button } from './views/kit.js';
 
@@ -53,8 +53,7 @@ function RowsBody({ P, memo, onState, narrow }) {
   return html`<div class="gv gv-rows" data-testid="rows" data-lie=${P.lie ? '' : undefined} data-lists=${s.lists.length} data-narrow=${narrow ? '' : undefined} ref=${box}>
     ${(buttons.length > 0) && html`<div class="rr-acts" role="group" aria-label="What to do">
       ${buttons.map((a) => { const shut = opens.shut(a); return html`<span class="rr-actw" key=${a.id}>
-        <${Button} size="sm" data-testid="rr-act" data-id=${a.id} data-woke=${opens.woke(a) ? '' : undefined} disabled=${shut || !canDo(P, s, a)} onClick=${() => press([...log, a.id])}>${a.label}</${Button}>
-        ${shut && html`<span class="rr-why">${opens.why}</span>`}</span>`; })}
+        <${Button} size="sm" data-testid="rr-act" data-id=${a.id} data-woke=${opens.woke(a) ? '' : undefined} disabled=${shut || !canDo(P, s, a)} onClick=${() => press([...log, a.id])}>${a.label}${shut && html`<${Why} why=${opens.why} />`}</${Button}></span>`; })}
       <${Button} size="sm" variant="ghost" icon="undo" data-testid="rr-reset" disabled=${!log.length} onClick=${() => press([])}>Start again</${Button}>
     </div>`}
     ${buttons.length > 0 && html`<p class="rr-says" role="status" aria-live="polite" data-testid="rr-says">${s.says ? html`<b>${s.says.head}</b> ${s.says.say}` : html`<span class="rr-hint">Nothing has been done yet.</span>`}</p>`}

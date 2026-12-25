@@ -152,9 +152,10 @@ export function LessonScreen({ s, les, L, topic, ctx, trial, prompt, stage, root
   const answered = !turn ? true : byRun ? (closed && (isDone || program_)) : phase === 'done';
   const thenPhase = then && answered ? phaseOf(then, !!s.then.guess, les.turn(s, true)) : null;
   facts.question = phase && phase !== 'done' ? phase : thenPhase && thenPhase !== 'done' ? thenPhase : null;
-  const drawn = pictures.map((p) => picturePhase(p.block, les.pic(p.block)));
+  const waiting = (b) => b.opens === 'answered' && !answeredOf(turn, guess, saved); // (opens.js: nothing to do with it yet)
+  const drawn = pictures.map((p) => (waiting(p.block) ? null : picturePhase(p.block, les.pic(p.block))));
   facts.picture = drawn.find(Boolean) || null;
-  facts.tries = tools.some((t) => tried_.open(t.block)) || pictures.some((p) => faultsOpen(p.block, les.pic(p.block)));
+  facts.tries = tools.some((t) => !waiting(t.block) && tried_.open(t.block)) || pictures.some((p) => faultsOpen(p.block, les.pic(p.block)));
   facts.first = desk[0]?.kind === 'picture' ? 'picture' : null;
   const move = nextMove(steps, facts);
   const lit = litKey(move, facts);
@@ -186,7 +187,7 @@ export function LessonScreen({ s, les, L, topic, ctx, trial, prompt, stage, root
   const shown = tabs.some((t) => t.id === front) ? front : tabs[0]?.id;
   // a picture that has been seen to its end makes room for the program
   // his next move is behind another tab: that tab is lit, and the guide stands there
-  const holds_ = { run: 'file', edit: 'file', line: 'file', type: typing ? 'prompt' : 'file', step: pictures.find((p, i) => drawn[i] === 'step')?.id, try: tools.find((t) => tried_.open(t.block))?.id }[move];
+  const holds_ = { run: 'file', edit: 'file', line: 'file', type: typing ? 'prompt' : 'file', step: pictures.find((p, i) => drawn[i] === 'step')?.id, try: tools.find((t) => !waiting(t.block) && tried_.open(t.block))?.id }[move];
   const wanted_ = holds_ && holds_ !== shown && !running && tabs.some((t) => t.id === holds_) ? holds_ : null;
   const row = html`<${Tabs} tabs=${tabs} shown=${shown} wanted=${wanted_} onShow=${setFront} folder=${mine ? FOLDER : null} file=${mine ? cell.file : null} onOpen=${program.save}
     onVersion=${async (v, when) => { const f = await readVersion(cell.file, v.id); setOther({ title: `${cell.file}, ${when}`, text: f.text ?? f, words: 'Bring this back', take: () => program.bring(v.id) }); }} />`;

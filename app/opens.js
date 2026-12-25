@@ -33,9 +33,14 @@ export function useOpens() {
   };
 }
 
+// The quiet words inside a button that is asleep.
+export const Why = ({ why }) => html`<small class="d-why-waits">${why}</small>`;
+
+export const Waiting = ({ name, why }) => html`<p class="d-block d-waits" data-testid="opens-waits">${name && html`<b>${name}</b>`}<span>shown ${why}</span></p>`;
+
 // A whole thing that would give the answer away: until then only its name stands there.
 export function Opens({ part, name, children }) {
   const o = useOpens();
-  if (o.shut(part)) return html`<p class="d-block d-waits" data-testid="opens-waits">${name && html`<b>${name}</b>`}<span>shown ${o.why}</span></p>`;
+  if (o.shut(part)) return html`<${Waiting} name=${name} why=${o.why} />`;
   return o.woke(part) ? html`<div data-woke>${children}</div>` : children;
 }

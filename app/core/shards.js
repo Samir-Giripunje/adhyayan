@@ -4,8 +4,8 @@
 // all the boxes. Nothing here states which rule is good: that is for the lesson and the learner.
 
 const KEYS = ['boxes', 'chips', 'rules', 'questions', 'box_word', 'chip_word', 'unit', 'limit', 'count_moves'];
-const RULE_KEYS = ['id', 'label', 'how', 'holds', 'without'];
-const Q_KEYS = ['id', 'label', 'chips', 'every'];
+const RULE_KEYS = ['id', 'label', 'how', 'holds', 'without', 'opens'];
+const Q_KEYS = ['id', 'label', 'chips', 'every', 'opens'];
 export const BOX_MAX = 8, CHIP_MAX = 24;
 
 const text = (v) => (typeof v === 'string' || Number.isFinite(v) ? String(v).trim() : '');
@@ -15,6 +15,10 @@ const short = (v, what, max) => {
   const s = text(v);
   if (!s || s.length > max) throw new Error(`${what} must be 1 to ${max} characters`);
   return s;
+};
+const opening = (v, what) => {
+  if (v != null && v !== 'answered') throw new Error(`${what}: opens can only be "answered"`);
+  return v;
 };
 const only = (o, keys, what) => {
   const extra = Object.keys(o).find((k) => !keys.includes(k));
@@ -70,7 +74,7 @@ export function shardParams(params = {}) {
     }
     const homeless = chipIds.find((c) => at[c] === undefined);
     if (homeless !== undefined) throw new Error(`rule ${label}: ${homeless} is in no box`);
-    return { id, label, how: r.how == null ? '' : short(r.how, `rule ${label}: how`, 90), without, at };
+    return { id, label, how: r.how == null ? '' : short(r.how, `rule ${label}: how`, 90), without, at, opens: opening(r.opens, `rule ${label}`) };
   });
   unique(rules.map((r) => r.id), 'rule');
 
@@ -83,7 +87,7 @@ export function shardParams(params = {}) {
     if (unknown !== undefined) throw new Error(`question ${id}: ${unknown} is not one of the chips`);
     unique(want, `question ${id}: chip`);
     if (!want.length && !q.every) throw new Error(`question ${id}: name its chips, or say "every": true`);
-    return { id, label: short(q.label, `question ${id}: label`, 40), chips: chipIds.filter((c) => want.includes(c)), every: !!q.every };
+    return { id, label: short(q.label, `question ${id}: label`, 40), chips: chipIds.filter((c) => want.includes(c)), every: !!q.every, opens: opening(q.opens, `question ${id}`) };
   });
   unique(questions.map((q) => q.id), 'question');
 
