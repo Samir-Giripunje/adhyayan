@@ -1,7 +1,7 @@
 // The addresses of a paper: before it, while it runs, what came of it, and the questions to try again. What is asked and
 // what is written down stands here and in app/views/paper.js; the pages are the desk's (app/views/desk/paper.js, paper-end.js).
 import { html, useState, useEffect } from '../lib.js';
-import { useStore, emit, emitMany, todayIndex, now, getState } from '../store.js';
+import { useStore, emit, emitMany, todayIndex, now, getState, activeCourse } from '../store.js';
 import { assemblePaper, partItems, topicMinutes } from '../core/blueprint.js';
 import { obligations, sizePart, partMinutes, papersFor, retestOf, secondTryOf, handedIn } from '../core/obligations.js';
 import { unitTestState, testLine, needWords } from '../core/unittest.js';
@@ -21,7 +21,8 @@ import { DeskIntro, DeskPartDone, DeskResult, DeskRecap } from './desk/paper-end
 import { Note, Waiting } from './desk/note.js';
 import { nextWay, wayTo } from './desk/ways.js';
 
-const courseOfPaper = (content, p) => courseOfTopic(content, p.manifest.topics[0]?.id) || getState().settings.course;
+// (a paper may be opened before any course was chosen: then it is in the course the app would offer)
+const courseOfPaper = (content, p) => courseOfTopic(content, p.manifest.topics[0]?.id) || getState().settings.course || activeCourse();
 
 // The end of a unit, a retest after it, and the second try at a lesson's writing: no clock and no hand-in by itself,
 // stopping between lessons is normal, and the page says so. Every other paper has a clock.
@@ -181,8 +182,9 @@ function finishAnalysis(p, a) {
 
 export function ResultPage({ attempt, retry, only }) {
   const r = useAnalysis(attempt);
+  const { content } = useStore();
   if (!r.p) return html`<${Nowhere}>This test is not here any more.</${Nowhere}>`;
-  if (!r.ready) return html`<${Waiting} courseId=${getState().settings.course} place=${{ name: PAPER_TITLE[r.p.kind] || 'Test' }} words="Looking at your answers" />`;
+  if (!r.ready) return html`<${Waiting} courseId=${courseOfPaper(content, r.p)} place=${{ name: PAPER_TITLE[r.p.kind] || 'Test' }} words="Looking at your answers" />`;
   const { p, a, model, courseId } = r;
   if (p.status !== 'done') return html`<${DeskPartDone} p=${p} model=${model} lookup=${r.lookup} partNo=${p.parts.reduce((n, x, i) => (x.submittedDay != null ? i : n), 0)} courseId=${courseId} way=${nextWay(courseId)} timed=${!isGentle(p)} />`;
   if (retry) return html`<${ReviewPass} key=${attempt} r=${r} only=${only} />`;
