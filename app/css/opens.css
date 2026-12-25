@@ -17,7 +17,7 @@
   .d-page .d-read > .d-earlier .d-from { padding-block: var(--sp-1); }
   .d-page .d-read > .d-earlier .d-pieces-again table :is(th, td) { padding: var(--sp-0_5) var(--sp-3); line-height: 1.35; }
   .d-page .d-read > .d-earlier .d-small-drawing { padding: 0; margin: 0; }
-  .d-page .d-read > .d-earlier .d-again-tool > .d-tool { padding: 0; border: 0; background: none; box-shadow: none; }
+  .d-page .d-read > .d-earlier .d-again-tool > .d-tool { padding: 0; border: 0; border-radius: var(--r-sm); background: none; box-shadow: none; }
   .d-page .d-read > .d-earlier .d-picture-name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .d-page .d-read > .d-earlier .gv-shards { gap: var(--sp-1_5); }
   .d-page .d-read > .d-earlier :is(.sb-rule, .sb-q) { min-height: var(--sp-8); padding-block: 0; }
@@ -27,4 +27,13 @@
 @layer looks {
   .d-page :is(.d-picture, .d-tool) > .d-waits { flex: 1 1 0; display: flex; flex-direction: column; align-items: center; justify-content: center; margin: var(--sp-6); border-radius: var(--r-md); font-size: var(--fs-base); color: var(--ink-2); }
   .d-page :is(.d-picture, .d-tool) > .d-waits::before { content: "?"; margin-bottom: var(--sp-3); font-size: var(--fs-4xl); line-height: 1; color: var(--ink-3); }
+}
+/* inside the map's switches the words take a line of their own */
+@layer looks {
+  .d-page .nc-switch:has(> .d-why-waits) { flex-wrap: wrap; }
+  .d-page .nc-switch > .d-why-waits, .d-page .nc-name > .d-why-waits { flex-basis: 100%; display: block; margin-left: 0; }
+  .d-page .nc-steps button:disabled { opacity: .5; cursor: default; }
+}
+@layer looks {
+  .d-page button[data-testid^="round-"]:disabled { opacity: .5; cursor: default; }
 }
