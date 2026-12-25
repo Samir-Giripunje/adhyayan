@@ -70,7 +70,12 @@ for (const look of LOOKS) {
         (await import('./app/py.js')).useEngine(real);
       });
       const run = runner(page);
-      assert.match(await run('dot', 0, 'Rs 5'), /Rs 5/);
+      await run('dot', 0, 'Rs 5');
+      // once Python has been asked about checks too (the task has none), the printout still stands and no check is spoken of
+      await page.waitForFunction(() => document.querySelector('.d-result')?.textContent.includes('It ran to the end and printed 1 line'));
+      const ran = await page.locator('.d-result').innerText();
+      assert.match(ran, /Rs 5/);
+      assert.doesNotMatch(ran, /checks?\b/i);
       const stopped = await run('plain', 1, 'ZeroDivisionError');
       assert.match(stopped, /Rs 7/);
       assert.match(stopped, /stall\/receipt\.py|line 3/);
@@ -97,7 +102,12 @@ for (const look of LOOKS) {
     try {
       await show(page, look);
       const run = runner(page);
-      assert.match(await run('dot', 0, 'Rs 5'), /Rs 5/);
+      await run('dot', 0, 'Rs 5');
+      // once Python has been asked about checks too (the task has none), the printout still stands and no check is spoken of
+      await page.waitForFunction(() => document.querySelector('.d-result')?.textContent.includes('It ran to the end and printed 1 line'));
+      const ran = await page.locator('.d-result').innerText();
+      assert.match(ran, /Rs 5/);
+      assert.doesNotMatch(ran, /checks?\b/i);
       const stopped = await run('plain', 1, 'ZeroDivisionError');
       assert.match(stopped, /Rs 7/);
     } finally {
