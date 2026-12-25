@@ -460,6 +460,7 @@
   .d-drawing .dg-head:not(.open) { fill: var(--ink-3); }
   .d-drawing .dg-life { stroke: var(--line-2); stroke-dasharray: 2 5; }
   .d-drawing :is(.dg-mtext, .dg-atext, .dg-glabel) { fill: var(--ink-2); stroke: var(--panel); }
+  .d-drawing .dg-msg .dg-mtext.dg-clear { stroke: none; } /* nothing passes under it: no ground, so no pale edge on a lit wall */
   .d-drawing .dg-note rect { fill: var(--well); stroke: var(--line-2); }
   .d-drawing .dg-ntext { font-size: 12px; fill: var(--ink-2); }
   .d-drawing .dg-compact .dg-label { font-size: var(--fs-xs); }

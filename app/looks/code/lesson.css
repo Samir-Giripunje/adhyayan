@@ -765,6 +765,7 @@
   .dg-node:is(.t-db, .t-store, .t-cache) { --tc: var(--syn-number); }
   .d-drawing .dg-life { stroke: var(--line-2); }
   .d-drawing :is(.dg-mtext, .dg-atext, .dg-glabel) { fill: var(--ink-2); stroke: var(--print); }
+  .d-drawing .dg-msg .dg-mtext.dg-clear { stroke: none; } /* nothing passes under it: no ground */
   .d-drawing .dg-note rect { fill: var(--raise-2); stroke: none; }
   .d-drawing .dg-ntext { font-size: 12px; fill: var(--ink-2); }
   .d-drawing .dg-compact .dg-label { font-size: var(--fs-xs); }

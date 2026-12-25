@@ -115,7 +115,7 @@ function SequenceSvg({ L, ctx }) {
       : html`<g ...${itemProps(m.key, ctx, L.participants.length + k)} class=${cx('dg-item dg-msg', `k-${m.kind}`, ctx.lit.has(m.key) && 'is-lit', skipped(m) && 'is-skipped')} key=${m.key}>
         <path class="dg-wire" d=${m.d} />
         ${m.kind === 'sync' ? html`<polygon class="dg-head" points=${pts(m.head)} />` : html`<polyline class="dg-head open" points=${pts([m.head[1], m.head[0], m.head[2]])} />`}
-        ${Lines({ x: m.label.x, y: m.label.y + L.lh.edge - 3, lines: m.label.lines, lh: L.lh.edge, cls: 'dg-mtext', anchor: m.label.anchor })}
+        ${Lines({ x: m.label.x, y: m.label.y + L.lh.edge - 3, lines: m.label.lines, lh: L.lh.edge, cls: cx('dg-mtext', m.label.clear && 'dg-clear'), anchor: m.label.anchor })}
         ${m.step && html`<${Badge} x=${m.label.anchor === 'middle' ? m.label.x - m.label.w / 2 - 14 : m.label.x - 14} y=${m.label.y + 8} n=${m.step} />`}
       </g>`))}
     ${(L.faults || []).map((f) => html`<${FaultMark} key=${f.key} f=${f} on=${ctx.fault === f.id} onPick=${ctx.onFault} />`)}`;

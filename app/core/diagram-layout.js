@@ -595,6 +595,9 @@ function sequenceAt(spec, { measure = approxMeasure, width = 680, compact = fals
       label = { x: r1(cx), y: r1(labelY), anchor: 'middle', lines: m.lines, w: m.lw };
       y = ay + gap.after;
     }
+    // a name needs a ground of its own only where a party's line passes under it
+    const left = label.anchor === 'middle' ? label.x - label.w / 2 : label.x;
+    label.clear = !xs.some((x) => x > left - 3 && x < left + label.w + 3);
     out.push({ key: `m:${m.i}`, i: m.i, kind: m.kind || 'sync', step: m.step, from: m.from, to: m.to, x1: r1(x1), x2: r1(x2), y: r1(ay), d, head, label, self, y0: labelY, y1: y - Math.min(12, gap.after - 4) });
     y += fz;
   }
