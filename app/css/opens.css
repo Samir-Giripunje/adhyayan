@@ -22,6 +22,8 @@
   .d-page .d-read > .d-earlier .gv-shards { gap: var(--sp-1_5); }
   .d-page .d-read > .d-earlier :is(.sb-rule, .sb-q) { min-height: var(--sp-8); padding-block: 0; }
   .d-page .d-read > .d-earlier :is(.sb-how, .sb-says) { min-height: 0; margin: 0; }
+  /* a dark drawing on the pale page of Code has the corners of the panel on the right */
+  :root[data-look="code"] .d-page .d-read > .d-earlier .d-again-tool > .d-tool { overflow: hidden; padding: var(--sp-2) var(--sp-3); border-radius: var(--r-panel); background: var(--stage); }
 }
 /* A whole picture or tool that waits has its panel: one large "?" where it will stand, and what it waits for. */
 @layer looks {
