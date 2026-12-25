@@ -8,6 +8,8 @@ import { keepRun } from '../pages/ran.js';
 
 const DRAW_MS = 66;  // while a program goes on and on: this often is enough for numbers and the last lines
 
+const stoppedUnbegun = () => ({ type: 'end', how: 'stopped', why: 'user', exit: false, error: { type: 'Stopped', message: 'You stopped it.' }, ran: [], lines: 0, seconds: 0 });
+
 export function useRun() {
   const [, redraw] = useState(0);
   const live = useRef({ play: null, handle: null, frame: 0, turn: 0 });
@@ -45,6 +47,8 @@ export function useRun() {
     follow(play);
     await pyReady();
     if (turn !== L.turn) return;
+    // stopped while Python was still on its way: it is not started at all
+    if (play.rec.end) { ended?.(play); return; }
     L.handle = py.startRun({ file, folder, code, where: mine ? 'mine' : 'practice', given, starter, trace: true }, (e) => {
       if (L.play !== play) return;
       take(rec, e);
@@ -69,6 +73,9 @@ export function useRun() {
       play.saw = play.printed;
       play.steps = false;
       play.wanted = true;
+      // Before Python has begun there is nothing to wait for: it is stopped here and now, however long Python would
+      // have taken to come (a busy computer, its own Python still being asked). What the engine says later is the same.
+      if (!play.rec.began && !play.rec.end) take(play.rec, stoppedUnbegun());
       // Python in the page prints so fast that it was ended for its many lines before the page could show them. What he
       // saw is a program that went on, and he stopped it: that is what is said, and what counts.
       const { end } = play.rec;
