@@ -305,7 +305,9 @@ function layoutLines(spec, { measure = approxMeasure, width = 680, height = 0, g
     const p = raw.map(([x, y]) => pt(r1(sx(x)), r1(sy(y))));
     const out = { key: `s:${k}`, k, label: s.label, points: p, data: raw, d: p.map((q, i) => `${i ? 'L' : 'M'}${q.x},${q.y}`).join('') };
     if (type === 'area') out.area = `${out.d}L${p[p.length - 1].x},${r1(sy(foot))}L${p[0].x},${r1(sy(foot))}Z`;
-    if (multi) out.end = { x: Math.min(p[p.length - 1].x + 8, W - measure(s.label, NOTE) - 2), y: p[p.length - 1].y };
+    // (a line that runs to the edge has its name just over its end, not on it)
+    const room = W - measure(s.label, NOTE) - 2;
+    if (multi) out.end = { x: Math.min(p[p.length - 1].x + 8, room), y: p[p.length - 1].y - (p[p.length - 1].x + 8 > room ? 11 : 0) };
     out.last = p[p.length - 1];
     return out;
   });

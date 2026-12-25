@@ -495,6 +495,28 @@ The control counts what the picture steps through: **Step** n of N for a memory 
 
 **Named points on a chart or a plot.** A `chart` diagram's `spec.annotations` (at most 8) mark a data point by name: `{ "series": "Average read time", "x": 90, "label": "at 90%" }` (or `"x": "start"` / `"end"`). The chart looks up the value and prints it with the label ("at 90%: 3 ms"); with no `label` it prints only the value. A free spot is `{ "x", "y", "label" }` and needs a label. A slider `plot` widget takes `params.points` (at most 6): `{ "curve": "recall", "x": "end", "label": "at 64 probes" }` (`x` a number, `"start"` or `"end"`), labelled with the curve's value at the current sliders, so the number moves as the learner slides.
 
+**Charts** (`kind: "chart"`, `spec.type` `bar`, `line` or `area`). Every bar carries its value, so don't repeat the figures in an annotation. All of these fields are optional:
+
+| Field | Meaning |
+|---|---|
+| `markers: [{ "y" or "x", "label" }]` | 1 to 4 dashed lines with their names: a limit, a target, a ceiling. `y` is a level; `x` a moment, only on a line chart with a number axis |
+| `stacked: true` | bar chart: the series are parts of one bar (no annotations, no `before`) |
+| `total`, `rest` | with `stacked`: the whole, and the name of what is left open (`"total": 43.8, "rest": "Left for three days"`) |
+| `scale: "log"` | a log value axis. Times given in `ns`, `µs`, `ms` or `s` are said in the unit that suits each value (100 ns, 150 µs, 0.5 ms) |
+| `lying: true` | bar chart: the bars lie down (long names, many bars) |
+| `series[].before: true` | pale, beside today's bar, and says "was 2.4". The first `before` goes with the first other series. Keep it first in the list, so the legend reads before, after |
+| `annotations[].opens: "answered"` | one marked bar waits for the screen's question (an empty place with "?") |
+| block `"opens": "answered"` | the whole chart waits: "shown after your guess" |
+
+A line may have 100 points, a chart 4 series and 12 categories. `validate` says when the values do not fit ("set lying: true, or show fewer bars"). A limit is always a marker, never a bar. Two quantities in different units are two charts.
+
+```json
+{ "type": "bar", "x": { "label": "Plan", "categories": ["12: rounded down", "13: rounded up"] },
+  "y": { "label": "Share of the limit", "unit": "%", "min": 0, "max": 100 },
+  "series": [{ "label": "One server lost", "values": [82, 75] }],
+  "markers": [{ "y": 70, "label": "ceiling: 70%" }] }
+```
+
 **A marker on a plot.** A slider `plot` widget takes `params.markers` (at most 4): a dashed line at a fixed place, with its label. `{ "x": 330, "label": "330 s worst case" }` is a vertical line (`x` in the x range), `{ "y": 50, "label": "half the caches" }` a horizontal one (`y` in the y range); give one of the two, and a label of 1–6 words. A marker stays put as the sliders move, so it names the place the learner steers the curve towards, and the gate reports a marker off the axes, with no label or with both `x` and `y`. An app of 0.3.1 or older draws the plot without its markers (the course file does not need a newer app), so write the lesson to read without them (say the number in the text too).
 
 ```json
