@@ -200,7 +200,8 @@ export function Picture(props) {
 }
 
 function Drawing({ block, state, onState, lit, shown = true, again, under = null, woke, children }) {
-  const p = pictureAt(block, state);
+  // (a picture to look back at is finished, whatever it asked for on its own screen: it can be walked through again)
+  const p = pictureAt(again ? { ...block, start: undefined } : block, again && state?.free == null ? undefined : state);
   const box = useRef();
   const room = useRoom(box);
   const goesOn = useGoesOn(box);
@@ -208,7 +209,8 @@ function Drawing({ block, state, onState, lit, shown = true, again, under = null
   const L = useLayoutOf(block);
   const [large, setLarge] = useState(false);               // a wide drawing with small words may take the whole window
   const cut = p.leads ? veilCut(block, p.at) : null;
-  const go = (x) => onState(faultsOf(block) && x.free != null ? { ...cleanPics(block, state), ...x } : x); // walking through it leaves a fault where he put it
+  // walking through it leaves a fault where he put it; looking back at it beside later words leaves his own walk as it was
+  const go = (x) => onState(again ? { ...state, ...x } : faultsOf(block) && x.free != null ? { ...cleanPics(block, state), ...x } : x);
   const next = () => { if (!p.last) go(nextState(block, p)); };
   const back = () => { if (p.at > 0) go(p.leads ? { ...p.pics, at: p.at - 1, ask: null } : { free: p.at - 1 }); };
   const keys = useRef();
@@ -234,6 +236,15 @@ function Drawing({ block, state, onState, lit, shown = true, again, under = null
     if (r.bottom > b.bottom - 8) el.scrollTop += r.bottom - b.bottom + 24;
     else if (r.top < b.top + heads) el.scrollTop -= b.top + heads - r.top + 8;
   }, [p.at, room.h, goesOn]);
+  // the names of a sequence take a ground of their own only while messages pass under them: at rest they stand on the pane's
+  useEffect(() => {
+    const el = box.current;
+    if (!el || block.kind !== 'sequence') return undefined;
+    const look = () => el.toggleAttribute('data-under', el.scrollTop > 2);
+    look();
+    el.addEventListener('scroll', look, { passive: true });
+    return () => el.removeEventListener('scroll', look);
+  }, [block]);
   const linked = useLinked(block, box, { step: walked ? f?.step ?? null : null, shown });
   const memory = block.kind === 'memory';
   const step = memory ? spec.steps[p.at] : null;

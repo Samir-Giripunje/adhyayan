@@ -8,6 +8,7 @@ import { chartZoom } from '../core/chart-parts.js';
 import { useOpens } from '../opens.js';
 import { ChartSvg, ChartLegend } from './chart-marks.js';
 import { playSteps, stepTargets, stepOfKey, veiledKeys } from '../core/diagram.js';
+import { SvgPicture } from './svg-picture.js';
 import { parseTraceback, sourceOf, sourceLines, baseName, labelKey } from '../core/traceback.js';
 
 // ── text measuring with the real fonts ─────────────────────────────────────────────────────────────────────────────
@@ -110,7 +111,7 @@ function SequenceSvg({ L, ctx }) {
       ${p.sub && html`<text class="dg-sub" x=${p.x} y=${ty + p.lines.length * L.lh.label - 1} text-anchor="middle">${p.sub}</text>`}
     </g>`; })}
     ${L.messages.map((m, k) => (m.kind === 'note'
-      ? html`<g ...${itemProps(m.key, ctx, L.participants.length + k)} class=${cx('dg-item dg-note', ctx.lit.has(m.key) && 'is-lit', skipped(m) && 'is-skipped')} key=${m.key}><rect x=${m.box.x} y=${m.box.y} width=${m.box.w} height=${m.box.h} rx="6" />${Lines({ x: m.textX, y: m.box.y + 6 + L.lh.edge - 3, lines: m.lines, lh: L.lh.edge, cls: 'dg-ntext' })}${m.step && html`<${Badge} x=${m.box.x + 15} y=${m.box.y + m.box.h / 2} n=${m.step} />`}</g>`
+      ? html`<g ...${itemProps(m.key, ctx, L.participants.length + k)} class=${cx('dg-item dg-note', ctx.lit.has(m.key) && 'is-lit', skipped(m) && 'is-skipped')} key=${m.key}><rect x=${m.box.x} y=${m.box.y} width=${m.box.w} height=${m.box.h} rx="6" />${Lines({ x: m.textX, y: m.textY + L.lh.edge - 3, lines: m.lines, lh: L.lh.edge, cls: 'dg-ntext' })}${m.step && html`<${Badge} x=${m.box.x + 15} y=${m.box.y + m.box.h / 2} n=${m.step} />`}</g>`
       : html`<g ...${itemProps(m.key, ctx, L.participants.length + k)} class=${cx('dg-item dg-msg', `k-${m.kind}`, ctx.lit.has(m.key) && 'is-lit', skipped(m) && 'is-skipped')} key=${m.key}>
         <path class="dg-wire" d=${m.d} />
         ${m.kind === 'sync' ? html`<polygon class="dg-head" points=${pts(m.head)} />` : html`<polyline class="dg-head open" points=${pts([m.head[1], m.head[0], m.head[2]])} />`}
@@ -232,7 +233,10 @@ export function Body({ block, at, width, room, hotKeys, onHover, zoom, svgRef, f
   const s = block.spec || {};
   // Eager: a lesson shows one screen at a time and a picture is small, so it is there when its screen is (and in a
   // full-page render or print of "show all", where a lazy picture off screen would stay blank).
-  if (block.kind === 'image') return html`<img class="dg-img" src=${s.src} alt=${block.alt} width=${s.width} height=${s.height} decoding="async" />`;
+  if (block.kind === 'image') {
+    if (/\.svg$/i.test(s.src || '')) return html`<${SvgPicture} src=${s.src} alt=${block.alt} width=${s.width} height=${s.height} />`;
+    return html`<img class="dg-img" src=${s.src} alt=${block.alt} width=${s.width} height=${s.height} decoding="async" />`;
+  }
   if (block.kind === 'traceback') return html`<${TracebackView} spec=${s} width=${width} ...${tb || {}} />`;
   const svg = html`<${DiagramSvg} block=${block} width=${width} room=${room} play=${at} hotKeys=${hotKeys} onHover=${onHover} zoom=${zoom} svgRef=${svgRef} fault=${fault} onFault=${onFault} cut=${cut} />`;
   if (block.kind === 'chart') return html`<${ChartLegend} spec=${s} />${svg}`;

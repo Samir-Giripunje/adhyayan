@@ -756,6 +756,9 @@
   .d-drawing .dg-head:not(.open) { fill: var(--is-past); }
   .d-drawing .dg-dim .dg-item:not([data-past]) :is(.dg-wire, .dg-head) { stroke: var(--is-rest); }
   .d-drawing .dg-dim .dg-item:not([data-past]) .dg-head:not(.open) { fill: var(--is-rest); }
+  /* (the one being looked at keeps the accent: the rule for what is still to come is the longer one) */
+  .d-drawing .dg-dim .dg-item.is-lit:not([data-past]) :is(.dg-wire, .dg-head) { stroke: var(--dg-hot); }
+  .d-drawing .dg-dim .dg-item.is-lit:not([data-past]) .dg-head:not(.open) { fill: var(--dg-hot); }
   .dg-node:is(.t-client, .t-user, .t-external) { --tc: var(--syn-call); }
   .dg-node:is(.t-lb, .t-cdn, .t-dns, .t-queue) { --tc: var(--syn-name); }
   .dg-node:is(.t-server, .t-service) { --tc: var(--syn-text); }
@@ -763,10 +766,10 @@
   .d-drawing .dg-life { stroke: var(--line-2); }
   .d-drawing :is(.dg-mtext, .dg-atext, .dg-glabel) { fill: var(--ink-2); stroke: var(--print); }
   .d-drawing .dg-note rect { fill: var(--raise-2); stroke: none; }
-  .d-drawing .dg-ntext { font-size: 11.5px; fill: var(--ink-2); }
+  .d-drawing .dg-ntext { font-size: 12px; fill: var(--ink-2); }
   .d-drawing .dg-compact .dg-label { font-size: var(--fs-xs); }
-  .d-drawing .dg-compact .dg-ntext { font-size: var(--fs-2xs); }
-  .d-drawing .dg-dim .dg-item:not(.is-lit, .dg-part) { opacity: .42; }
+  .d-drawing .dg-compact :is(.dg-ntext, .dg-mtext, .dg-sub) { font-size: 12px; }
+  .d-drawing .dg-dim .dg-item:not(.is-lit, .dg-part) { opacity: .7; }
   .d-drawing .dg-dim .dg-item[data-past]:not(.is-lit) { opacity: 1; }
   .d-drawing .dg-item.is-lit .dg-wire { stroke: var(--dg-hot); stroke-width: 2.6; }
   .d-drawing .dg-item.is-lit .dg-head { stroke: var(--dg-hot); }
@@ -777,6 +780,7 @@
   .d-drawing .dg-hpart.is-lit .dg-box { stroke: var(--dg-hot); }
   .d-drawing .dg-note.is-lit rect { fill: var(--panel); stroke: var(--dg-hot); stroke-width: 2; }
   .d-drawing .dg-note.is-lit .dg-ntext { fill: var(--ink); }
+  .d-drawing .dg-frame text { font-size: 12px; }
   .d-drawing .dg-grid text { font-size: 12px; fill: var(--ink-2); }
   .d-drawing .dg-atitle { font-size: 13px; fill: var(--ink-2); }
   .d-drawing .dg-img { border-radius: var(--r-box); }
@@ -814,7 +818,7 @@
   .d-picture-says:first-child { grid-column: 1 / 3; padding-left: 10px; }
   .d-picture-says:only-child { grid-column: 1 / -1; }
   /* a sequence's names stand on their own ground where the drawing scrolls, so that no message runs through their row */
-  .d-page .d-picture:is([data-large], :has(> [data-testid="desk-goes-on"])) .d-drawing .dg-heads { background: var(--stage); }
+  .d-page .d-drawing[data-under] .dg-heads { background: var(--stage); }
   .d-picture-says { font-size: 15px; line-height: 1.45; }
   .d-picture-count { margin-right: 8px; color: var(--mark); font: 500 13px var(--font-code); }
   .d-page .d-step { height: 38px; }
