@@ -43,8 +43,9 @@ export default {
   // program without names has nothing to show there.
   scenes: {
     rest: ({ play, still, L, at, done }) => {
-      // under a short program that is only read: the route of what he is doing (House has the unit's room there)
-      if (still) return html`<${Beside} L=${L} at=${at} done=${done} near=${null} />`;
+      // under a short table or question, or a program that is only read: the route of what he is doing (House has the
+      // unit's room there). play is the run of his program, and null while there is none.
+      if (still || play === undefined) return html`<${Beside} L=${L} at=${at} done=${done} near=${null} />`;
       const names = play?.rec.end.how === 'done' ? Object.entries(play.rec.names).filter(([, v]) => v.repr.length <= 44).slice(0, 8) : [];
       return names.length > 0 && html`<div class="d-names-now"><span class="d-soft">At the end</span><ul>${names.map(([name, v]) => html`<${Name} key=${name} name=${name} ...${v} />`)}</ul></div>`;
     },

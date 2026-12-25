@@ -8,6 +8,8 @@ import { houseOf, wordsOf, undrawn, PLANS } from '../../app/looks/house/houses.j
 import { ROOMS, scene } from '../../app/looks/house/art.js';
 import { HALL } from '../../app/looks/house/rooms.js';
 import { highWall } from '../../app/looks/house/high.js';
+import { wallBox, noWires, oneWindow } from '../../app/looks/house/far.js';
+import { SILLS } from '../../app/looks/house/sill.js';
 
 // A course of so many units in each stage, as storyOf() gives it; and one of named units.
 const named = (...stages) => { let n = 0; const st = stages.map((ids, i) => ({ id: `s${i}`, n: i + 1, title: `Stage ${i + 1}`, units: ids.map((id) => ({ id, n: ++n, lessons: [] })) })); return { stages: st, units: st.flatMap((s) => s.units) }; };
@@ -79,4 +81,20 @@ test('every room draws in both lights, lit and dark, with its high wall', () => 
     const s = scene(R, th, R.lamps.map(() => lit), R.w < 1000 ? highWall(R, i) : undefined);
     assert.doesNotMatch(s, /NaN|undefined|\[object/, `room ${i + 1}, ${th}`);
   }
+});
+
+test('the one window: things from the unit\'s own room stand on its sill, and nothing there says a word', () => {
+  const c = (h) => h, drawn = Object.fromEntries(Object.entries(SILLS).map(([id, own]) => [id, own.map((draw) => draw(c)).join('')]));
+  const units = [...PY.units.map((u) => [u, houseOf('python', PY)]), ...SD.units.map((u) => [u, houseOf('system-design', SD)])].filter(([u, H]) => H.rooms[u.n].w < 1000);
+  assert.deepEqual(Object.keys(SILLS).sort(), units.map(([u]) => u.id).sort(), 'every unit of the two drawn houses, and no other');
+  assert.equal(new Set(Object.values(drawn)).size, units.length, 'no two sills are alike');
+  for (const [u, H] of units) {
+    const R = H.rooms[u.n], own = SILLS[u.id];
+    assert.ok(own.length >= 1 && own.length <= 2, `${u.id}: one or two things`);
+    assert.doesNotMatch(drawn[u.id], /<text|NaN|undefined|\[object/, u.id);
+    for (const size of [{ w: 660, h: 820 }, { w: 660, h: 300 }]) for (const th of ['night', 'day']) {
+      assert.doesNotMatch(scene(noWires(R), th, R.lamps.map(() => 0.6), oneWindow(R.w / 2, wallBox(size).H, u.n, 0.5, u.id)), /NaN|undefined|\[object/, `${u.id}, ${th}`);
+    }
+  }
+  assert.match(oneWindow(75, 100, 1, 0.5, 'no-such-unit')(c, 'nd'), /#c8704a/, 'a unit without things of its own keeps the plant');
 });

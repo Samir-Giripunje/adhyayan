@@ -60,6 +60,12 @@ export function deskLayout(topic) {
 // that only happens to have been there last would seem to be about the new words.
 export const besideOf = (L, s) => { const from = s.beside && L.steps.find((x) => x.key === s.beside); return from && from.i < s.i ? from : null; };
 
+// Nothing to work with beside these words: no program, no picture, nothing shown again. A look has only its scenery there,
+// alone or under a table or a question.
+const onlyScenery = (L, s) => !!s && !deskOf({ blocks: s.blocks.map((x) => x.block) }).length && !besideOf(L, s);
+// He has seen that scenery on the screen before this one, too: from here on a look lets it step back.
+export const sceneryAgain = (L, s) => onlyScenery(L, s) && onlyScenery(L, L.steps[s.i - 1]);
+
 // What the author must know about `beside`. topic: a lesson in screens or in steps, as the file has it.
 export function besideIssues(topic) {
   const list = topic?.screens || topic?.flow || [];

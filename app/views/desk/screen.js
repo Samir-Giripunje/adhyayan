@@ -11,7 +11,7 @@ import { cellFile, freshCell, afterRun, solutionReady } from '../../core/cell.js
 import { givenOf } from '../../core/given.js';
 import { gradeTurn, isTyped, snap } from '../../core/turn.js';
 import { carriedTurns, carriedText } from '../../core/screens.js';
-import { besideOf } from '../../core/desk-layout.js';
+import { besideOf, sceneryAgain } from '../../core/desk-layout.js';
 import { readVersion, keepCopy } from '../../files.js';
 import { onEngine } from '../../py.js';
 import { Item } from './item.js';
@@ -338,7 +338,7 @@ export function LessonScreen({ s, les, L, topic, ctx, trial, prompt, stage, root
 
   // (beside words only: his own file when this screen or the one before it works in it, and otherwise not)
   const near = [s, L.steps[s.i - 1]].flatMap((x) => x?.blocks || []).map((x) => x.block).find((b) => b.type === 'code_cell' && b.mine)?.file || null;
-  const scene = { courseId: les.courseId, topicId: topic.id, L, at: s.i, done: (i) => les.isDone(L.steps[i]), near };
+  const scene = { courseId: les.courseId, topicId: topic.id, L, at: s.i, done: (i) => les.isDone(L.steps[i]), near, back: sceneryAgain(L, s) };
 
   // a number he works out has a pad under its question, when the question has the desk
   const known = asks && turn.form === 'number' && ((guess ? cleanGuess(turn, saved) : cleanTurn(turn, saved)) || freshTurn(turn));

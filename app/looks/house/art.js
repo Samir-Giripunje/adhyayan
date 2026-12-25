@@ -31,6 +31,16 @@ function plant(c,x,y,s=1,k=0){const g=c('#5f9a5c'),g2=c('#3f7a52');let o='';
   return o+D(`M${n1(x-6*s)} ${n1(y-9*s)}h${12*s}l${-1.8*s} ${9*s}h${-8.4*s}z`,c('#c8704a'))}
 const table=(c,x,y,w,h,f='#a9683f')=>B(x,y,w,3.4,c(f),1)+B(x,y+3.2,w,1.2,c('#7d4a2c'))+B(x+4,y+4,2.8,h-4,c('#7d4a2c'))+B(x+w-6.8,y+4,2.8,h-4,c('#7d4a2c'));
 const mug=(c,x,y,s,f,d='')=>D(`M${x-6*s} ${y-12*s}h${12*s}v${9*s}q0 ${3*s} ${-3*s} ${3*s}h${-6*s}q${-3*s} 0 ${-3*s} ${-3*s}z`,c(f))+S_(`M${x+6*s} ${y-9.5*s}q${4.6*s} 0 ${4.6*s} ${3*s}t${-4.6*s} ${3*s}`,c(f),1.5*s)+d;
+/* what one room is known by, and its window sill may carry too (sill.js) */
+const engine=(c,x,y,f)=>B(x,y-7,15,7,c(f),1.5)+B(x+10,y-13,6,8,c('#38424d'),1)+B(x+1.5,y-12,3,6,c('#38424d'),.6)+B(x+11.3,y-11.5,3.3,3,c('#ffe3a0'),.4)+N(3,i=>O(x+3+i*5,y,2.2,c('#23292e')));
+const wagon=(c,x,y,f)=>B(x,y-7,13,7,c(f),1)+N(2,i=>O(x+3+i*7,y,2.1,c('#23292e')))+S_(`M${x+13} ${y-2}h3`,c('#23292e'),1);
+const fruit=(c,x,y,r,f)=>O(x,y,r,c(f))+O(x-r*.3,y-r*.35,r*.28,c('#ffffff'),' opacity=".45"')+S_(`M${x} ${y-r}q1 -2 2.5 -2.2`,c('#3f7a52'),1);
+const glass=(c,x,y,f,h)=>B(x+.8,y-h,9.4,h-.6,c(f),1)+D(`M${x} ${y-15}h11l-1 15h-9z`,c('#e6f0ee'),' opacity=".35"')+S_(`M${x} ${y-15}l1 15h9l1 -15`,c('#e6f0ee'),.9);
+const apple=(c,x,y,r,f)=>O(x-r*.35,y-r,r*.78,c(f))+O(x+r*.35,y-r,r*.78,c(f))+E(x,y-r*.8,r,r*.8,c(f))+S_(`M${x} ${y-r*1.7}q0 -${n1(r*.5)} ${n1(r*.4)} -${n1(r*.6)}`,c('#5a3420'),1)+O(x-r*.45,y-r*1.2,r*.2,c('#ffffff'),' opacity=".5"');
+const bricks=(c,x,y,n,f,h=11)=>N(n,i=>B(x+i*9+2,y-2.6,5,3,c(f),.8)+B(x+i*9+2,y-2.6,5,1,c('#ffffff'),.4,' opacity=".25"'))+B(x,y,n*9,h,c(f),.8)+B(x,y,n*9,1.6,c('#ffffff'),.6,' opacity=".22"')+B(x,y+h-1.4,n*9,1.4,c('#000000'),.6,' opacity=".16"');
+const dome_=(c,x,s)=>D(`M${x} 66V38q20 -28 40 0V66z`,c('#d9ebe4'),' opacity=".3"')+s+S_(`M${x} 66V38q20 -28 40 0V66`,c('#eef6ee'),1.4)+S_(`M${x+5} 54V41q4 -6 8 -9`,c('#ffffff'),1.5,' opacity=".75"')+O(x+20,22.3,2.2,c('#c99a3f'))+B(x-2,65,44,4,c('#7d4a2c'),1);
+const cat_=(c,x,y,s,f,o={})=>G(x,y,s,0,(o.tail===0?'':S_('M13 -4q12 0 10 -12q-1 -6 -6 -5',c(f),4.5))+D('M-13 0q-1 -20 8 -25h10q9 5 8 25z',c(f))+(o.st?S_('M-9 -11h5M-9.5 -7h5M9 -11h-5M9.5 -7h-5',c(o.st),1.5):'')+D('M-10.5 -31L-10 -44L-2 -37.5z',c(f))+D('M10.5 -31L10 -44L2 -37.5z',c(f))+D('M10.2 -37L10 -44L5 -40z',c('#ffffff'))+E(0,-29.5,11.5,9.5,c(f))+(o.st?S_('M0 -38v4M-3.5 -37v3M3.5 -37v3',c(o.st),1.2):'')+(o.sl?S_('M-7 -30q2 2 4 0M3 -30q2 2 4 0',c('#23292e'),1.2):O(-4.5,-30.5,1.7,c('#23292e'))+O(4.5,-30.5,1.7,c('#23292e')))+D('M-1.5 -27h3l-1.5 1.8z',c('#d9808a'))+S_('M0 -25.3q-1.5 1.8 -3.3 .8M0 -25.3q1.5 1.8 3.3 .8',c('#23292e'),.7)+E(-5,0,4,2.2,c(f))+E(5,0,4,2.2,c(f)));
+const doll_=(c,x,y,s,f,g)=>G(x,y,s,0,D('M0 -46q10 0 10 10q0 5 -3 8q9 5 9 16q0 12 -8 12H-8q-8 0 -8 -12q0 -11 9 -16q-3 -3 -3 -8q0 -10 10 -10z',c(f))+O(0,-35.5,6.5,c('#f6dcc0'))+D('M-6.5 -37q6.5 -7 13 0q-2 -6 -6.5 -6t-6.5 6z',c('#5a3420'))+O(-2.3,-35,.9,c('#23292e'))+O(2.3,-35,.9,c('#23292e'))+S_('M-1.8 -32.3q1.8 1.3 3.6 0',c('#c8413a'),.9)+E(0,-13,7.5,8,c(g))+S_('M-3 -13h6M0 -16v6',c('#f6eed9'),1.4));
 /* the sky in a window keeps its own colour in every light */
 const night=m=>m[0]==='n';
 const pane=(c,m,x,y,w,h)=>{const nt=night(m);return B(x-2.4,y-2.4,w+4.8,h+4.8,c('#efe4cd'),1)+B(x,y,w,h,nt?'#16364a':'#cfe6ee')+(nt?O(x+w*.72,y+h*.28,Math.min(w,h)*.11,'#dfe9e4')+O(x+w*.2,y+h*.22,.5,'#cfe0e6')+O(x+w*.38,y+h*.5,.4,'#cfe0e6'):'')+D(`M${x} ${y+h}v${-h*.3}q${w*.3} ${-h*.2} ${w*.55} 0t${w*.45} ${-h*.05}v${h*.35}z`,nt?'#102a38':'#a9cbb8')+B(x+w/2-.7,y,1.4,h,c('#efe4cd'))+B(x,y+h/2-.7,w,1.4,c('#efe4cd'))+B(x-4,y+h+1.6,w+8,2.6,c('#f6ecd6'),.6)};
@@ -119,7 +129,7 @@ ROOM(2,{w:250,lamps:[pend(125,13,.75,'#e0a43a')],draw(c,m){const L='Python',x=i=
  +D('M34 78h30l-3.5 18h-23z',c('#c08a55'))+S_('M36 83h26M37 88h24',c('#8a5433'),1)+G(43,76,1,-14,B(-6,-8,12,13,c('#fbf3df'),1)+T(0,2.5,10,'a',c('#3f7d78')))+G(56,76,1,12,B(-6,-7,12,13,c('#fbf3df'),1)+T(0,3.5,10,'b',c('#7a4b6b')))+plant(c,234,95,1.15)+plant(c,104,95,.9,1)}});
 
 /* Unit 3, decisions and loops. The train goes round and round; the signal decides, and the points can lead it out of the loop. */
-ROOM(3,{w:250,lamps:[pend(125,16,1,'#c8553d')],draw(c,m){const eng=(x,y,f)=>B(x,y-7,15,7,c(f),1.5)+B(x+10,y-13,6,8,c('#38424d'),1)+B(x+1.5,y-12,3,6,c('#38424d'),.6)+B(x+11.3,y-11.5,3.3,3,c('#ffe3a0'),.4)+N(3,i=>O(x+3+i*5,y,2.2,c('#23292e'))),wag=(x,y,f)=>B(x,y-7,13,7,c(f),1)+N(2,i=>O(x+3+i*7,y,2.1,c('#23292e')))+S_(`M${x+13} ${y-2}h3`,c('#23292e'),1);
+ROOM(3,{w:250,lamps:[pend(125,16,1,'#c8553d')],draw(c,m){const eng=(...a)=>engine(c,...a),wag=(...a)=>wagon(c,...a);
  return shell(c,250,{wall:'#6c93a6',low:'#47687e',tint:'#7ba2b4'})+pane(c,m,64,12,36,32)+B(178,12,56,34,c('#6b4630'),1.5)+B(180.5,14.5,51,29,c('#2e4a45'),.6)+N(4,i=>S_(`M${187+i*4} 20v9`,c('#f4ecd8'),1.3))+S_('M184.5 28L202 21',c('#f4ecd8'),1.3)+N(2,i=>S_(`M${209+i*4} 20v9`,c('#f4ecd8'),1.3))+T(206,39,6.5,'round 7',c('#e0c98a'))
  +D('M32 60H218L240 86H10z',c('#b97a4b'))+B(10,86,230,5,c('#8a5433'),1)+B(18,91,5,12,c('#6b4630'))+B(227,91,5,12,c('#6b4630'))
  +E(114,73,86,9.5,'none',` stroke="${c('#5a3420')}" stroke-width="4.6" stroke-dasharray="1.6 3.4"`)+E(114,73,87,10,'none',` stroke="${c('#c6d0d2')}" stroke-width=".9"`)+E(114,73,83,8.2,'none',` stroke="${c('#c6d0d2')}" stroke-width=".9"`)
@@ -129,7 +139,7 @@ ROOM(3,{w:250,lamps:[pend(125,16,1,'#c8553d')],draw(c,m){const eng=(x,y,f)=>B(x,
  +B(43.3,48,2.6,34,c('#38424d'))+B(39,38,11.2,20,c('#23292e'),2.5)+O(44.6,43.5,3.3,c('#5b2a24'))+O(44.6,52.5,3.3,m[1]==='l'?'#9be08a':c('#8fd07c'))}});
 
 /* Unit 4, functions. Fruit goes in at the top, juice comes out below. The same machine, for every fruit. */
-ROOM(4,{w:187,lamps:[pend(94,12,.8,'#3f7d78')],draw(c,m){const fr=(x,y,r,f)=>O(x,y,r,c(f))+O(x-r*.3,y-r*.35,r*.28,c('#ffffff'),' opacity=".45"')+S_(`M${x} ${y-r}q1 -2 2.5 -2.2`,c('#3f7a52'),1),gl=(x,y,f,h)=>B(x+.8,y-h,9.4,h-.6,c(f),1)+D(`M${x} ${y-15}h11l-1 15h-9z`,c('#e6f0ee'),' opacity=".35"')+S_(`M${x} ${y-15}l1 15h9l1 -15`,c('#e6f0ee'),.9);
+ROOM(4,{w:187,lamps:[pend(94,12,.8,'#3f7d78')],draw(c,m){const fr=(...a)=>fruit(c,...a),gl=(...a)=>glass(c,...a);
  return shell(c,187,{wall:'#c9b184',floor:'#8f7a62',pat:'t',tint:'#dcc89e'})+B(6,68,175,4,c('#efe4cd'),1)+B(10,72,167,24,c('#7d9a86'),1)+N(4,i=>B(14+i*40.5,76,37,16,c('#8dab96'),1)+O(47+i*40.5,84,1.4,c('#e6b450')))
  +D('M66 22h56l-13 15H79z',c('#aebbbd'))+B(63,19,62,4,c('#cdd6d7'),1.5)+fr(80,17,6,'#e58a2f')+fr(93,14.5,6.5,'#e58a2f')+fr(106,17,6,'#e58a2f')+B(74,37,40,31,c('#c8553d'),4)+B(78,41,32,13,c('#f4ecd8'),1.5)+T(94,50.6,7.6,'juice()',c('#38424d'))+O(84,61,3.4,c('#f4ecd8'))+S_('M84 61l1.8 -2.2',c('#c8553d'),1)+B(93,59,12,4,c('#a03f2b'),1)
  +D('M114 50h13q5 0 5 5h-6h-12z',c('#aebbbd'))+B(127.8,55,2.2,6,c('#e58a2f'))+gl(123.5,68,'#e58a2f',7)+gl(142,68,'#e58a2f',12)+gl(157,68,'#b8415a',12)
@@ -188,7 +198,7 @@ ROOM(6,{w:187,lamps:[pend(94,11,.75,'#8fae6b')],draw(c,m){const nm=['Asha','Ravi
  +G(66,68.5,1,8,O(0,-4,3,'none',` stroke="${c('#f0c04c')}" stroke-width="1.8"`)+S_('M2.6 -3.5h9m-2 0v2.6m-2.6 -2.6v2',c('#f0c04c'),1.8))+plant(c,171,70,.72)+B(4,28,22,34,c('#a9683f'),1)+N(6,i=>B(6+(i%2)*10,30.5+Math.floor(i/2)*10.5,8.5,8.5,c('#5e3822'),.4)+(i%4?B(7+(i%2)*10,33+Math.floor(i/2)*10.5,6.5,6,c(['#f4ecd8','#e0a43a','#bcd6d0'][i%3]),.3):''))}});
 
 /* Unit 7, comprehensions and sorting. Everything rolls in; only red apples get through the gate, and they line up by size. */
-ROOM(7,{w:187,lamps:[pend(94,13,.8,'#f4ecd8')],draw(c,m){const ap=(x,y,r,f)=>O(x-r*.35,y-r,r*.78,c(f))+O(x+r*.35,y-r,r*.78,c(f))+E(x,y-r*.8,r,r*.8,c(f))+S_(`M${x} ${y-r*1.7}q0 -${n1(r*.5)} ${n1(r*.4)} -${n1(r*.6)}`,c('#5a3420'),1)+O(x-r*.45,y-r*1.2,r*.2,c('#ffffff'),' opacity=".5"');
+ROOM(7,{w:187,lamps:[pend(94,13,.8,'#f4ecd8')],draw(c,m){const ap=(...a)=>apple(c,...a);
  return shell(c,187,{wall:'#d6ab66',low:'#b3813f',tint:'#e1bb7c'})+pane(c,m,12,12,32,28)+B(142,14,34,24,c('#6b4630'),1)+B(144,16,30,20,c('#f6eed9'))+N(4,i=>B(147.5+i*6.3,33-i*4,4.6,i*4+1,c(['#4b6fa5','#3f7d78','#e0a43a','#c8553d'][i]),.4))
  +B(4,68,179,6,c('#4a5863'),3)+N(12,i=>O(10+i*15.2,71,2,c('#aebbbd')))+B(18,74,4,22,c('#38424d'))+B(92,74,4,22,c('#38424d'))+B(165,74,4,22,c('#38424d'))
  +ap(14,68,6,'#c8413a')+D('M30.5 68q-5.5 0 -5.5 -5.5q0 -3.5 2.8 -6q.7 -4 2.7 -4t2.7 4q2.8 2.5 2.8 6q0 5.5 -5.5 5.5z',c('#d8c04a'))+ap(45,68,5,'#7fae4c')+ap(58,68,7,'#c8413a')
@@ -205,7 +215,7 @@ ROOM(8,{w:150,lamps:[pend(84,10,.75,'#e0a43a')],draw(c,m){return shell(c,150,{wa
  +E(70,65.5,2,1.3,c('#c8413a'))+O(71.8,65.5,.8,c('#23292e'))+B(54,55,7,12,c('#c8553d'),1)+S_('M56 55v-7M59 55l1.5 -8',c('#38424d'),1.3)+frame(c,112,8,26,17,'#f4ecd8','#c8553d')}});
 
 /* Unit 9, modules. Bricks with studs: each made once, and everything is built by clicking them together. */
-ROOM(9,{w:150,lamps:[pend(112,13,.75,'#c8553d')],draw(c,m){const bk=(x,y,n,f,h=11)=>N(n,i=>B(x+i*9+2,y-2.6,5,3,c(f),.8)+B(x+i*9+2,y-2.6,5,1,c('#ffffff'),.4,' opacity=".25"'))+B(x,y,n*9,h,c(f),.8)+B(x,y,n*9,1.6,c('#ffffff'),.6,' opacity=".22"')+B(x,y+h-1.4,n*9,1.4,c('#000000'),.6,' opacity=".16"');
+ROOM(9,{w:150,lamps:[pend(112,13,.75,'#c8553d')],draw(c,m){const bk=(...a)=>bricks(c,...a);
  return shell(c,150,{wall:'#cdb78f',low:'#a98f66',pat:'d',tint:'#e2d1ac'})+B(8,14,62,3,c('#7d4a2c'))+B(10,3,17,11,c('#4b6fa5'),1)+T(18.5,10.8,5.6,'math',c('#f6eed9'))+B(29,3,18,11,c('#c8553d'),1)+T(38,10.8,5.6,'csv',c('#f6eed9'))+B(49,3,18,11,c('#3f7d78'),1)+T(58,10.8,5.6,'json',c('#f6eed9'))
  +bk(14,83,3,'#c8553d')+bk(41,83,3,'#4b6fa5')+bk(68,83,2,'#e0a43a')+bk(86,83,3,'#3f7d78')+bk(14,72,2,'#e0a43a')+bk(32,72,3,'#3f7d78')+bk(77,72,3,'#c8553d')+bk(104,72,1,'#e0a43a')+bk(14,61,3,'#4b6fa5')+bk(41,61,2,'#c8553d')+bk(86,61,3,'#4b6fa5')+bk(23,50,2,'#c8553d')+bk(95,50,2,'#e0a43a')
  +G(68,38,1,-9,bk(-13,0,3,'#e0a43a'))+S_('M59 53v5M77 51v7M68 53v8',c('#fff3d2'),1,' stroke-dasharray="1.5 2"')+S_('M130 94V30M141 94V30M130 40h11M130 52h11M130 64h11M130 76h11M130 87h11',c('#7d4a2c'),2)+bk(120,85.5,1,'#c8553d',8.5)}});
@@ -217,7 +227,7 @@ ROOM(10,{w:150,lamps:[pend(117,18,.8,'#8fae6b')],draw(c,m){const p=(x,y,r,s=1,l=
  +books(c,12,20,28,12,44)+plant(c,60,20,.75)+table(c,96,70,48,26)+B(107,62,22,8,c('#38424d'),1)+D('M109 62l2.5 -17h17l1 17z',c('#4a5863'))+D('M111.5 60l2 -13h13.5l.8 13z',m[0]==='n'?c('#bfe0dc'):c('#eaf4f2'))+T(120,55.5,5,'.csv',c('#2f4a57'))+S_('M134 70v-7M137 70v-9M140 70v-6',c('#e0a43a'),1.4)+B(132,64,10,6,c('#c8553d'),1)}});
 
 /* Unit 11, environments. Each lives in a glass house of its own, with its own weather. What one needs would harm the other. */
-ROOM(11,{w:150,lamps:[pend(75,9,.7,'#f4ecd8')],draw(c,m){const dome=(x,s)=>D(`M${x} 66V38q20 -28 40 0V66z`,c('#d9ebe4'),' opacity=".3"')+s+S_(`M${x} 66V38q20 -28 40 0V66`,c('#eef6ee'),1.4)+S_(`M${x+5} 54V41q4 -6 8 -9`,c('#ffffff'),1.5,' opacity=".75"')+O(x+20,22.3,2.2,c('#c99a3f'))+B(x-2,65,44,4,c('#7d4a2c'),1);
+ROOM(11,{w:150,lamps:[pend(75,9,.7,'#f4ecd8')],draw(c,m){const dome=(...a)=>dome_(c,...a);
  return shell(c,150,{wall:'#6e8f7a',low:'#4f7060',floor:'#a9683f',tint:'#7d9f8a'})+B(3,69,144,3.5,c('#a9683f'),1)+B(10,72,3.5,24,c('#6b4630'))+B(136,72,3.5,24,c('#6b4630'))
  +dome(6,B(7,58,38,8,c('#e3c078'),1)+B(23,40,7,20,c('#4f8f5a'),3.5)+B(15,46,10,3.6,c('#4f8f5a'),1.8)+B(15,41,3.6,8,c('#4f8f5a'),1.8)+B(28,50,9,3.6,c('#4f8f5a'),1.8)+B(34,44,3.6,9,c('#4f8f5a'),1.8)+O(26.5,39,1.9,c('#d95d7a'))+O(36,33,3.2,c('#f0c04c')))
  +dome(55,B(56,59,38,7,c('#6b4630'),1)+plant(c,75,67,1.05)+N(5,i=>S_(`M${64+i*5.5} ${33+(i%2)*4}l-1 3`,c('#bfe3ef'),1.1)))
@@ -241,7 +251,7 @@ ROOM(13,{w:250,lamps:[pend(124,14,.9,'#f4ecd8')],draw(c,m){const ln=c('#eaf2f6')
  +table(c,14,76,76,20)+B(22,68,20,8,c('#c98f6a'),2)+S_('M50 76v-11M54 76v-13M58 76v-10',c('#e0a43a'),1.5)+B(47,68,14,8,c('#8fa0a5'),1)+mug(c,76,76,1,'#c98f6a')+B(160,78,66,18,c('#a9683f'),1)+D('M172 96V88q0 -6 7 -6h28q7 0 7 6v8z',c('#38302c'))+D('M180 96q-2 -8 5 -10q1 4 4 4q0 -5 5 -7q1 5 4 5q2 6 0 8z',c('#ff9d4d'))}});
 
 /* Unit 14, inheritance. Every cat of the family is its own cat, and every one has grandmother's white ear. */
-ROOM(14,{w:250,lamps:[pend(206,20,.95,'#d9a441')],draw(c,m){const cat=(x,y,s,f,o={})=>G(x,y,s,0,(o.tail===0?'':S_('M13 -4q12 0 10 -12q-1 -6 -6 -5',c(f),4.5))+D('M-13 0q-1 -20 8 -25h10q9 5 8 25z',c(f))+(o.st?S_('M-9 -11h5M-9.5 -7h5M9 -11h-5M9.5 -7h-5',c(o.st),1.5):'')+D('M-10.5 -31L-10 -44L-2 -37.5z',c(f))+D('M10.5 -31L10 -44L2 -37.5z',c(f))+D('M10.2 -37L10 -44L5 -40z',c('#ffffff'))+E(0,-29.5,11.5,9.5,c(f))+(o.st?S_('M0 -38v4M-3.5 -37v3M3.5 -37v3',c(o.st),1.2):'')+(o.sl?S_('M-7 -30q2 2 4 0M3 -30q2 2 4 0',c('#23292e'),1.2):O(-4.5,-30.5,1.7,c('#23292e'))+O(4.5,-30.5,1.7,c('#23292e')))+D('M-1.5 -27h3l-1.5 1.8z',c('#d9808a'))+S_('M0 -25.3q-1.5 1.8 -3.3 .8M0 -25.3q1.5 1.8 3.3 .8',c('#23292e'),.7)+E(-5,0,4,2.2,c(f))+E(5,0,4,2.2,c(f)));
+ROOM(14,{w:250,lamps:[pend(206,20,.95,'#d9a441')],draw(c,m){const cat=(...a)=>cat_(c,...a);
  return shell(c,250,{wall:'#4f8078',low:'#3a655f',tint:'#5d9087'})+B(100,4,50,46,c('#d9a441'),3)+B(103.5,7.5,43,39,c('#efe0bd'),2)+G(125,53,.92,0,`<clipPath id="gm"><rect x="-23" y="-49" width="46" height="42"/></clipPath><g clip-path="url(#gm)">${cat(0,-2,1,'#5a5560',{tail:0})}</g>`)+B(114,47,22,5,c('#d9a441'),1)
  +B(22,14,26,22,c('#6b4630'),1)+B(24,16,22,18,c('#bcd6d0'))+N(3,i=>O(30+i*5,27-(i%2)*4,2.2,c('#c8553d'))+S_(`M${30+i*5} ${29-(i%2)*4}v5`,c('#3f7a52'),1))+S_('M125 52v5M125 57H56v5M125 57H185v5M125 57v4',c('#d9a441'),1.1,' stroke-dasharray="2 2.5"')
  +B(38,62,154,20,c('#9d3850'),6)+B(30,66,20,29,c('#b8415a'),6)+B(180,66,20,29,c('#b8415a'),6)+B(48,79,134,13,c('#c9536b'),4)+B(38,94,4.5,5,c('#5a3420'))+B(188,94,4.5,5,c('#5a3420'))
@@ -263,7 +273,7 @@ ROOM(16,{w:300,lamps:[pend(178,11,.8,'#f4ecd8')],draw(c,m){const F=['#c8413a','#
  +B(252,16,38,30,c('#6b4630'),1.5)+B(254.5,18.5,33,25,c('#2e4a45'),.6)+T(271,34,9,'next',c('#f0dfae'))+plant(c,274,95,1.5)+pane(c,m,8,14,16,40)}});
 
 /* Unit 17, closures and decorators. A box in a box in a box, and a coat over a coat: what is inside stays the same. */
-ROOM(17,{w:300,lamps:[pend(150,12,.85,'#e0a43a')],draw(c,m){const doll=(x,y,s,f,g)=>G(x,y,s,0,D('M0 -46q10 0 10 10q0 5 -3 8q9 5 9 16q0 12 -8 12H-8q-8 0 -8 -12q0 -11 9 -16q-3 -3 -3 -8q0 -10 10 -10z',c(f))+O(0,-35.5,6.5,c('#f6dcc0'))+D('M-6.5 -37q6.5 -7 13 0q-2 -6 -6.5 -6t-6.5 6z',c('#5a3420'))+O(-2.3,-35,.9,c('#23292e'))+O(2.3,-35,.9,c('#23292e'))+S_('M-1.8 -32.3q1.8 1.3 3.6 0',c('#c8413a'),.9)+E(0,-13,7.5,8,c(g))+S_('M-3 -13h6M0 -16v6',c('#f6eed9'),1.4));
+ROOM(17,{w:300,lamps:[pend(150,12,.85,'#e0a43a')],draw(c,m){const doll=(...a)=>doll_(c,...a);
  return shell(c,300,{wall:'#8a5f78',low:'#6c455d',tint:'#987088'})+B(12,71,112,4,c('#a9683f'),1)+B(18,75,4,21,c('#7d4a2c'))+B(114,75,4,21,c('#7d4a2c'))+doll(32,71,1.08,'#c8413a','#e0a43a')+doll(63,71,.82,'#3f7d78','#c8553d')+doll(87,71,.6,'#e0a43a','#3f7d78')+doll(105,71,.42,'#4b6fa5','#c8553d')
  +frame(c,24,8,30,15,'#e3cf9f','#7a4b6b')
  +S_('M160 95V30M150 96h20',c('#5a3420'),2.8)+O(160,24,5.5,c('#f6dcc0'))+D('M137 40q8 -10 23 -10t23 10l5 44h-56z',c('#4b6fa5'))+D('M160 31l-13 4l7 47h12l7 -47z',c('#e0a43a'))+D('M160 32l-7 3l4 44h6l4 -44z',c('#c8553d'))+D('M160 33l-3 2l1.5 38h3l1.5 -38z',c('#f6eed9'))+D('M152 20h16l-2 -6h-12z',c('#38424d'))+B(148,19,24,2.4,c('#38424d'),1)+N(3,i=>O(179-i*.2,50+i*9,1.2,c('#f0c04c')))
@@ -299,5 +309,5 @@ ROOM(21,{w:150,lamps:[pend(26,20,.8,'#f4ecd8')],draw(c,m){const nt=night(m),st=[
  +B(8,34,34,24,c('#6b4630'),1)+B(10,36,30,20,c('#a9cbd0'))+D('M13 42q5 -4 10 -1t5 5t-7 3t-8 -7zM30 41q5 -1 7 3t-4 7t-6 -4t3 -6z',c('#8fae6b'))+S_('M17 46Q25 38 34 47',c('#c8413a'),1.1,' stroke-dasharray="1.5 1.5"')}});
 
 const FH=104,SL=22;
-export { ROOMS, scene, pal, LIGHTDEFS, FH, SL, rnd, rr, O, B, D, S_, N, n1, E, T, G, shell, pend, pane, night, table, books, plant, mug, frame };
+export { ROOMS, scene, pal, LIGHTDEFS, FH, SL, rnd, rr, O, B, D, S_, N, n1, E, T, G, shell, pend, pane, night, table, books, plant, mug, frame, engine, wagon, fruit, glass, apple, bricks, dome_ as dome, cat_ as cat, doll_ as doll };
 export const resetSeed = (n) => { seed = n; };

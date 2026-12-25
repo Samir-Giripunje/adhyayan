@@ -2,7 +2,7 @@
 // his notes find their way there.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { deskLayout, besideOf, besideIssues, draftOf, screenKeys, stepKey, pickOf, OPENING } from '../../app/core/desk-layout.js';
+import { deskLayout, besideOf, sceneryAgain, besideIssues, draftOf, screenKeys, stepKey, pickOf, OPENING } from '../../app/core/desk-layout.js';
 import { lessonLayout } from '../../app/core/lesson.js';
 import { stopsOf } from '../../app/core/stops.js';
 import { needs050App } from '../../bridge/pack.mjs';
@@ -69,4 +69,11 @@ test('a lesson left half done on the page before this one opens where he was, wi
   assert.equal(draftOf({ at: 9 }, L).place, 'recap');
   assert.equal(draftOf(null, L), null);
   assert.equal(draftOf(raw, { ...L, older: undefined }), null);
+});
+
+test('the scenery steps back from the second screen in a row that has nothing to look at', () => {
+  const words = (id) => ({ id, title: id, blocks: [{ type: 'prose', id: `${id}-p`, md: 'words' }] });
+  const table = { id: 'c', title: 'c', blocks: [{ type: 'compare', id: 'c-t', columns: ['a', 'b'], rows: [['1', '2']] }] };
+  const L = deskLayout({ ...base, screens: [words('a'), words('b'), table, { id: 'd', title: 'd', blocks: [picture] }, words('e'), { ...words('f'), beside: 'd' }, words('g')] });
+  assert.deepEqual(L.steps.map((s) => sceneryAgain(L, s)), [false, true, true, false, false, false, false]);
 });

@@ -58,7 +58,8 @@ for (const look of ['house', 'code']) {
     await d.end();
   });
 
-  test(`${look}: a drawing follows the app's day and night, not the computer's`, async () => {
+  // (Code draws on the editor's ground, which is dark by day too: a drawing there is the one for the night)
+  test(`${look}: a drawing follows the ground it stands on, not the computer's day and night`, async () => {
     for (const [app_, computer] of [['dark', 'light'], ['light', 'dark']]) {
       const d = guarded(await openScreen(app, computer, `#/c/system-design/t/${TOPIC.id}/2`, { viewport: SIZES[0], look, setup: serve(TOPIC) }));
       const { page } = d;
@@ -68,7 +69,7 @@ for (const look of ['house', 'code']) {
       await page.waitForTimeout(400);
       const shot = (await img.screenshot()).toString('base64');
       const grey = await page.evaluate(async (b) => { const i = new Image(); i.src = `data:image/png;base64,${b}`; await i.decode(); const c = document.createElement('canvas'); c.width = i.width; c.height = i.height; const x = c.getContext('2d'); x.drawImage(i, 0, 0); return x.getImageData(i.width / 2, i.height / 2, 1, 1).data[0]; }, shot);
-      assert.equal(grey < 128, app_ === 'dark', `app ${app_}, computer ${computer}: ${grey}`);
+      assert.equal(grey < 128, look === 'code' || app_ === 'dark', `app ${app_}, computer ${computer}: ${grey}`);
       await d.close();
     }
   });

@@ -60,11 +60,10 @@ test('code in a sentence: Python or not', () => {
 // A name is followed through the roles (tokens.css) to the look's own colour.
 test('code, printed text and small words are 4.5:1 or better in both looks, day and night', () => {
   const sheet = (name) => readFileSync(new URL(`../../app/css/${name}.css`, import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
-  const names = (css, head) => { // the names of the first rule with this head
-    const at = css.indexOf(`${head} {`);
-    assert.ok(at >= 0, head);
-    const body = css.slice(css.indexOf('{', at) + 1, css.indexOf('}', at));
-    return Object.fromEntries([...body.matchAll(/(--[\w-]+):\s*([^;]+);/g)].map((m) => [m[1], m[2].trim()]));
+  const names = (css, head) => { // the names of the rules with this head, alone or first in a list
+    const rules = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter(([, sel]) => sel.trim() === head || sel.trim().startsWith(`${head},`));
+    assert.ok(rules.length, head);
+    return Object.fromEntries(rules.flatMap(([, , body]) => [...body.matchAll(/(--[\w-]+):\s*([^;]+);/g)].map((m) => [m[1], m[2].trim()])));
   };
   const rgb = (h) => [1, 3, 5].map((i) => parseInt((h.length === 4 ? h.replace(/\w/g, '$&$&') : h).slice(i, i + 2), 16) / 255).map((c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
   const lum = (h) => { const [r, g, b] = rgb(h); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
@@ -83,6 +82,14 @@ test('code, printed text and small words are 4.5:1 or better in both looks, day 
       for (const fg of ['--print-ink', '--print-ink-2', '--print-bad']) check(fg, '--print');
       for (const fg of ['--text', '--text-2', '--text-3', '--accent-text', '--success', '--warning', '--danger', '--link']) check(fg, '--panel');
       check('--on-accent', '--accent');
+    }
+    if (look !== 'code') continue;
+    // its stage has the colours of the night on the editor's ground, by day too
+    for (const [time, deep] of [['stage by day', day['--deep']], ['stage by night', night['--deep']]]) {
+      const colour = (n) => { const v = n === '--deep' ? deep : night[n]; const to = /^var\((--[\w-]+)\)$/.exec(v || ''); return to ? colour(to[1]) : v; };
+      for (const fg of ['--text', '--text-2', '--text-3', '--is-now', '--is-wrong', '--is-rest', '--deep-comment', '--syn-name', '--syn-number', '--syn-text', '--syn-keyword', '--syn-call', '--own-ink']) {
+        const r = ratio(colour(fg), colour('--stage')); if (!(r >= 4.5)) low.push(`${look} ${time}: ${fg} ${r.toFixed(2)}`);
+      }
     }
   }
   assert.deepEqual(low, []);

@@ -36,31 +36,7 @@
     --quick: .15s;
     --soft: .25s;
     --fly: .11s;
-    --focus: var(--own);
-    --bg-0: var(--ground);
-    --bg-1: var(--panel);
-    --bg-2: var(--raise);
-    --bg-3: var(--raise-2);
-    --print-bad: var(--bad);
-    --teal: var(--own-ink);
-    --rose: var(--syn-name);
-    /* the program is always on the dark ground, by day too, and so are its colours */
-    --code-bg: var(--deep);
-    --code-panel: var(--deep-line);
-    --code-line: var(--deep-line);
-    --code-ink: var(--deep-ink);
-    --code-gutter: var(--deep-ink-3);
-    --code-comment: var(--deep-comment);
-    --code-keyword: var(--deep-keyword);
-    --code-string: var(--deep-text);
-    --code-number: var(--deep-number);
-    --code-fn: var(--deep-call);
-    --code-var: var(--deep-ink);
-    --code-prop: var(--deep-ink);
-    --code-def: var(--deep-ink);
-    --code-op: var(--deep-ink);
-    --code-ok: var(--deep-run);
-    --code-bad: var(--deep-bad);
+    --stage: var(--deep);
     --deep: #111617;
     --deep-line: #192022;
     --deep-ink: #e4ece9;
@@ -130,7 +106,13 @@
     --shadow-pop: 0 0 0 1px var(--line), 0 30px 60px -20px rgb(60 50 30 / .5);
     color-scheme: light;
   }
-  :root[data-look="code"][data-theme="dark"] {
+  /* The stage of a picture, a chart, a tool or a table is the editor's ground, from edge to edge, by day too: it has the
+     colours of the night (tokens.css has the same list, and says what the stage is). */
+  :root[data-look="code"][data-theme="dark"], :root[data-look="code"] :is(
+    .d-picture:not([data-code], [data-kind="traceback"]) > :is(.d-picture-name, .d-drawing),
+    .d-tool > :not(.d-niche, .d-tabs, .d-handles:not(.d-sum-in), .d-picture-foot, .d-tries, .d-picture-more),
+    .d-desk[data-piece="table"] .d-pieces, .d-pieces :is(.d-table, .d-compare) table,
+    .cd-route) {
     --deep: #0a0d0e;
     --deep-line: #12181a;
     --ground: #0e1213;
@@ -229,6 +211,45 @@
       color-scheme: dark;
     }
   }
+  /* names for the shared parts, and the program's own colours: worked out again on the stage. The program is always on
+     the dark ground, by day too */
+  :root[data-look="code"], :root[data-look="code"] :is(
+    .d-picture:not([data-code], [data-kind="traceback"]) > :is(.d-picture-name, .d-drawing),
+    .d-tool > :not(.d-niche, .d-tabs, .d-handles:not(.d-sum-in), .d-picture-foot, .d-tries, .d-picture-more),
+    .d-desk[data-piece="table"] .d-pieces, .d-pieces :is(.d-table, .d-compare) table,
+    .cd-route) {
+    --lit: var(--mark);
+    --focus: var(--own);
+    --bg-0: var(--ground);
+    --bg-1: var(--panel);
+    --bg-2: var(--raise);
+    --bg-3: var(--raise-2);
+    --print-bad: var(--bad);
+    --teal: var(--own-ink);
+    --rose: var(--syn-name);
+    --code-bg: var(--deep);
+    --code-panel: var(--deep-line);
+    --code-line: var(--deep-line);
+    --code-ink: var(--deep-ink);
+    --code-gutter: var(--deep-ink-3);
+    --code-comment: var(--deep-comment);
+    --code-keyword: var(--deep-keyword);
+    --code-string: var(--deep-text);
+    --code-number: var(--deep-number);
+    --code-fn: var(--deep-call);
+    --code-var: var(--deep-ink);
+    --code-prop: var(--deep-ink);
+    --code-def: var(--deep-ink);
+    --code-op: var(--deep-ink);
+    --code-ok: var(--deep-run);
+    --code-bad: var(--deep-bad);
+  }
+  /* one ground with the editor, whichever of its two blacks that is */
+  :root[data-look="code"] :is(
+    .d-picture:not([data-code], [data-kind="traceback"]) > :is(.d-picture-name, .d-drawing),
+    .d-tool > :not(.d-niche, .d-tabs, .d-handles:not(.d-sum-in), .d-picture-foot, .d-tries, .d-picture-more),
+    .d-desk[data-piece="table"] .d-pieces, .d-pieces :is(.d-table, .d-compare) table,
+    .cd-route) { --deep: inherit; --deep-line: inherit; --stage: inherit; --print: var(--stage); color: var(--ink); }
   @media (max-width: 1366px) {
     :root[data-look="code"] { --fs-text: 1.03125rem; --fs-h1: 1.8125rem; --pad-x: 36px; }
   }
