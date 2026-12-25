@@ -47,18 +47,33 @@ const ref = (v) => (v.ref ? `→ ${v.ref}` : String(v.value ?? ''));
 
 // The ordered play frames: one per edge (flow), message (sequence) or snapshot (memory). Each says which element keys
 // to light, its caption, and the lesson-text step it matches (if the author tagged one).
-export function playSteps(block) {
+// With a fault put somewhere, what happens is another story: the messages up to it, the fault itself, then only what
+// still happens (a fault's `skip` never does). The messages in their order by number (from 0), the fault as the point.
+export function storyOf(block, fault) {
+  const s = block.spec || {};
+  const all = (s.messages || []).map((m, i) => i);
+  const p = block.kind === 'sequence' ? (s.faults?.points || []).find((x) => x.id === fault) : null;
+  if (!p) return all;
+  const skip = new Set(p.skip || []);
+  return [...all.slice(0, p.after), p, ...all.slice(p.after).filter((i) => !skip.has(i + 1))];
+}
+
+export function playSteps(block, fault = null) {
   const s = block.spec || {};
   if (block.kind === 'flow') {
     return (s.edges || []).map((e, i) => ({ keys: [`e:${i}`, `n:${e.from}`, `n:${e.to}`], caption: `${nameOf(s.nodes || [], e.from)} → ${nameOf(s.nodes || [], e.to)}${e.label ? `: ${e.label}` : ''}${e.detail ? `. ${e.detail}` : ''}`, step: e.step ?? null }));
   }
   if (block.kind === 'sequence') {
     const ps = s.participants || [];
-    return (s.messages || []).map((m, i) => ({
-      keys: [`m:${i}`, `p:${m.from}`, ...(m.to ? [`p:${m.to}`] : [])],
-      caption: m.kind === 'note' ? `${nameOf(ps, m.from)}: ${m.label}` : `${nameOf(ps, m.from)} → ${nameOf(ps, m.to)}: ${m.label}${m.detail ? `. ${m.detail}` : ''}`,
-      step: m.step ?? null,
-    }));
+    return storyOf(block, fault).map((i) => {
+      if (typeof i === 'object') return { keys: (i.kind === 'cut' ? i.between || [] : [i.at]).map((x) => `p:${x}`), caption: `Fault: ${i.label}.`, step: null, fault: i.id };
+      const m = s.messages[i];
+      return {
+        keys: [`m:${i}`, `p:${m.from}`, ...(m.to ? [`p:${m.to}`] : [])],
+        caption: m.kind === 'note' ? `${nameOf(ps, m.from)}: ${m.label}` : `${nameOf(ps, m.from)} → ${nameOf(ps, m.to)}: ${m.label}${m.detail ? `. ${m.detail}` : ''}`,
+        step: m.step ?? null,
+      };
+    });
   }
   if (block.kind === 'memory') return (s.steps || []).map((st, i) => ({ keys: [], snapshot: i, caption: st.label, run: st.run || null, step: st.step ?? null }));
   return [];
@@ -232,7 +247,7 @@ export function textSteps(mdSrc) {
   return out;
 }
 
-export function diagramText(block, cut = null, shut = false) {
+export function diagramText(block, cut = null, shut = false, fault = null) {
   const all = block.spec || {};
   const upTo = (list) => (cut == null ? list : (list || []).slice(0, cut));
   // a stepped picture held at a question: only the steps before it, and no fault outcomes
@@ -248,12 +263,15 @@ export function diagramText(block, cut = null, shut = false) {
     }
     case 'sequence': {
       const ps = s.participants || [];
-      (s.messages || []).forEach((m, i) => {
-        const fr = (s.frames || []).find((f) => f.from === i + 1);
+      const story = cut == null && s.faults ? storyOf(block, fault) : (s.messages || []).map((m, i) => i);
+      const told = story.some((i) => typeof i === 'object');
+      story.forEach((i) => {
+        if (typeof i === 'object') { lines.push(`Fault: ${i.label} (${faultWhere(block, i)}).`); return; }
+        const m = s.messages[i], fr = (s.frames || []).find((f) => f.from === i + 1);
         if (fr) lines.push(`[${fr.kind}${fr.label ? `: ${fr.label}` : ''}]`);
         lines.push(m.kind === 'note' ? `Note at ${nameOf(ps, m.from)}: ${m.label}` : `${nameOf(ps, m.from)} → ${nameOf(ps, m.to)}: ${m.label}${m.kind === 'reply' ? ' (reply)' : m.kind === 'async' ? ' (async)' : ''}`);
       });
-      for (const p of s.faults?.points || []) lines.push(`Fault: ${p.label} (${faultWhere(block, p)}). Outcome: ${p.outcome}.${p.skip?.length ? ` Messages ${p.skip.join(', ')} do not happen.` : ''}`);
+      if (!told) for (const p of s.faults?.points || []) lines.push(`Fault: ${p.label} (${faultWhere(block, p)}). Outcome: ${p.outcome}.${p.skip?.length ? ` Messages ${p.skip.join(', ')} do not happen.` : ''}`);
       break;
     }
     case 'chart': lines.push(...chartWords(s, shut)); break;

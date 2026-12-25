@@ -42,15 +42,19 @@ const isText = (v) => /^[rbf]?['"]/.test(String(v));
 
 // Where he is in a picture, and where it can go. state: what the lesson kept (cleanPics).
 export function pictureAt(block, state) {
-  const frames = playSteps(block);
-  const stepped = PLAYABLE.has(block.kind) && frames.length > 1;
-  const leads = stepped && !!steppedFrom(block);              // the lesson wants it walked through
-  const pics = cleanPics(block, state) || { at: frames.length - 1, ask: null, pauses: {} };
+  const whole = playSteps(block);
+  const stepped = PLAYABLE.has(block.kind) && whole.length > 1;
+  const pics = cleanPics(block, state) || { at: whole.length - 1, ask: null, pauses: {} };
+  // The lesson wants it walked through. Once every stop is passed and he has put a fault in it, the walk is the fault's.
+  const stops = () => (block.pauses || []).every((x) => pauseDone(x, pics.pauses?.[x.before]));
+  const leads = stepped && !!steppedFrom(block) && !(pics.fault && stops());
+  const fault = leads ? null : pics.fault ?? null;
+  const frames = playSteps(block, fault);
   const at = leads ? pics.at : Number.isInteger(state?.free) ? Math.min(state.free, frames.length - 1) : frames.length - 1;
   const pending = leads ? pauseBefore(block, at + 1) : null;
   const asking = pending && pics.ask === pending.before ? pending : null;
   const open = !!asking?.turn && !pauseDone(asking, pics.pauses[asking.before]);
-  return { frames, stepped, leads, pics, at, pending, asking, open, last: at >= frames.length - 1 };
+  return { frames, stepped, leads, fault, pics, at, pending, asking, open, last: at >= frames.length - 1 };
 }
 // for move(): 'step' while there are steps to see, the phase of its question, null when it has been seen
 export function picturePhase(block, state) {
@@ -255,19 +259,19 @@ function Drawing({ block, state, onState, lit, shown = true, again, under = null
   useLayoutEffect(() => { const el = printed.current?.querySelector('.d-rows'); if (el) el.scrollTop = el.scrollHeight; }, [p.at]);
   const opens = useOpens(); // a marked part that waits for the answer is not told in words either (a whole picture: Picture)
   const shut = (spec.annotations || []).some((a) => opens.shut(a));
-  const lines = useMemo(() => diagramText(block, cut, shut), [block, cut, shut]);
+  const lines = useMemo(() => diagramText(block, cut, shut, p.fault), [block, cut, shut, p.fault]);
   const tap = tapping(block, state, onState);
   const resting = p.stepped && !p.leads && state?.free == null; // it may be walked through, and need not be
   const drawn = block.kind === 'chart' && spec.series?.length > 1 ? 34 : 0;
   return html`<${Surface} name="picture" data-woke=${on(woke)} data-kind=${block.kind} data-code=${on(memory && spec.code)} data-fit=${place ? (place.beside ? 'beside' : 'under') : undefined} data-large=${on(large)} aria-label=${block.title} data-testid="desk-picture" hidden=${!shown}>${children}
     <h2 class="d-picture-name">${block.title}</h2>
     ${memory && spec.code && html`<${Listing} code=${spec.code} line=${step.line} ran=${ran} />`}
-    <div class="d-drawing" ref=${box} style=${place ? (place.beside ? `width:${place.w}px` : `height:${place.h}px`) : undefined}>${room.w > 0 && (memory ? html`<${Memory} block=${block} at=${p.at} room=${room} L=${L} />` : html`<${Body} block=${block} at=${p.leads || state?.free != null ? p.at : -1} width=${Math.min(room.w, 960)} room=${room} tb=${tap?.tb} cut=${cut} ...${linked} fault=${pics?.fault ?? null} onFault=${faults && !again ? (id) => onState({ ...pics, fault: id }) : null} />`)}</div>
+    <div class="d-drawing" ref=${box} style=${place ? (place.beside ? `width:${place.w}px` : `height:${place.h}px`) : undefined}>${room.w > 0 && (memory ? html`<${Memory} block=${block} at=${p.at} room=${room} L=${L} />` : html`<${Body} block=${block} at=${p.leads || state?.free != null ? p.at : -1} width=${Math.min(room.w, 960)} room=${room} tb=${tap?.tb} cut=${cut} told=${p.fault} ...${linked} fault=${pics?.fault ?? null} onFault=${faults && !again ? (id) => onState({ ...pics, fault: id }) : null} />`)}</div>
     ${prints && html`<div class="d-printed d-picture-printed" ref=${printed} data-testid="desk-picture-printed"><p class="d-printed-name" data-extra><span>Printed</span></p>
       ${(step.output || []).length ? html`<ol class="d-rows">${step.output.map((l, i) => html`<li key=${i} data-new=${on(i >= (spec.steps[p.at - 1]?.output || []).length)}><span>${l}</span></li>`)}</ol>` : html`<p class="d-soft">Printed nothing yet</p>`}</div>`}
     <footer class="d-picture-foot">
       ${p.stepped && !resting ? html`<button type="button" class="d-quiet d-step-back" disabled=${p.at <= 0} data-testid="desk-step-back" onClick=${back}><${Ic} n="left" />Step back</button>
-        <p class="d-picture-says" aria-live="polite"><span class="d-picture-count">${COUNT[block.kind] || 'Step'} ${p.at + 1} of ${p.frames.length}</span> <span>${f?.caption}</span></p>
+        <p class="d-picture-says" aria-live="polite"><span class="d-picture-count">${f?.fault ? 'The fault' : `${COUNT[block.kind] || 'Step'} ${p.frames.slice(0, p.at + 1).filter((x) => !x.fault).length} of ${p.frames.filter((x) => !x.fault).length}`}</span> <span>${f?.caption}</span></p>
         <${Key} name="step" after="right" lit=${lit === 'step'} place="step" disabled=${p.last} data-testid="desk-step" onClick=${next}>${p.open ? 'Skip this one' : `Next ${(COUNT[block.kind] || 'Step').toLowerCase()}`}</${Key}>`
       : html`<p class="d-picture-says">${block.caption_md && html`<${Md} inline src=${block.caption_md} />`}${block.kind === 'image' && html` <span class="d-soft">${[spec.credit, spec.licence].filter(Boolean).join(' · ')}</span>`}</p>
         ${resting && html`<${Key} name="step" after="right" data-testid="desk-step-through" onClick=${() => go({ free: 0 })}>Step through it</${Key}>`}`}
