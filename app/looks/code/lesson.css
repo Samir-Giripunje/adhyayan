@@ -747,6 +747,9 @@
   .d-drawing .dg-head:not(.open) { fill: var(--is-past); }
   .d-drawing .dg-dim .dg-item:not([data-past]) :is(.dg-wire, .dg-head) { stroke: var(--is-rest); }
   .d-drawing .dg-dim .dg-item:not([data-past]) .dg-head:not(.open) { fill: var(--is-rest); }
+  /* (the one being looked at keeps the accent: the rule for what is still to come is the longer one) */
+  .d-drawing .dg-dim .dg-item.is-lit:not([data-past]) :is(.dg-wire, .dg-head) { stroke: var(--dg-hot); }
+  .d-drawing .dg-dim .dg-item.is-lit:not([data-past]) .dg-head:not(.open) { fill: var(--dg-hot); }
   .dg-node:is(.t-client, .t-user, .t-external) { --tc: var(--syn-call); }
   .dg-node:is(.t-lb, .t-cdn, .t-dns, .t-queue) { --tc: var(--syn-name); }
   .dg-node:is(.t-server, .t-service) { --tc: var(--syn-text); }
