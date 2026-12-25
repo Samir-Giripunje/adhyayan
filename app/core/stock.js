@@ -257,9 +257,10 @@ export function lessonFullText(t) {
 
 // The diagram gate (G6 in the Referee) and the visual_fit tag, as G1 rows so stock-check and validate show them.
 // ctx.later: terms a later lesson introduces; ctx.validate: schema check for one diagram; ctx.exists, ctx.bytes: image files.
-// The tools whose params are checked here, wherever a lesson shows them: the quorum boxes, the map of near-cells, and a
-// queue with a limit or a cap. Their params, and whether each task can be done.
-const checkedTool = (x) => x.widget === 'quorum-boxes' || x.widget === 'near-cells' || (x.widget === 'queue-sim' && (x.params?.limit != null || x.params?.cap != null));
+// The tools whose params are checked here, wherever a lesson shows them: the quorum boxes, the map of near-cells, a
+// queue with a limit or a cap, and a ring with several points or copies. Their params, and whether each task can be done.
+const checkedTool = (x) => x.widget === 'quorum-boxes' || x.widget === 'near-cells' || (x.widget === 'queue-sim' && (x.params?.limit != null || x.params?.cap != null))
+  || (x.widget === 'hash-ring' && (x.params?.copies != null || [...(x.params?.servers || []), ...(x.params?.spare || [])].some((s) => s?.points != null)));
 const toolBlocks = (x, out = []) => {
   if (x && typeof x === 'object') {
     if (x.type === 'visual' && checkedTool(x)) out.push(x);
