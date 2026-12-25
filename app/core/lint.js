@@ -307,7 +307,8 @@ const phaseU = {
       const pct = must.length ? Math.round((100 * covered) / must.length) : 100;
       pcts.push(pct);
       if (!unit.bench) f.push({ target: u, message: 'no bench' });
-      if (!unit.capstone || pct < 60) f.push({ target: u, message: `capstone covers ${pct}% of must topics` });
+      // a unit of case studies may have no project: its lessons are projects already
+      if (!(unit.case_study && !unit.capstone) && (!unit.capstone || pct < 60)) f.push({ target: u, message: `capstone covers ${pct}% of must topics` });
     }
     const detail = pcts.every((p) => p === pcts[0]) ? `${pcts[0]}% × ${pcts.length}` : pcts.map((p) => `${p}%`).join(', ');
     return row('L4', f, detail);
