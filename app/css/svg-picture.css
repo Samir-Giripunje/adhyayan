@@ -8,6 +8,6 @@
     --ok: var(--series-3, var(--ink)); --okbg: color-mix(in srgb, var(--ok) 16%, var(--panel));
     --blue: var(--series-2, var(--ink)); --bluebg: color-mix(in srgb, var(--blue) 16%, var(--panel));
     --s1: var(--series-1); --s2: var(--series-2); --s3: var(--series-3); --s4: var(--series-4);
-    --bar: var(--series-1); --all: var(--ink-3); --shade: color-mix(in srgb, var(--hot) 24%, var(--panel));
+    --bad: var(--is-wrong, var(--ink)); --bar: var(--series-1); --all: var(--ink-3); --shade: color-mix(in srgb, var(--hot) 24%, var(--panel));
   }
 }
