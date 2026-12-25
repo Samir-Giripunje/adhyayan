@@ -649,7 +649,8 @@
   .d-listing li[data-now]::after { content: ""; position: absolute; left: 9px; top: 12px; width: 10px; height: 10px; border-radius: 50%; background: var(--deep-run); box-shadow: var(--deep-run-halo); }
   .d-picture .d-drawing { margin: 14px 20px 0; padding: 14px 18px; border-radius: var(--r-box); background: var(--print); }
   /* the names of a sequence stay at the very top of the drawing, on their own ground (as in the House) */
-  .d-page .d-picture .d-drawing .dg-heads { top: -14px; background: var(--print); }
+  .d-page .d-picture .d-drawing .dg-heads { top: -14px; }
+  .d-page .d-picture:is([data-large], :has(> [data-testid="desk-goes-on"])) .d-drawing .dg-heads { background: var(--print); }
   .d-mem text { font-family: var(--font-code); font-size: 13px; fill: var(--ink); }
   .d-page .d-mem :is(.d-mem-head, .d-mem-note, .d-mem-type) { font-family: var(--font-text); font-size: 13px; font-weight: 600; fill: var(--ink-3); }
   .d-page .d-mem .d-mem-type { font-size: 13px; font-weight: 500; }
