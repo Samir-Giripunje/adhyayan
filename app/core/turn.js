@@ -3,7 +3,7 @@
 // the authoring gates. The caps live in FLOW_CAPS (lesson.js); both modules use each other only inside functions, so
 // the import cycle is safe whichever one loads first.
 import { words, mdText, FLOW_CAPS } from './lesson.js';
-import { rng, shuffle } from './util.js';
+import { rng, shuffle, mixed } from './util.js';
 
 export const TURN_FORMS = ['pick', 'number', 'order', 'sort', 'fill', 'output', 'open'];
 export const GUESS_FORMS = ['pick', 'number'];
@@ -299,13 +299,8 @@ function outputIssues(block, s, bad, C) {
 }
 
 // ── the learner's value ─────────────────────────────────────────────────────────────────────────────────────────────
-// order: shuffled by the block id (the same every time), and never left in the right order.
-function shuffled(block) {
-  const ids = (spec(block).items || []).map((x) => x.id);
-  if (ids.length < 2) return ids;
-  const a = shuffle(ids, rng(`turn:${block.id}`));
-  return a.every((x, i) => x === ids[i]) ? [...a.slice(1), a[0]] : a;
-}
+// order: shuffled by the block id (the same every time), and really mixed (core/util.js).
+const shuffled = (block) => mixed((spec(block).items || []).map((x) => x.id), rng(`turn:${block.id}`));
 
 // An order turn's list after moving the item at `from` to position `to` (a new array; out-of-range or no-op moves return the
 // list unchanged). Dragging and the up/down buttons both go through this.

@@ -1,11 +1,11 @@
 // The questions of a practice, a quick check and a test, in every kind they have (app/core/items.js decides what is
 // right). They are drawn with the parts a lesson's own questions have (question.js), so a question looks the same
 // wherever it is asked. Shown once, with its answer, it stays as it was handed in.
-import { html, Md, rng, shuffle } from '../../lib.js';
+import { html, Md, rng } from '../../lib.js';
 import { on } from '../../looks/kit.js';
 import { leftRows, rightChoices, optionVerdict, COMPLEXITY_CLASSES, normBigO, rendererFor, unopened, noteFor, answerRows } from '../../core/items.js';
 import { traceCells } from '../../core/stock.js';
-import { unmark as plain } from '../../core/util.js';
+import { unmark as plain, mixed } from '../../core/util.js';
 import { displayOptions, AR } from '../../core/items.js';
 import { fmtAmount, unitFor, unitGap } from '../../core/turn.js';
 import { ChoiceMd } from './choice.js';
@@ -63,10 +63,7 @@ function Grows({ item, v, set, res }) {
     <${Pick} label=${k} value=${v?.[k]} set=${set && ((x) => set({ ...v, [k]: x }))} options=${list.map((c) => [c, c])} />${res && !res.parts?.[k] && html`<p class="d-why">The answer: <b>${item.answer[k]}</b></p>`}</li>`)}</ul>`;
 }
 
-function initialOrder(item) {
-  const s = shuffle(item.options.map((o) => o.id), rng(item.id));
-  return s.every((id, i) => id === item.answer.sequence[i]) ? s.slice(1).concat(s[0]) : s;
-}
+const initialOrder = (item) => mixed(item.answer.sequence, rng(item.id));
 export const startOf = (item, v) => (item.kind === 'order' && !Array.isArray(v) ? initialOrder(item) : v);
 function InOrder({ item, v, set, res }) {
   const marks = res && Object.fromEntries(item.answer.sequence.map((id, i) => [id, v[i] === id]));

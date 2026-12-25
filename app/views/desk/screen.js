@@ -71,7 +71,7 @@ export function LessonScreen({ s, les, L, topic, ctx, trial, prompt, stage, root
   const tables = pictures.length && s.turn ? s.blocks.filter((x) => x.block.type === 'compare') : [];
   const onDesk = (b) => ['code_cell', 'diagram', 'visual'].includes(b.type) || tables.some((x) => x.block === b);
   const bare_ = !desk.length && !trial; // no program and no picture: what the screen is about stands there instead
-  const board = useBoard(bare_ ? [s.text && { id: s.text.id, block: { type: 'prose', md: s.text.md } }, ...(roundBeside ? [] : s.blocks)] : [], [s, bare_]);
+  const board = useBoard(bare_ ? [s.text && { id: s.text.id, block: { type: 'prose', md: s.text.md } }, ...(roundBeside ? [] : s.blocks)] : [], [s, bare_], true); // short code may stand in the words
   const turn = s.turn?.block || null;
   const then = s.then?.block || null;
   // nothing to work with but the question: that has the desk. A question that is all there is stays where the words are.

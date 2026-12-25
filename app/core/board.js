@@ -32,8 +32,10 @@ function parts(entry) {
 const holdsCode = (b) => (b.variants || []).some((v) => (v.blocks || []).some((x) => x.type === 'code') || /^`{3}/m.test(mdOf(v)));
 export const isToLookAt = (b) => ['code', 'table', 'compare', 'worked_example', 'round', 'round-review'].includes(b?.type) || (b?.type === 'systems' && holdsCode(b));
 
-const NAMES = { python: 'The code', printed: 'The printed lines', error: 'The error', session: 'The terminal', shell: 'The commands', file: 'The file' };
-const nameOf = (x) => ({ round: 'The round', 'round-review': 'Your minutes', table: 'The table', compare: 'The table', worked_example: 'The example', systems: 'The commands' })[x.block.type] || x.role?.name || (x.role?.kind === 'file' && x.role.format === 'text' ? 'The text' : NAMES[x.role?.kind]) || 'The text';
+const NAMES = { python: 'The code', printed: 'What it prints', error: 'The error', session: 'The terminal', shell: 'The commands' };
+// a text in a box, by what it is
+const FILES = { sql: 'The query', http: 'The request', text: 'The text', csv: 'The file' };
+const nameOf = (x) => ({ round: 'The round', 'round-review': 'Your minutes', table: 'The table', compare: 'The table', worked_example: 'The example', systems: 'The commands' })[x.block.type] || x.role?.name || (x.block.lang === 'text' && !x.block.kind ? 'The text' : null) || (x.role?.kind === 'file' ? FILES[x.role.format] || 'The code' : NAMES[x.role?.kind]) || 'The text';
 
 // what a look may draw its ground by: 'python' (a program), 'words' (another text), 'table' or 'steps'
 const kindIn = (x) => ({ round: 'words', 'round-review': 'table', table: 'table', compare: 'table', worked_example: 'steps', systems: 'words' })[x.block.type] || (x.role?.kind === 'python' ? 'python' : 'words');
@@ -58,13 +60,24 @@ function named(words, piece) {
   else words.splice(i, 1);
 }
 
+// A few lines of code, none wider than the words are, can stand among the words, where the sentence before introduces
+// them: nothing then has to point across the page. Only when it is all the screen would put on the right, and no word of
+// the screen says that it stands there.
+const SHORT = { lines: 6, wide: 48 };
+function standsInWords(pieces, words) {
+  if (pieces.length !== 1 || !pieces[0].parts.every((x) => x.block.type === 'code')) return false;
+  const lines = pieces[0].parts.flatMap((x) => String(Array.isArray(x.block.code) ? x.block.code.join('\n') : x.block.code || '').replace(/\n+$/, '').split('\n'));
+  return lines.length <= SHORT.lines && lines.every((l) => l.length <= SHORT.wide) && !words.some((x) => /\b(on|to) the right\b|\bbeside\b/i.test(mdOf(x.block)));
+}
+
 // entries: [{ id, block }], a screen's text and blocks in their order
+// stand: short code may stay among the words (a lesson's screen; elsewhere it keeps the right side)
 // → { pieces: [{ n, name, parts: [entry] }]   what stands on the right; n: its number, when there are several
 //               title: its own name, if it has one; is: python | words | table | steps
 //     words:  [entry | { piece }] }           what stays on the left; { piece }: here one was taken out, and the words
 //                                             show the way to it (there are several, or they end in a colon)
 // An entry gets what the page needs to draw it: role and joins (core/codekind.js) and, cut out of a text, its part.
-export function boardOf(entries) {
+export function boardOf(entries, { stand = false } = {}) {
   const list = entries.flatMap(parts);
   const blocks = list.map((x) => x.block);
   const pieces = [];
@@ -77,6 +90,10 @@ export function boardOf(entries) {
     else if (said || (i && isToLookAt(blocks[i - 1]))) pieces.at(-1).parts.push(x);
     else { const piece = { n: null, name: nameOf(x), title: x.block.type === 'compare' && x.block.title ? x.block.title : null, is: kindIn(x), parts: [x] }; pieces.push(piece); words.push({ piece }); }
   });
+  if (stand && standsInWords(pieces, words)) {
+    const own = pieces[0].parts;
+    return { pieces: [], words: words.flatMap((x) => (x.piece ? own : [x])) };
+  }
   if (pieces.length > 1) pieces.forEach((p, i) => { p.n = i + 1; named(words, p); });
   const led = (i) => /:[*_]*\s*$/.test(mdOf(words[i - 1]?.block));
   return { pieces, words: words.filter((x, i) => !x.piece || pieces.length > 1 || led(i)) };
