@@ -345,6 +345,56 @@
   .hr-side > .btn { justify-self: start; }
   .hr-readout dd { white-space: nowrap; }
 
+  /* shard boxes (app/shard-boxes.js): a box for each shard, the chips in them. A chip's colour is where it stood under
+     the first rule. Asked boxes have a thick edge and a wire from the program; asked chips are solid, the rest fade. */
+  .gv-shards { --c: var(--series-1); --sb-ask: var(--accent-text); --sb-over: var(--warning); display: grid; gap: var(--sp-2); justify-items: stretch; text-align: left; }
+  .sb-rules, .sb-questions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); }
+  .sb-rule, .sb-q { min-height: var(--tap); padding: var(--sp-1) var(--sp-3); border: 1.5px solid var(--line-2); border-radius: var(--r-sm); background: var(--bg-2); color: var(--text-2); font: var(--fw-semibold) var(--fs-md)/1.2 var(--sans); cursor: pointer; transition: background-color var(--dur-1), border-color var(--dur-1); }
+  .sb-q { min-height: 2.3rem; border-radius: var(--r-pill); font-size: var(--fs-sm); }
+  .sb-rule[aria-pressed="true"], .sb-q[aria-pressed="true"] { border-color: var(--sb-ask); border-width: 2.5px; color: var(--text); background: color-mix(in oklab, var(--sb-ask) 18%, var(--bg-2)); }
+  .sb-rule:focus-visible, .sb-q:focus-visible { outline: 2.5px solid var(--focus); outline-offset: 2px; }
+  .sb-ask-l { font-size: var(--fs-md); font-weight: var(--fw-semibold); color: var(--text-2); }
+  .sb-how { margin: 0; min-height: 1.5em; font-size: var(--fs-md); color: var(--text-2); }
+  .sb-svg { width: 100%; max-width: 760px; height: auto; justify-self: center; overflow: visible; font-family: var(--sans); }
+  .sb-box > rect { fill: color-mix(in oklab, var(--text) 4%, transparent); stroke: var(--line-strong); stroke-width: 1.5; transition: stroke var(--dur-2), stroke-width var(--dur-2), fill var(--dur-2); }
+  .sb-box[data-asked] > rect { fill: color-mix(in oklab, var(--sb-ask) 10%, transparent); stroke: var(--sb-ask); stroke-width: 3; }
+  .sb-box[data-off] > rect { fill: none; stroke-dasharray: 5 5; opacity: .6; }
+  .sb-box[data-over] > rect { stroke: var(--sb-over); stroke-width: 3; }
+  .sb-name { font-size: var(--fs-md); font-weight: var(--fw-bold); fill: var(--text); }
+  .sb-box[data-off] .sb-name { fill: var(--text-3); }
+  .sb-count { font-size: var(--fs-md); font-weight: var(--fw-semibold); fill: var(--text-2); font-variant-numeric: tabular-nums; }
+  .sb-box[data-over] .sb-count { fill: var(--sb-over); font-weight: var(--fw-bold); }
+  .sb-c0 { --c: var(--series-1); } .sb-c1 { --c: var(--series-2); } .sb-c2 { --c: var(--series-3); } .sb-c3 { --c: var(--series-4); }
+  .sb-c4 { --c: var(--hr-fifth, var(--rose)); } .sb-c5 { --c: var(--hr-sixth, var(--teal)); } .sb-c6 { --c: var(--tint-1); } .sb-c7 { --c: var(--tint-3); }
+  .sb-chip { cursor: pointer; outline: 0; transition-property: transform, opacity; transition-duration: calc(var(--dur-2) * 4), var(--dur-2); transition-timing-function: var(--ease-standard); }
+  .sb-face { fill: color-mix(in oklab, var(--c) 26%, var(--bg-1)); stroke: var(--c); stroke-width: 2; transition: fill var(--dur-2); }
+  .sb-chip.is-noted .sb-face { stroke-width: 3.5; }
+  .sb-label { font-size: var(--fs-base); font-weight: var(--fw-bold); fill: var(--text); font-variant-numeric: tabular-nums; }
+  .sb-note { font-size: var(--fs-xs); font-weight: var(--fw-semibold); fill: var(--text-2); font-variant-numeric: tabular-nums; }
+  .sb-chip.is-lit .sb-face { fill: var(--c); }
+  .sb-chip.is-lit .sb-label, .sb-chip.is-lit .sb-note { fill: var(--bg-1); }
+  .sb-chip.is-dim { opacity: .6; }
+  .sb-chip.is-dim .sb-face { fill: var(--bg-1); stroke-width: 1.5; }
+  .sb-halo { fill: none; stroke: var(--text); stroke-width: 1.5; stroke-dasharray: 3.5 3; }
+  .sb-chip:focus-visible .sb-face { stroke: var(--focus); stroke-width: 4; }
+  @media (hover: hover) { .sb-chip:hover .sb-face { stroke: var(--text); } }
+  .sb-wire { fill: none; stroke: var(--sb-ask); stroke-width: 2.5; stroke-linecap: round; stroke-dasharray: 2 7; }
+  .sb-program rect { fill: var(--bg-2); stroke: var(--sb-ask); stroke-width: 2; }
+  .sb-program text { font-size: var(--fs-md); font-weight: var(--fw-bold); fill: var(--text); }
+  @media (prefers-reduced-motion: no-preference) {
+    .sb-wire, .sb-program { animation: sb-come var(--dur-2) calc(var(--dur-2) * 3) both; }
+  }
+  @keyframes sb-come { from { opacity: 0; } to { opacity: 1; } }
+  .sb-says { margin: 0; min-height: 1.6em; font-size: var(--fs-lg); font-weight: var(--fw-bold); color: var(--text); }
+  .sb-hint { font-size: var(--fs-md); font-weight: var(--fw-regular); color: var(--text-3); }
+  .sb-foot { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-1) var(--sp-4); }
+  .sb-notes { margin: 0; flex: 1 1 16rem; font-size: var(--fs-sm); color: var(--text-3); }
+  @media (max-height: 859px) {
+    .gv-shards { gap: var(--sp-1_5); }
+    .sb-rule { min-height: 2.3rem; }
+    .sb-q { min-height: 2rem; }
+  }
+
   /* quorum boxes (app/visuals.js): copies of one value, a column each, its box over its two keys. New and old differ by
      a solid or a dashed edge and by the word on the box, never by colour alone. Each look dresses it in its lesson.css. */
   .gv-quorum { --qb-got: var(--accent-text); --qb-ask: var(--link); --qb-miss: var(--warning); display: grid; gap: var(--sp-3); container-type: inline-size; text-align: left; }

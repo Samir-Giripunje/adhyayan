@@ -3,9 +3,10 @@ import { evalPredicate } from './predicate.js';
 import { queueParams, queueControls, queueVars } from './queue.js';
 import { ringParams, ringVars, ringLayouts } from './ring.js';
 import { nearParams, nearStart, nearReach } from './near.js';
+import { shardParams, shardVars, shardReach } from './shards.js';
 import { quorumParams, quorumReach, quorumVars, quorumTry } from './quorum.js';
 
-export const GENERIC_KINDS = ['calc', 'flow', 'trace-table', 'array', 'tree', 'compare', 'graph', 'matrix', 'plot', 'timeline', 'queue-sim', 'hash-ring', 'quorum-boxes', 'near-cells'];
+export const GENERIC_KINDS = ['calc', 'flow', 'trace-table', 'array', 'tree', 'compare', 'graph', 'matrix', 'plot', 'timeline', 'queue-sim', 'hash-ring', 'quorum-boxes', 'near-cells', 'shard-boxes'];
 export const BESPOKE = ['cosine-dial', 'embedding-map', 'onehot-dense', 'contrastive', 'chunker', 'ivf', 'hnsw', 'rrf', 'memory-calc', 'search-pipeline'];
 const LIMIT = 4000;
 
@@ -113,6 +114,10 @@ export function visualStates(widget, params = {}) {
     case 'quorum-boxes': {
       const P = quorumParams(params);
       return { initial: quorumVars(P.saved, P.asked, quorumTry({}, P.saved, P.asked)), reachable: quorumReach(P) };
+    }
+    case 'shard-boxes': {
+      const P = shardParams(params);
+      return { initial: shardVars(P, P.rules[0].id, null), reachable: shardReach(P) };
     }
     default: return null;
   }

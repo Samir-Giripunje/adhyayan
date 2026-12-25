@@ -521,7 +521,15 @@
   .d-page .d-tool-stage { margin: 0 20px 14px; padding: 14px 18px; border-radius: var(--r-box); background: var(--print); }
   .d-by-row { gap: 4px; }
   /* the ring's fifth and sixth server: this look's --rose and --teal are its first and its amber, so a grey and the amber */
-  .d-tool .gv-ring { --hr-fifth: var(--ink-2); --hr-sixth: var(--own-ink); }
+  .d-tool :is(.gv-ring, .gv-shards) { --hr-fifth: var(--ink-2); --hr-sixth: var(--own-ink); }
+  .d-tool .gv-shards { --sb-ask: var(--own); --sb-over: var(--bad); }
+  .d-tool .sb-rule, .d-tool .sb-q { border-color: transparent; background: var(--raise-2); font-family: var(--font-code); }
+  .d-tool .sb-rule[aria-pressed="true"] { background: var(--own); border-color: var(--own); color: var(--key-ink); }
+  .d-tool .sb-q[aria-pressed="true"] { border-color: var(--own); background: color-mix(in oklab, var(--own) 18%, var(--print)); color: var(--ink); }
+  @media (hover: hover) { .d-tool .sb-rule:hover, .d-tool .sb-q:hover { border-color: var(--own); } }
+  .d-tool .sb-svg { padding: 10px 8px 2px; border-radius: var(--r-box); background: var(--print); box-sizing: border-box; }
+  .d-tool .sb-face { rx: 4px; }
+  .d-tool .sb-label, .d-tool .sb-count { font-family: var(--font-code); }
   /* copies: amber is what he sets (where the save went), blue is what the read asks; the board is printed like output */
   .d-tool .gv-quorum { --qb-got: var(--own-ink); --qb-ask: var(--syn-name); --qb-miss: var(--bad); }
   .d-page .d-tool[data-kind="quorum-boxes"] > .d-tool-stage { padding: 0; background: none; }
@@ -647,7 +655,7 @@
   .d-listing li[data-now] { background: var(--deep-run-wash); box-shadow: inset 2px 0 0 var(--deep-run); }
   .d-listing li[data-now]::before { color: var(--deep-ink); }
   .d-listing li[data-now]::after { content: ""; position: absolute; left: 9px; top: 12px; width: 10px; height: 10px; border-radius: 50%; background: var(--deep-run); box-shadow: var(--deep-run-halo); }
-  .d-picture .d-drawing { margin: 14px 20px 0; padding: 14px 18px; border-radius: var(--r-box); background: var(--print); }
+  .d-picture .d-drawing { --drawing-pad: 14px; margin: 14px 20px 0; padding: var(--drawing-pad) 18px; border-radius: var(--r-box); background: var(--print); }
   .d-mem text { font-family: var(--font-code); font-size: 13px; fill: var(--ink); }
   .d-page .d-mem :is(.d-mem-head, .d-mem-note, .d-mem-type) { font-family: var(--font-text); font-size: 13px; font-weight: 600; fill: var(--ink-3); }
   .d-page .d-mem .d-mem-type { font-size: 13px; font-weight: 500; }
@@ -771,7 +779,7 @@
     .d-listing li { min-height: 28px; }
     .d-listing li[data-now]::after { top: 9px; }
     .d-page .d-picture-name { padding: 11px 18px 8px; }
-    .d-picture .d-drawing { margin-top: 10px; padding: 10px 14px; }
+    .d-picture .d-drawing { --drawing-pad: 10px; margin-top: 10px; padding: var(--drawing-pad) 14px; }
     .d-question { padding: 12px 16px 14px; }
     .d-tool-goal { padding-bottom: 6px; font-size: 15px; }
     .d-worth div { flex-direction: row-reverse; align-items: baseline; justify-content: space-between; gap: 12px; padding-block: 8px 4px; }

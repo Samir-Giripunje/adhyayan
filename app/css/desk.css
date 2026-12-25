@@ -192,7 +192,8 @@
   .d-pad li { height: var(--row); display: flex; align-items: center; justify-content: flex-end; }
   .d-pad-sum { pointer-events: auto; font-variant-numeric: tabular-nums; }
   .d-page .d-picture[data-large] { inset: 0; z-index: var(--z-popover); }
-  .d-drawing .dg-heads { top: 0; }
+  /* the names that stay: their boxes against the top edge of the drawing, so that its own row never shows above them */
+  .d-drawing .dg-heads { top: calc(-1 * (var(--drawing-pad, 0px) + var(--dg-lift, 0px))); }
   .d-drawing .tb { width: 100%; align-self: start; }
   .d-listing code { white-space: pre-wrap; overflow-wrap: anywhere; }
   .d-mem { display: block; overflow: visible; }
@@ -359,8 +360,9 @@
 @layer looks {
   .d-page details.d-last-time > summary { display: flex; align-items: center; gap: 9px; cursor: pointer; list-style: none; }
   .d-page details.d-last-time > summary::-webkit-details-marker { display: none; }
-  .d-page details.d-last-time > summary::before { content: '▸'; color: var(--ink-3); transition: rotate var(--soft); }
-  .d-page details.d-last-time[open] > summary::before { rotate: 90deg; }
+  /* a chevron drawn in lines: the character ▸ came out so small in the faces of both looks that it read as a stray dot */
+  .d-page details.d-last-time > summary::before { content: ''; flex: none; width: 8px; height: 8px; margin-inline: 1px 3px; border: solid var(--ink-2); border-width: 2px 2px 0 0; rotate: 45deg; transition: rotate var(--soft); }
+  .d-page details.d-last-time[open] > summary::before { rotate: 135deg; }
   .d-page details.d-last-time > summary h2 { margin: 0; }
   .d-page details.d-last-time[open] > summary { margin-bottom: 8px; }
 }

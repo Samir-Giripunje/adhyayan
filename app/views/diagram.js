@@ -230,7 +230,7 @@ function DiagramSvg({ block, width, room, play, hotKeys, onHover, zoom, svgRef, 
 // them are read. A picture only: the names a reader or a pointer meets are the ones in the drawing.
 function SequenceHeads({ L, ctx, scale, dim }) {
   const h = Math.ceil(Math.max(...L.participants.map((p) => p.box.y + p.box.h)) + 4);
-  return html`<svg class=${cx('dg-heads', dim && 'dg-dim', L.compact && 'dg-compact')} viewBox=${`0 0 ${L.width} ${h}`} width=${Math.round(L.width * scale)} height=${Math.round(h * scale)} style=${`margin-bottom:-${Math.round(h * scale)}px`} aria-hidden="true">
+  return html`<svg class=${cx('dg-heads', dim && 'dg-dim', L.compact && 'dg-compact')} viewBox=${`0 0 ${L.width} ${h}`} width=${Math.round(L.width * scale)} height=${Math.round(h * scale)} style=${`margin-bottom:-${Math.round(h * scale)}px; --dg-lift:${Math.max(0, Math.floor(Math.min(...L.participants.map((p) => p.box.y)) * scale) - 1)}px`} aria-hidden="true">
     ${L.participants.map((p) => {
       const th = p.lines.length * L.lh.label + (p.sub ? L.lh.sub : 0);
       const ty = p.box.y + (p.box.h - th) / 2 + L.lh.label - 4;
