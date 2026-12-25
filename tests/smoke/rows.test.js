@@ -17,6 +17,7 @@ const TOPIC = { id: 'py-running-python', title: 'Rows', status: 'drafted', size:
   { id: 's-scan', title: 'Play the scan', md: 'Read the records one at a time.', blocks: [scan], turn: guess, guess: true, after_md: 'It could not.' },
   { id: 's-page', title: 'Page 2', md: 'Add, then ask.', blocks: [rest], turn: { ...guess, id: 'tn-page' }, guess: true, after_md: 'Three again.' },
   { id: 's-four', title: 'Four lists', md: 'Publish.', blocks: [blocks['event-streaming']] },
+  { id: 's-places', title: 'Who reads next', md: 'Read on.', blocks: [blocks['event-places']] },
 ] };
 const SHOTS = process.env.SHOTS;
 if (SHOTS) mkdirSync(SHOTS, { recursive: true });
@@ -57,6 +58,13 @@ test('a walk, a hidden row and a button that wait for the answer, both looks, ke
   assert.equal(await page.locator('[data-testid=rr-list][data-id=p1]:visible [data-testid=rr-row]').count(), 3);
   await page.locator('.rr-words summary:visible').click();
   assert.match(await page.locator('.rr-words:visible').innerText(), /Partition 1: 5121 placed; 5121 paid; 5121 cancelled\./);
+  await d.go(4);
+  const mark = page.locator('[data-testid=rr-mark][data-id=sg]:visible');
+  const before = (await mark.boundingBox()).y;
+  await btn(page, 'r48').click();
+  assert.match(await mark.innerText(), /Suggestions next: 49/);
+  assert.ok((await mark.boundingBox()).y > before);
+  await d.check('places');
   await d.go(1);
   assert.match(await page.getByTestId('rr-says').innerText(), /12 records/, 'what was pressed stays');
   await d.end();

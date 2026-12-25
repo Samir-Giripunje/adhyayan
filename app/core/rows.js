@@ -9,7 +9,7 @@ const LIST_KEYS = ['id', 'label', 'columns', 'sorted_by', 'places', 'rows'];
 const ROW_KEYS = ['id', 'cells', 'count', 'more', 'tone', 'full', 'opens'];
 const NEW_KEYS = [...ROW_KEYS, 'list', 'say'];
 const MARK_KEYS = ['id', 'list', 'after', 'label', 'holds'];
-const ACT_KEYS = ['id', 'label', 'do', 'say', 'done', 'needs', 'pick', 'opens', 'list', 'skip', 'take', 'after', 'find', 'rows', 'tag', 'keep', 'to', 'at', 'one_by_one', 'row', 'mark'];
+const ACT_KEYS = ['id', 'label', 'do', 'say', 'done', 'needs', 'pick', 'opens', 'list', 'skip', 'take', 'after', 'find', 'rows', 'tag', 'keep', 'to', 'at', 'one_by_one', 'row', 'mark', 'mark_label'];
 const DOES = ['read', 'walk', 'insert', 'remove', 'move', 'fill'];
 const TONES = ['watch', 'compared', 'grey', 'wrong'];
 export const LIST_MAX = 4, ROW_MAX = 24, ACT_MAX = 8;
@@ -145,6 +145,7 @@ export function rowsParams(params = {}) {
       if (a.after != null && !P.lists.find((l) => l.id === m.list).rows.some((r) => r.id === a.after)) throw new Error(`${what}: after must be a row of the mark’s list`);
       out.mark = a.mark;
       out.to = a.after ?? null;
+      out.markLabel = a.mark_label == null ? '' : short(a.mark_label, `${what}: mark_label`, 40); // what the line says once it stands there
     }
     if (a.do === 'fill') {
       const bad = [a.rows || []].flat().find((r) => !all.some((x) => x.id === r));
@@ -332,7 +333,8 @@ function doAct(P, s, a) {
     m.after = a.to;
     const rows = listIn(s, m.list).rows;
     m.place = a.to == null ? 0 : rows.slice(0, rows.findIndex((r) => r.id === a.to) + 1).reduce((t, r) => t + records(r), 0);
-    s.says = { head: `“${m.label}” moved.`, say: a.say };
+    m.label = a.markLabel || m.label;
+    s.says = { head: `${m.label}.`, say: a.say }; // the line's own words, where it now stands
   }
   if (a.do === 'fill') {
     for (const r of all(s)) if (a.rows.includes(r.id)) { r.full = true; s.lit[r.id] = 1; }
@@ -420,6 +422,15 @@ export function rowsSaid(P, s) {
   if (s.kept) out.push(`${s.kept.label}: ${s.kept.ids.join(', ') || 'none'}.`);
   return out;
 }
+
+// How many lines the tool can come to hold at its fullest, so that its size is chosen once and never jumps: the lines
+// of its longest list, with every row that can be put in, its marks, and a line each for its name and its column names.
+export function rowsLines(P) {
+  const put = P.acts.filter((a) => a.do === 'insert').flatMap((a) => a.rows);
+  return Math.max(...P.lists.map((l) => l.rows.length + put.filter((r) => r.list === l.id).length + P.marks.filter((m) => m.list === l.id).length + (l.label ? 1 : 0) + (l.columns ? 1 : 0)));
+}
+// how many differently named reads there are: a row can carry that many chips, and "twice" once there are two
+export const rowsTags = (P) => new Set(P.acts.map((a) => a.tag).filter(Boolean)).size;
 
 // What the tool holds, for Diya and the writer's checks.
 export function rowsWords(params) {

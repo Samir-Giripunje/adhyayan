@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { rowsParams, rowsState, rowsVars, rowsReach, rowsSaid, rowsWords, canDo } from '../../app/core/rows.js';
+import { rowsParams, rowsState, rowsVars, rowsReach, rowsSaid, rowsWords, canDo, markAt, rowsLines, rowsTags } from '../../app/core/rows.js';
 import { checkVisual, GENERIC_KINDS } from '../../app/core/vstate.js';
 import { needsScreensApp } from '../../bridge/pack.mjs';
 
@@ -51,8 +51,18 @@ test('places filled and asked; one by one; one of a pick; needs', () => {
   assert.equal(canDo(e, gone, act(e, 'out-tides')), false);
   assert.equal(canDo(e, gone, act(e, 'in')), true);
   assert.deepEqual(at('eviction-lru', 'out-heron', 'in').lists[1].rows.map((r) => r.id), ['tides', 'saffron', 'cobalt']);
-  assert.deepEqual(at('pub-sub', ...Array(9).fill('send'), 'copy').lists.map((l) => l.rows.reduce((n, r) => n + (r.count ?? 1), 0)), [9, 9, 9]);
+  assert.deepEqual(at('pub-sub', 'copy').lists.map((l) => l.rows.reduce((n, r) => n + (r.count ?? 1), 0)), [9, 9, 9]);
   assert.ok(rowsReach(P('event-streaming')).some((v) => v.rows === 6));
+});
+
+test('a mark moves on and says where it now stands; the size is chosen from the fullest state', () => {
+  const s = at('event-places', 'r48', 'r49');
+  assert.equal(markAt(s, s.marks[1]), 'l49');
+  assert.equal(s.marks[1].label, 'Suggestions next: 50');
+  const p = P('event-places');
+  assert.equal(canDo(p, rowsState(p, []), act(p, 'r49')), false);
+  assert.equal(rowsLines(P('event-streaming')), 4);
+  assert.equal(rowsTags(P('rest')), 2);
 });
 
 test('a record that waits stands as ?, still counts, and is not read', () => {

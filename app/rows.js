@@ -4,7 +4,7 @@
 // was pressed stays for as long as the app is open, so a later screen that shows it again shows it as it was left. A
 // part that would give the screen's question away waits for it (opens: "answered", app/opens.js).
 import { html, useState, useEffect, useLayoutEffect, useMemo, useRef, cx } from './lib.js';
-import { rowsParams, rowsState, rowsVars, rowsSaid, canDo, places, markAt } from './core/rows.js';
+import { rowsParams, rowsState, rowsVars, rowsSaid, canDo, places, markAt, rowsLines, rowsTags } from './core/rows.js';
 import { useOpens, Why } from './opens.js';
 import { quietMotion } from './motion.js';
 import { Button } from './views/kit.js';
@@ -49,14 +49,16 @@ function RowsBody({ P, memo, onState, narrow }) {
   useSlide(box, log);
   const press = (next) => { touched.current = true; memory.set(memo, next); setLog(next); };
   const buttons = P.acts.filter((a) => !a.done);
+  const lines = rowsLines(P);
+  const size = narrow || P.lie ? undefined : lines <= 6 ? 'big' : lines <= 9 ? 'mid' : undefined; // few lines stand tall
 
-  return html`<div class="gv gv-rows" data-testid="rows" data-lie=${P.lie ? '' : undefined} data-lists=${s.lists.length} data-narrow=${narrow ? '' : undefined} ref=${box}>
+  return html`<div class="gv gv-rows" data-testid="rows" data-lie=${P.lie ? '' : undefined} data-lists=${s.lists.length} data-narrow=${narrow ? '' : undefined} data-size=${size} data-tags=${rowsTags(P) > 1 ? 'many' : undefined} ref=${box}>
     ${(buttons.length > 0) && html`<div class="rr-acts" role="group" aria-label="What to do">
       ${buttons.map((a) => { const shut = opens.shut(a); return html`<span class="rr-actw" key=${a.id}>
         <${Button} size="sm" data-testid="rr-act" data-id=${a.id} data-woke=${opens.woke(a) ? '' : undefined} disabled=${shut || !canDo(P, s, a)} onClick=${() => press([...log, a.id])}>${a.label}${shut && html`<${Why} why=${opens.why} />`}</${Button}></span>`; })}
       <${Button} size="sm" variant="ghost" icon="undo" data-testid="rr-reset" disabled=${!log.length} onClick=${() => press([])}>Start again</${Button}>
     </div>`}
-    ${buttons.length > 0 && html`<p class="rr-says" role="status" aria-live="polite" data-testid="rr-says">${s.says ? html`<b>${s.says.head}</b> ${s.says.say}` : html`<span class="rr-hint">Nothing has been done yet.</span>`}</p>`}
+    ${buttons.length > 0 && html`<p class="rr-says" role="status" aria-live="polite" data-testid="rr-says">${s.says && html`<b>${s.says.head}</b> ${s.says.say}`}</p>`}
     ${P.lie ? html`<div class="rr-strips">${s.lists.map((l) => html`<${Strip} key=${l.id} P=${P} s=${s} list=${l} woke=${woke} />`)}</div>`
     : html`<div class="rr-lists" style=${`--n:${s.lists.length}`}>${s.lists.map((l) => html`<${List} key=${l.id} P=${P} s=${s} list=${l} woke=${woke} />`)}</div>`}
     ${s.kept && html`<p class="rr-kept" data-testid="rr-kept"><span>${s.kept.label}</span>${s.kept.ids.length ? s.kept.ids.map((id) => html`<b key=${id}>${id}</b>`) : html`<i>none yet</i>`}</p>`}
@@ -109,7 +111,7 @@ function List({ P, s, list, woke }) {
 function Strip({ P, s, list, woke }) {
   return html`<div class="rr-strip" data-testid="rr-list" data-id=${list.id}>
     ${list.label && html`<h3 class="rr-name">${list.label}</h3>`}
-    <ol style=${`--n:${Math.max(list.rows.length, 1)}`}>${list.rows.map((r, i) => {
+    <ol style=${`--n:${Math.max(list.rows.length > 8 ? Math.ceil(list.rows.length / 2) : list.rows.length, 1)}`}>${list.rows.map((r, i) => {
     const m = marksOf(s, r);
     const word = r.cells.join(' ').trim();
     const asked = s.seen[r.id] === 'asked';

@@ -745,115 +745,107 @@
     }
    ]
   },
-  "tasks": []
+  "tasks": [
+   {
+    "id": "t1",
+    "prompt": "**Which copy do you throw out?** Take it off the shelf, then put Cobalt in.",
+    "when": {
+     "all": [
+      {
+       "var": "did_in",
+       "op": "==",
+       "value": 1
+      }
+     ]
+    },
+    "aha_md": "The next six reads were Saffron, Cobalt, Saffron, Tides, Cobalt, Tides: nobody asked for Heron again. Nothing in the list could have promised that."
+   }
+  ]
  },
  "pub-sub": {
   "type": "visual",
   "id": "v-dealt",
   "widget": "rows",
   "title": "The last nine orders",
-  "goal_md": "Send the orders, and see who gets each.",
-  "alt": "Three lists, one for each team, empty at first. A button sends the next of the orders 5121 to 5129 to one team. After the question, a button gives each team a copy of the ones it missed.",
+  "goal_md": "Nine orders, and who received each.",
+  "alt": "Three lists, one for each team: the warehouse has 5121, 5125 and 5128, mail 5122, 5124 and 5129, suggestions 5123, 5126 and 5127. After the question, a button gives each team a copy of the ones it missed.",
   "params": {
    "row_word": "order",
    "lists": [
     {
      "id": "w",
      "label": "Warehouse",
-     "rows": []
+     "rows": [
+      {
+       "id": "o5121",
+       "cells": [
+        "5121"
+       ]
+      },
+      {
+       "id": "o5125",
+       "cells": [
+        "5125"
+       ]
+      },
+      {
+       "id": "o5128",
+       "cells": [
+        "5128"
+       ]
+      }
+     ]
     },
     {
      "id": "m",
      "label": "Mail",
-     "rows": []
+     "rows": [
+      {
+       "id": "o5122",
+       "cells": [
+        "5122"
+       ]
+      },
+      {
+       "id": "o5124",
+       "cells": [
+        "5124"
+       ]
+      },
+      {
+       "id": "o5129",
+       "cells": [
+        "5129"
+       ]
+      }
+     ]
     },
     {
      "id": "s",
      "label": "Suggestions",
-     "rows": []
-    }
-   ],
-   "acts": [
-    {
-     "id": "send",
-     "do": "insert",
-     "one_by_one": true,
-     "label": "Send the next order",
      "rows": [
       {
-       "id": "o5121",
-       "list": "w",
-       "cells": [
-        "5121"
-       ],
-       "say": "5121 goes to the warehouse."
-      },
-      {
-       "id": "o5122",
-       "list": "m",
-       "cells": [
-        "5122"
-       ],
-       "say": "5122 goes to mail."
-      },
-      {
        "id": "o5123",
-       "list": "s",
        "cells": [
         "5123"
-       ],
-       "say": "5123 goes to suggestions."
-      },
-      {
-       "id": "o5124",
-       "list": "m",
-       "cells": [
-        "5124"
-       ],
-       "say": "5124 goes to mail."
-      },
-      {
-       "id": "o5125",
-       "list": "w",
-       "cells": [
-        "5125"
-       ],
-       "say": "5125 goes to the warehouse."
+       ]
       },
       {
        "id": "o5126",
-       "list": "s",
        "cells": [
         "5126"
-       ],
-       "say": "5126 goes to suggestions."
+       ]
       },
       {
        "id": "o5127",
-       "list": "s",
        "cells": [
         "5127"
-       ],
-       "say": "5127 goes to suggestions."
-      },
-      {
-       "id": "o5128",
-       "list": "w",
-       "cells": [
-        "5128"
-       ],
-       "say": "5128 goes to the warehouse."
-      },
-      {
-       "id": "o5129",
-       "list": "m",
-       "cells": [
-        "5129"
-       ],
-       "say": "5129 goes to mail."
+       ]
       }
      ]
-    },
+    }
+   ],
+   "acts": [
     {
      "id": "copy",
      "do": "insert",
@@ -886,6 +878,80 @@
        "count": 6
       }
      ]
+    }
+   ]
+  },
+  "tasks": []
+ },
+ "event-places": {
+  "type": "visual",
+  "id": "v-places",
+  "widget": "rows",
+  "title": "The list, and who reads next",
+  "goal_md": "Let the suggestions team read on. The list keeps every line.",
+  "alt": "A list of three lines, numbers 47 to 49. A mark says the warehouse reads line 50 next, another that suggestions reads line 48 next. Two buttons move the suggestions mark one line on each.",
+  "params": {
+   "row_word": "line",
+   "lists": [
+    {
+     "rows": [
+      {
+       "id": "l47",
+       "cells": [
+        "47",
+        "5119 placed"
+       ]
+      },
+      {
+       "id": "l48",
+       "cells": [
+        "48",
+        "5120 placed"
+       ]
+      },
+      {
+       "id": "l49",
+       "cells": [
+        "49",
+        "5120 paid"
+       ]
+      }
+     ]
+    }
+   ],
+   "marks": [
+    {
+     "id": "wh",
+     "after": "l49",
+     "label": "Warehouse next: 50",
+     "holds": "row"
+    },
+    {
+     "id": "sg",
+     "after": "l47",
+     "label": "Suggestions next: 48",
+     "holds": "row"
+    }
+   ],
+   "acts": [
+    {
+     "id": "r48",
+     "do": "move",
+     "mark": "sg",
+     "after": "l48",
+     "mark_label": "Suggestions next: 49",
+     "label": "Suggestions reads line 48",
+     "say": "Line 48 stays in the list. Only the place moved."
+    },
+    {
+     "id": "r49",
+     "do": "move",
+     "mark": "sg",
+     "after": "l49",
+     "mark_label": "Suggestions next: 50",
+     "needs": "r48",
+     "label": "Suggestions reads line 49",
+     "say": "Both teams have now read all there is."
     }
    ]
   },
