@@ -253,7 +253,7 @@ These come from the demo, trimmed. The `turn` blocks follow §0 (`type`, `id`, `
 **Columns**: two to four blocks side by side on a laptop (one under the other when the window is narrow).
 
 ```json
-{ "id": "s-hit-or-miss", "title": "What a hit and a miss cost", "layout": "columns", "md": "…",
+{ "id": "s-hit-or-miss", "title": "What a hit and a miss cost", "md": "…",
   "blocks": [{ "type": "compare", "title": "One read", "columns": ["", "Hit", "Miss"], "rows": [["Cache check", "1 ms", "1 ms"], ["Database", "none", "20 ms"]] },
              { "type": "callout", "kind": "tip", "title": "Count misses, not reads", "md": "The database only feels the misses." }], "turn": { … } }
 ```
