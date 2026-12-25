@@ -224,7 +224,7 @@ function TaskProgram({ row, item, k, runRef, desk, words, prompt, topic, answere
   const title = { problem: html`<${Md} inline src=${taskTitle(item)} />`, hints: 'Hints', tries: 'Your tries' }[side];
 
   const plain = said({ play, stale: text.stale, idle: 'Each line lights up when Python comes to it.' });
-  const show = res?.rows && (!play || end) ? res : !play && cases.first;
+  const show = res?.rows?.length && (!play || end) ? res : !play && cases.first; // no row to show: what was printed stays
   const idle = item.tests.held ? 'This is what it is checked for. Run checks all of it.' : cases.first ? 'These are the values it will be tried with. Run tries them all.' : 'Write it in the file, then press Run. Then you see here what it does with different values.';
   const sentence = text.stale && res?.rows ? { is: 'idle', head: typeof plain.head === 'string' ? plain.head : 'You changed the program', more: typeof plain.more === 'string' ? plain.more : '' } : show?.head ? { is: res.is, head: res.head, more: res.lost || res.more } : { is: 'idle', head: 'Not run yet', more: idle };
 

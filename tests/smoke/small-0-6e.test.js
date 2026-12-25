@@ -46,8 +46,10 @@ for (const look of LOOKS) {
     await assertLayout(page, `unit, ${look}`);
     // an extra row has a note and the course's line at once: neither may print over the other or over the title
     const clashes = await page.locator('.lk-lamps li[data-kind="extra"] .lk-row').evaluateAll((els) => els.flatMap((e) => {
-      const parts = [...e.querySelectorAll('.lk-text > *')].map((x) => [x.textContent, x.getBoundingClientRect()]).filter(([, b]) => b.width > 1 && b.height > 1);
-      return parts.flatMap(([a, p], i) => parts.slice(i + 1).filter(([, q]) => p.left < q.right - 1 && q.left < p.right - 1 && p.top < q.bottom - 1 && q.top < p.bottom - 1).map(([b]) => `${a} / ${b}`));
+      // line by line: the box around a title that wraps also covers what follows it on its last line
+      const parts = [...e.querySelectorAll('.lk-text > *')].map((x) => [x.textContent, [...x.getClientRects()].filter((b) => b.width > 1 && b.height > 1)]);
+      const over = (p, q) => p.left < q.right - 1 && q.left < p.right - 1 && p.top < q.bottom - 1 && q.top < p.bottom - 1;
+      return parts.flatMap(([a, ps], i) => parts.slice(i + 1).filter(([, qs]) => ps.some((p) => qs.some((q) => over(p, q)))).map(([b]) => `${a} / ${b}`));
     }));
     assert.deepEqual(clashes, []);
     await page.locator('[data-row="extra:sd-client-server"]').click();

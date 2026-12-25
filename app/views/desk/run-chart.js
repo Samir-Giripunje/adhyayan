@@ -44,7 +44,7 @@ export function RunChart({ entry, waiting = null }) {
   const L = useMemo(() => (spec && room.w > 0 ? layoutDiagram({ kind: 'chart', spec }, { width: room.w, height: room.h, ghost, measure: fonts ? measure : undefined }) : null), [spec, ghost, room.w, room.h, fonts]);
   const same = !!chart && sameRun(chart, before);
   // lines carry their names at their ends (ChartSvg), so a key for them is wanted only where those are left out
-  const legend = spec && spec.series.length > 1 && (spec.type === 'bar' || room.w < 480);
+  const legend = spec && spec.series.length > 1 && !L?.named;
   const alt = !chart ? '' : !before ? chart.alt : same ? `${chart.alt} It is the same as the run before.` : `${chart.alt} The run before, drawn faintly behind it: ${before.alt}`;
   return html`<figure class="d-runchart d-drawing" data-testid="desk-run-chart" data-waiting=${chart ? undefined : ''} data-before=${before ? '' : undefined} data-arrives=${arrives ? '' : undefined}>
     <figcaption>

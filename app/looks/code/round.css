@@ -19,6 +19,8 @@
   :root[data-look="code"] .rd-signal { border: 2px solid var(--key-2); opacity: 0; animation: code-frame 2.4s ease-in-out 2; }
   :root[data-look="code"] .rd-signal::before { content: ''; position: absolute; left: 0; top: 0; width: 12px; height: 34vh; background: linear-gradient(transparent, var(--key)); animation: code-run 1.6s cubic-bezier(.4, 0, .6, 1) 2 both; }
 
+  /* in the question's pane, the line keeps the question's own margin */
+  :root[data-look="code"] .d-asks-box .rd-block[data-compact] { padding: var(--sp-3) var(--sp-8); }
   :root[data-look="code"] .rd-reading li { border-left-color: var(--line-2); }
   :root[data-look="code"] .rd-reading .rd-when::before { content: '> '; }
 }

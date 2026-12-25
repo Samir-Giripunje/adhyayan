@@ -12,6 +12,9 @@
   .rd-sound { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-3); }
   .rd-sound label { display: inline-flex; align-items: center; gap: var(--sp-2); }
   .rd-runs { list-style: none; padding: 0; }
+  /* one quiet line over a screen's own question (views/desk/round.js compact) */
+  .rd-block[data-compact] { align-self: stretch; gap: var(--sp-2); padding-bottom: var(--sp-3); border-bottom: 1px solid var(--line); }
+  .rd-short { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--sp-1) var(--sp-4); font-size: var(--fs-small); color: var(--text-2); }
   .rd-reading { align-self: stretch; display: flex; flex-direction: column; gap: var(--sp-5); }
   .rd-reading ol { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: var(--sp-6); }
   .rd-reading li { padding-left: var(--sp-4); border-left: 2px solid var(--line); }

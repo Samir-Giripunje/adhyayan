@@ -34,6 +34,12 @@ for (const theme of THEMES) {
     await card.getByTestId('written-good').waitFor();
     assert.match(await card.getByTestId('written-mine').innerText(), /which features/);
     assert.doesNotMatch(await card.getByTestId('written-good').innerText(), /model answer:/i);
+    assert.deepEqual(await card.getByTestId('written-good').evaluate((box) => {
+      (box.querySelector('.md') || box).insertAdjacentHTML('beforeend', '<ol data-probe><li>first</li></ol>');
+      const ol = box.querySelector('ol[data-probe]'), got = [getComputedStyle(ol.firstChild).listStyleType, parseFloat(getComputedStyle(ol).paddingLeft) > 0];
+      ol.remove();
+      return got;
+    }), ['decimal', true], 'a numbered list in the good answer keeps its numbers');
     assert.equal(await card.getByTestId('written-tick').count(), first.rubric.criteria.length);
     await card.getByTestId('written-tick').nth(1).check();
     await s.page.reload();

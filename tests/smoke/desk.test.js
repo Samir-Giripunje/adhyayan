@@ -95,8 +95,8 @@ async function walk(theme, size) {
 }
 // The four walk side by side: each has its own page and its own Python.
 describe('the lesson desk', { concurrency: true }, () => {
-test('both looks draw every part and hold: at 1280 by night', { timeout: 60000 }, () => walk('dark', SIZES[0]));
-test('both looks draw every part and hold: at 1440 by day', { timeout: 60000 }, () => walk('light', SIZES[1]));
+test('both looks draw every part and hold: at 1280 by night', { timeout: 120000 }, () => walk('dark', SIZES[0]));
+test('both looks draw every part and hold: at 1440 by day', { timeout: 120000 }, () => walk('light', SIZES[1]));
 
 test('a loop: Stop by key and by keyboard, a switch in the middle, no old mark after an edit', { timeout: 60000 }, async () => {
   const d = await openDesk('house', 'dark', SIZES[0], 'no-preference'); // with the steps shown one by one

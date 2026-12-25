@@ -48,8 +48,10 @@ export function useCases(item, kept = null, { seen = false } = {}) {
     const put = (x) => { if (me === turn.current) setRes({ play, busy: false, ...x }); };
     const { end, code, typed } = play.rec;
     if (end.how !== 'done') return put({ rows: null });
-    put({ busy: true, rows: null });
     const { visible } = item.tests;
+    // a task may have no check at all: then there is nothing to compare, and a good run is all it asks
+    if (!visible.length && !own?.length && (seen || !item.tests.held_out_ref)) return put({ rows: null, right: true });
+    put({ busy: true, rows: null });
     const got = own || (seen ? [] : await fetchHeldOut(item)), held = got || [];
     const extra = [casesTest(visible, code), casesTest(held, code, 'adhy-cases-other')].filter(Boolean);
     const r = await ask({ code, tests: [...visible, ...held, ...extra].map(forFile), typed });

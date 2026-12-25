@@ -612,12 +612,14 @@ Any lesson can be seen in the app at `?dev=1#/dev/desk/<topic>/<screen>`; `app/c
 | `minutes` | required | a whole number from 5 to 120 (15, 20, 30, 45) |
 | `steps` | optional | 2 to 8 of `[name, planned minutes]`, different names (up to 40 characters), adding up to `minutes`. Leave it out for a short prompt: then there is no *next step* button and no step bar afterwards |
 | `deep` | optional | the name of the step that is the deep part, spelled as in `steps` |
+| `from` | optional | who speaks, where it is not the interviewer (`"Kaya"`, up to 60 characters). The card's heading, *Read it as a conversation* and the review use it |
 | `cards` | required | 1 to 12, in order of their minutes |
+| `cards[].from` | optional | who speaks on this card, where it is somebody else than `from` says: `{ "at": 0, "from": "Dr Moll", "md": "…" }` |
 | `cards[].at` | required | a whole minute. The first card is at 0, each later one is later, the last is before `minutes` |
-| `cards[].md` | required | only what the interviewer says, in Markdown (a string or a list of paragraphs) |
+| `cards[].md` | required | only what is said (by the interviewer, or `from`), in Markdown (a string or a list of paragraphs) |
 | `cards[].blocks` | optional | up to 3 tables: `{ "type": "table", "title"?: "…", "head"?: ["…"], "rows": [["…"]] }`, every cell a string |
 
-The first card that has a table counts as the facts card. Once it has arrived, the learner gets it back with one key (F) for the rest of the round. A card is read from an arm's length while talking, so keep it short. The news feed's two tables fill a laptop window; a longer card scrolls. Don't write "Interviewer:", "go to the next screen" or "set an alarm": the page and the app do that. Nothing on the page says how many cards there are or when they come, so the screen's own words shouldn't either. A lesson can hold several rounds, on one screen or on several; each is kept by its own `id`.
+The first card that has a table counts as the facts card. Once it has arrived, the learner gets it back with one key (F) for the rest of the round. A card is read from an arm's length while talking, so keep it short. The news feed's two tables fill a laptop window; a longer card scrolls. Don't write "Interviewer:", "go to the next screen" or "set an alarm": the page and the app do that. On a screen whose only block is a round, with words and a `turn` of its own, the words stay on the left, the question takes the right, and the round is one line over it. Nothing on the page says how many cards there are or when they come, so the screen's own words shouldn't either. A lesson can hold several rounds, on one screen or on several; each is kept by its own `id`.
 
 **What came of it** (`round-review`), on the round's screen or a later one. First the learner alone against the plan:
 
@@ -642,7 +644,7 @@ Then, on a later screen, the same beside other people:
 | `id` | optional | `rr-…` |
 | `title` | optional | a short heading over the review |
 | `show` | optional | any of `"steps"` (bars, table of minutes, *what were you in at minute 12?*), `"first-box"` (minute of the first box and of the deep part), `"cards"` (which step each card fell into). All three without it |
-| `ask` | optional | the minute the review asks about, from 1 to `minutes` − 1; 12 without it |
+| `ask` | optional | the minute the review asks about, from 1 to `minutes` − 1; 12 without it. Where an earlier review of the same round has asked *what were you deciding there?*, a later one asks only if it has `ask` |
 | `others` | optional | up to 4 of `[name, [minutes, one per step], {"box"?: minute, "deep"?: minute}]`. 0 for a step never reached. Only for a round with steps |
 
 Other people appear only in a block that names them. A second run of the same round stands beside the first, each with its date. A *first box* never marked is left out. Where a pause has moved a card, the review says where it falls in a recording left running. No step is ever called long or late. Without a run the block says so and shows the plan and the others.
@@ -812,6 +814,15 @@ A visual earns its place only if manipulating it produces an insight that readin
   - Include at least one quantitative follow-up per `deep` or `design` question (“ballpark the cost”, “how much RAM?”).
   - `answer_md` is 2–4 sentences, the answer a strong candidate would actually say.
 - **Wrong answers** are the plausible-sounding ones a confident candidate gives. Each `why_md` says why an interviewer marks it down.
+
+**A project of words goes step by step** when both texts are cut at the same headings. In `prompt_md` each step begins a paragraph with `**Step N. Title**` or `**Part N. Title**`, numbers rising; `answer_md` has a paragraph beginning with the same word and number (`**Step 1. Title**` or `**Step 1: …**`) for **every** step, in the same order. The learner then writes under one step and compares with that step's answer only, so:
+- each step's answer must make sense to somebody who has seen none of the later steps, and give nothing of them away;
+- what stands before the first answer heading is shown only at the end, with the whole answer (never put a needed fact or drawing there);
+- what stands before the first step in `prompt_md` is "What you know", one press away from every step;
+- a paragraph after the last step that begins `**If you …` is an extra: it is shown at the end;
+- `checklist` comes at the end.
+
+Where one step has no answer of its own (`**Steps 1 to 3**` does not count) the project stays one page with one answer, and `validate` says which steps as a note.
 
 **The last page** (`closing_md` on a unit's `capstone`, optional): a few words for the end of a course. It opens as a page of its own once the learner has finished the project **and** seen its good answer (pressing Finish with the answer open turns to it), and the finished project page keeps a link to it. No question, nothing to press but the way back. Begin with one bold line, which becomes the page's heading; write it warm and short. Put it here and not at the end of `answer_md`, which people open halfway through.
 
