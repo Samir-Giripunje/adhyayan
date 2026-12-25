@@ -51,6 +51,7 @@ const SETTLED = {
   'views/desk/task.js': 'only the ground under the key', 'views/desk/result.js': 'only scrolls', 'views/desk/editor.js': 'the editor measures itself',
   'views/desk/bar.js': 'the same answer from the same bar', 'views/desk/tabs.js': 'the row is as wide as its panel', 'views/terminal.js': 'the terminal fits its box',
   'looks/house/pictures.js': 'a canvas that fills its box',
+  'views/desk/paper-block.js': 'only scrolls a sheet to its lit line, until he takes hold',
 };
 test('every file that watches sizes is one that comes to rest', () => {
   const app = new URL('../../app/', import.meta.url);
