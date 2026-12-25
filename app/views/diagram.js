@@ -166,7 +166,7 @@ function chartHeight(spec, at, width, h) {
 }
 
 // room { w, h }: the drawing fills it (up to bigOf times its size; what is too tall for it scrolls), as on the lesson desk.
-function DiagramSvg({ block, width, room, play, hotKeys, onHover, zoom, svgRef, fault = null, onFault = null, cut = null }) {
+function DiagramSvg({ block, width, room, play, hotKeys, onHover, zoom, svgRef, fault = null, onFault = null, cut = null, told = null }) {
   const fonts = useFonts();
   const opens = useOpens();
   // a marked bar that waits for the answer is laid out without its height
@@ -179,7 +179,7 @@ function DiagramSvg({ block, width, room, play, hotKeys, onHover, zoom, svgRef, 
     const height = room && block.kind === 'chart' ? chartHeight(block.spec, at, width, room.h) : 0;
     try { return layoutDiagram(block, { width: at, height, measure: fonts ? measure : approxMeasure, room, awake }); } catch (e) { return { error: e.message }; }
   }, [block, Math.round(width / 4), room && Math.round(room.h / 8), fonts, awake]);
-  const frames = useMemo(() => playSteps(block), [block]);
+  const frames = useMemo(() => playSteps(block, told), [block, told]);
   const targets = useMemo(() => stepTargets(block), [block]);
   if (L.error) return html`<p class="small warn-text">This diagram could not be drawn (${L.error}).</p>`;
   const frame = play >= 0 ? frames[play] : null;
@@ -228,7 +228,7 @@ function Output({ lines, fresh }) {
   return html`<div class="dg-out" aria-label="Printed output"><span class="dg-out-h">Printed</span>${lines.length ? lines.map((l, i) => html`<code class=${cx(i >= lines.length - fresh && 'new')}>${l}</code>`) : html`<span class="small muted">nothing yet</span>`}</div>`;
 }
 
-export function Body({ block, at, width, room, hotKeys, onHover, zoom, svgRef, fault, onFault, tb, cut = null }) {
+export function Body({ block, at, width, room, hotKeys, onHover, zoom, svgRef, fault, onFault, tb, cut = null, told = null }) {
   const frames = useMemo(() => playSteps(block), [block]);
   const s = block.spec || {};
   // Eager: a lesson shows one screen at a time and a picture is small, so it is there when its screen is (and in a
@@ -238,7 +238,7 @@ export function Body({ block, at, width, room, hotKeys, onHover, zoom, svgRef, f
     return html`<img class="dg-img" src=${s.src} alt=${block.alt} width=${s.width} height=${s.height} decoding="async" />`;
   }
   if (block.kind === 'traceback') return html`<${TracebackView} spec=${s} width=${width} ...${tb || {}} />`;
-  const svg = html`<${DiagramSvg} block=${block} width=${width} room=${room} play=${at} hotKeys=${hotKeys} onHover=${onHover} zoom=${zoom} svgRef=${svgRef} fault=${fault} onFault=${onFault} cut=${cut} />`;
+  const svg = html`<${DiagramSvg} block=${block} width=${width} room=${room} play=${at} hotKeys=${hotKeys} onHover=${onHover} zoom=${zoom} svgRef=${svgRef} fault=${fault} onFault=${onFault} cut=${cut} told=${told} />`;
   if (block.kind === 'chart') return html`<${ChartLegend} spec=${s} />${svg}`;
   if (block.kind !== 'memory') return svg;
   const steps = s.steps || [];

@@ -117,7 +117,7 @@ function Strip({ P, s, list, woke }) {
     const asked = s.seen[r.id] === 'asked';
     return html`<li key=${r.id} data-key=${r.id} data-testid="rr-row" data-id=${r.id} data-full=${r.full ? '' : undefined} data-asked=${asked ? '' : undefined} data-edge=${m.edge || undefined} data-woke=${woke.has(r.id) ? '' : undefined}>
         <span class="rr-box">${word || (r.full ? html`<i aria-hidden="true"></i>` : '')}</span>
-        <span class="rr-n">${i}</span>
+        <span class="rr-n">${i + P.first}</span>
         <${Chips} chips=${m.chips} /></li>`;
   })}</ol>
   </div>`;

@@ -35,7 +35,7 @@ export function Faults({ block, state, onState }) {
   const here = Math.max(0, places.indexOf(p));
   return html`<div class="d-block d-question d-faults" data-is="turn" data-form="fault" data-testid="desk-faults" data-fault=${pics.fault ?? ''}>
     <h2 data-place=${faultsOpen(block, state) ? 'try' : undefined}><${Md} inline src=${f.prompt_md || 'Put the fault somewhere, then see what happens.'} /></h2>
-    <div class="d-options" role="radiogroup" aria-label="Where it goes wrong">${places.map((x, i) => html`<button type="button" key=${x.id ?? 'none'} class="d-option d-fault" role="radio" aria-checked=${x === p} tabindex=${i === here ? 0 : -1} data-option=${x.id ?? ''}
+    <div class="d-options" role="radiogroup" aria-label="Where it goes wrong" data-places=${places.length > 4 ? 'many' : undefined}>${places.map((x, i) => html`<button type="button" key=${x.id ?? 'none'} class="d-option d-fault" role="radio" aria-checked=${x === p} tabindex=${i === here ? 0 : -1} data-option=${x.id ?? ''}
       onClick=${() => put(x.id)} onKeyDown=${(e) => arrows(e, places.length, (k) => put(places[k].id))}><span>${x.label}</span>${known(f, pics, x) && html`<span class="d-soft d-fault-end">${x.outcome}</span>`}</button>`)}</div>
     <div class="d-reply" aria-live="polite" data-testid="desk-fault-end" data-state=${!p ? 'none' : known(f, pics, p) ? 'shown' : 'ask'}>
       ${p && !known(f, pics, p) && html`<h3 class="d-fault-asks">What comes of it?</h3>
