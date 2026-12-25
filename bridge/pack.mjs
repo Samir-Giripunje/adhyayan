@@ -47,8 +47,9 @@ const SEG = '[a-z0-9][a-z0-9-]*';
 // The app version a course file needs: flow lessons (hook, steps, turns, recap) first show in 0.2.0; a course with
 // none of them still opens in 0.1.0. Pictures carried in the file (atlas/assets/), and the code block options of 0.3.1
 // (needs031App), first show in 0.3.1. Unit tests that say what they wait for, projects with an answer, given files and
-// the other additions of the learner path (needs040App) first show in 0.4.0, the lesson desk (needs050App) in 0.5.0.
-export const NEEDS_APP = { base: '0.1.0', flow: '0.2.0', screens: '0.3.0', assets: '0.3.1', path: '0.4.0', desk: '0.5.0' };
+// the other additions of the learner path (needs040App) first show in 0.4.0, the lesson desk (needs050App) in 0.5.0,
+// the tools that draw what System Design talks about (needs070App) in 0.7.0.
+export const NEEDS_APP = { base: '0.1.0', flow: '0.2.0', screens: '0.3.0', assets: '0.3.1', path: '0.4.0', desk: '0.5.0', tools: '0.7.0' };
 // Anything added for the learner-first lessons: a screen lesson, a code cell, a stepped picture with pauses, the
 // traceback picture, fault toggles, the queue and ring widgets, typed or open turns, system tabs, carried answers.
 const SCREENS_MARKS = [/"screens"\s*:/, /"type"\s*:\s*"(code_cell|systems|carried|paper)"/, /"pauses"\s*:/, /"kind"\s*:\s*"traceback"/,
@@ -97,6 +98,18 @@ export function needs050App(schema, data) {
   if ([...(data.screens || []), ...(data.flow || [])].some((s) => s?.beside != null)) return true;
   if ((data.screens || []).some((s) => s?.files != null || s?.terminal != null || (s?.blocks || []).filter((b) => (b?.type ?? b?.block?.type) !== 'prose').length > 4 || (s?.blocks || []).length > 9)) return true;
   return holds(data.screens || [], DESK_BLOCK) || holds(data.parts || [], DESK_BLOCK);
+}
+// A field or block only 0.7.0 reads: a sheet of paper (and the lines a later screen lights, `lit`), records in an order
+// (`rows`), clocks side by side (`lanes`), anything that waits for its screen's question (`opens`), the chart's new
+// settings and longer lines, and a plot that counts in whole steps.
+const CHART_070 = (c) => c.kind === 'chart' && !!c.spec && (['markers', 'stacked', 'total', 'rest', 'scale', 'lying'].some((k) => c.spec[k] != null)
+  || (c.spec.series || []).some((x) => x?.before != null || (x?.values || x?.points || []).length > 24));
+export function needs070App(schema, data) {
+  if (!data || typeof data !== 'object') return false;
+  if (schema === 'topic' && [...(data.screens || []), ...(data.flow || [])].some((s) => s?.lit != null)) return true;
+  return holds(data, (x) => x.type === 'paper' || x.opens === 'answered' || x.sign_opens === 'answered'
+    || (x.type === 'visual' && (x.widget === 'rows' || x.widget === 'lanes' || (x.widget === 'plot' && x.params?.x?.step != null)))
+    || CHART_070(x));
 }
 // Any field or block only the flow format has: a flow, a hook, a recap ask or points, a turn or remember block.
 export function needsFlowApp(t) {
@@ -267,7 +280,7 @@ export function collectCourse(root, courseId, { generator = null, created = null
     if (!['topic', 'items', 'unit'].includes(schema)) return false;
     try { return needs(schema, JSON.parse(f.data.toString('utf8'))); } catch { return false; } // checked later
   });
-  const v050 = some(needs050App), v040 = some(needs040App);
+  const v070 = some(needs070App), v050 = some(needs050App), v040 = some(needs040App);
   const has = (rel) => files.some((f) => f.path === `courses/${courseId}/${rel}`);
   const sections = (index.sections?.[courseId] || []).filter((s) => has(`sections/${s}.json`));
   const entry = {
@@ -287,7 +300,7 @@ export function collectCourse(root, courseId, { generator = null, created = null
     version: course.version,
     created: created || newestDate(parsed),
     generator: generator || `Adhyayan ${v} (course files only: no progress, notes or doubts)`,
-    needs: { app: v050 ? NEEDS_APP.desk : v040 ? NEEDS_APP.path : assets || v031 ? NEEDS_APP.assets : screens ? NEEDS_APP.screens : flow ? NEEDS_APP.flow : NEEDS_APP.base },
+    needs: { app: v070 ? NEEDS_APP.tools : v050 ? NEEDS_APP.desk : v040 ? NEEDS_APP.path : assets || v031 ? NEEDS_APP.assets : screens ? NEEDS_APP.screens : flow ? NEEDS_APP.flow : NEEDS_APP.base },
     // The catalogue's one-line description: the course's own summary, else its goal (which is often just the title).
     summary: String(course.summary || course.goal?.text || '').slice(0, 2000),
     lessons: { written, total: topics.length },
