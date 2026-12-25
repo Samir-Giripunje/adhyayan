@@ -5,6 +5,7 @@ import { ringParams, ringState, ringVars, ringArcs, ringCopies, percent } from '
 import { nearParams, nearState, nearVars, clampDot, sideText, distText } from './core/near.js';
 import { quorumParams, quorumHears, quorumSizes, quorumTry, quorumBoard, quorumVars } from './core/quorum.js';
 import { ShardBoxes } from './shard-boxes.js';
+import { Rows } from './rows.js';
 import { useOpens, Why } from './opens.js';
 import { niceTicks, fmtNum } from './core/diagram-layout.js';
 import { plotLabelled, plotMarkers } from './core/vstate.js';
@@ -628,6 +629,7 @@ function QuorumBody({ P, onState }) {
 }
 
 export const GENERIC = {
+  rows: { Component: Rows, vars: { last: 'the id of the last button pressed', looked: 'records looked at by the last read or walk', found: 'records that answer it', empty: 'empty places looked at (lie)', twice: 'records returned twice', missed: 'records not seen', rows: 'records there now', 'did_<act>': '1 once that button has been pressed' }, params: 'lists (1 to 4: {id?, label?, columns?, sorted_by?, places?, rows: [{id, cells, count?, more?, tone?, full?, opens?}]}), marks?, acts?, columns?, sorted_by?, places?, lie?, row_word?', generic: true },
   calc: { Component: Calc, vars: { '<input>': 'each input by name', '<output>': 'each output by name' }, params: 'inputs: [{name, label, value, step?, min?, max?}], outputs: [{name, label, expr, digits?}]', generic: true },
   flow: { Component: Flow, vars: { step: 'current step (0-based, −1 before start)', visited: 'steps visited' }, params: 'steps: [{label, detail_md?}]', generic: true },
   'trace-table': { Component: TraceTable, vars: { revealed: 'rows shown' }, params: 'columns, rows, caption?', generic: true },
