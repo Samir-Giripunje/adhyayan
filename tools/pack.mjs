@@ -29,6 +29,7 @@ export function exportCourse(courseId, { root = ROOT, created = null } = {}) {
     ...r.schemaErrors.map((s) => `${s.path} fails its schema: ${s.errors[0]}`),
     ...r.blockers.map((b) => `lint ${b.id}: ${b.detail}`),
     ...r.g1Failures,
+    ...r.diagramFailures,
   ];
   const c = collectCourse(root, courseId, { created });
   reasons.push(...c.problems);

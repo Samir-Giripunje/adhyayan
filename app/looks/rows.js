@@ -6,7 +6,8 @@ import { numberWord, cap } from '../core/house.js';
 import { Ic } from './icons.js';
 import { lessonPlace, lessonLine } from './data.js';
 
-export function rowsOf(view, unit, links, voice = {}) {
+// extras: the unit's own page shows the lessons beside the way, each where it stands in the unit's order.
+export function rowsOf(view, unit, links, voice = {}, { extras = false } = {}) {
   const { story } = view;
   // What is next may have no row in a room (a recall is over many lessons): the lamp then stands where the learner is.
   const at = story.stands && story.stands.unit === unit.id ? story.stands : null;
@@ -34,6 +35,14 @@ export function rowsOf(view, unit, links, voice = {}) {
     while (at && rows[at]?.kind === 'activity') at++;
     rows.splice(at || rows.length, 0, row);
   }
+  // behind their lesson and its tasks, in the order the unit has them
+  let front = 0;
+  for (const x of extras ? unit.extras : []) {
+    const row = { key: `extra:${x.id}`, kind: 'extra', lamp: x.lamp, mark: '·', title: x.title, href: links.lesson(x), note: x.lamp === 1 ? 'Extra: read' : x.lamp === 0.5 ? 'Extra: begun' : 'Extra, if you like', state: x.lamp === 1, line: lessonLine(view, unit.id, x.id) };
+    let at = x.after ? rows.findIndex((r) => r.key === `lesson:${x.after}`) + 1 : front++;
+    while (x.after && (rows[at]?.kind === 'activity' || rows[at]?.kind === 'extra')) at++;
+    rows.splice(at, 0, row);
+  }
   if (unit.lessons.length && unit.test !== 'none') rows.push({ key: 'test', kind: 'test', mark: 'T', icon: 'door', lamp: unit.test === 'passed' ? 1 : 0, title: 'Unit test', href: links.test, asks: links.test.includes('/path/test:'), cur: at?.spot === 'test', note: unit.test === 'passed' ? 'Done: passed' : unit.test === 'taken' ? 'Taken. Some lessons come back' : voice.testNote || 'Opens the door to the next room', state: unit.test === 'passed', side: unit.test === 'passed' ? null : unit.test === 'taken' ? 'take it again' : lessonsDone ? 'ready' : 'after the lessons' });
   return rows;
 }
@@ -57,7 +66,7 @@ function side(r) {
 export function Rows({ view, rows, onAsk = null }) {
   // The facts stand on each row (promise 2): what it is, and how far he is in it. A look draws a lamp or a line from them.
   const is = (r) => (r.cur ? 'here' : r.lamp === 1 ? 'done' : r.lamp === 0.5 ? 'half' : 'todo');
-  return html`<ol class="lk-lamps lk-scroll">${rows.map((r) => html`<li key=${r.key} class=${cx(r.lamp === 1 && 'on', r.cur && 'cur')} data-kind=${r.kind} data-is=${is(r)} data-mark=${r.mark}>
+  return html`<ol class="lk-lamps lk-scroll">${rows.map((r) => html`<li key=${r.key} class=${cx(r.lamp === 1 && r.kind !== 'extra' && 'on', r.cur && 'cur')} data-kind=${r.kind} data-is=${is(r)} data-mark=${r.mark}>
     <a class="lk-row" data-row=${r.key} aria-current=${r.cur ? 'step' : undefined} href=${r.href} onClick=${(e) => { e.preventDefault(); if (r.asks && onAsk) onAsk(r); else go(view.courseId, r.href); }}>
       ${r.icon ? html`<span class=${cx('lk-bulb', r.lamp === 1 && 'on')}><${Ic} n=${r.icon} /></span>` : html`<span class=${cx('lk-bulb', r.lamp === 1 ? 'on' : r.lamp === 0.5 && 'half')}><span>${r.lamp === 1 ? html`<${Ic} n="tick" />` : r.mark}</span></span>`}
       <span class="lk-text"><b>${r.title}</b>${r.note && html`<small class=${cx('lk-note', r.state && 'lk-state')}>${r.note}</small>`}${r.line && html`<small class="lk-line" data-extra><${Md} src=${r.line} inline /></small>`}</span>

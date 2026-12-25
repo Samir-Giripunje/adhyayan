@@ -440,6 +440,7 @@ export function flowChecks(topic, { bench = [], caseStudy = false } = {}) {
   for (const k of ['example', 'how', 'check']) if (topic[k] != null) flowIssues.push(`${k} is an answer-first field: a flow lesson does not write it`);
   flow.forEach((s, i) => flowIssues.push(...stepIssues(s, i)));
   flowIssues.push(...besideIssues(topic));
+  flow.forEach((s, i) => { if (s?.block?.layout != null) flowIssues.push(`step ${i + 1}: ${BLOCK_LAYOUT}`); });
   const stepIds = flow.map((s) => s?.id).filter(Boolean);
   const dupStep = [...new Set(stepIds.filter((x, i) => stepIds.indexOf(x) !== i))];
   if (dupStep.length) flowIssues.push(`step id ${dupStep.join(', ')} is used twice: every step needs its own id`);
@@ -682,6 +683,9 @@ export function unitIssues(unit) {
   return out;
 }
 
+// `layout` belongs to a screen. On a block it would be read by nothing: every block keeps the one steady width.
+export const BLOCK_LAYOUT = 'a block has no layout: take it out ("layout": "wide" or "columns" is a setting of the screen)';
+
 export function screenChecks(topic, { bench = [], caseStudy = false } = {}) {
   const C = SCREEN_CAPS, F = FLOW_CAPS;
   const screens = Array.isArray(topic.screens) ? topic.screens : [];
@@ -739,6 +743,7 @@ export function screenChecks(topic, { bench = [], caseStudy = false } = {}) {
     if (things > C.blocks) bad(`${things} blocks${things < bs.length ? ' besides text' : ''} (at most ${C.blocks}): one idea per screen`);
     bs.forEach((b, j) => {
       const bw = `${at}, block ${j + 1}`;
+      if (b?.layout != null) screenIssues.push(`${bw}: ${BLOCK_LAYOUT}`);
       if (!SCREEN_BLOCKS.includes(b?.type)) return screenIssues.push(`${bw}: block type ${JSON.stringify(b?.type)} (use ${SCREEN_BLOCKS.join(', ')})`);
       if (has(b.caption_md) && words(b.caption_md) > F.caption) screenIssues.push(`${bw}: caption is ${words(b.caption_md)} words (at most ${F.caption})`);
       if (b.type === 'prose') {

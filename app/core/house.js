@@ -28,6 +28,19 @@ function lessonsOf(model, E, u) {
   return [...written, ...waiting];
 }
 
+// The lessons beside the way: one may read or leave them. They carry no number and no lamp of the room, and nothing
+// counts them. `after`: the lesson of the way they stand behind in the unit's order (null: before the first).
+function extrasOf(model, E, u, lessons) {
+  const onWay = new Set(lessons.map((l) => l.id));
+  const out = [];
+  let after = null;
+  for (const id of model.units[u]?.topics || []) {
+    if (onWay.has(id)) after = id;
+    else if (model.info[id]?.stocked && !model.route.has(id)) out.push({ id, title: model.info[id].title, lamp: lamp(model, E, id), after });
+  }
+  return out;
+}
+
 // The unit of a thing "what's next" points at, and which place in that unit it is.
 export function placeOf(item, model) {
   if (!item) return null;
@@ -68,6 +81,7 @@ export function courseStory({ model, E, path, next = null, review = null, title 
       n: i + 1,
       title: model.units[u].title,
       lessons,
+      extras: extrasOf(model, E, u, lessons),
       lit,
       half,
       total: lessons.length,

@@ -3,7 +3,7 @@
 // capstone.prompt_md); its bold headings say where a step begins. Pure; tests/core/project-steps.test.js.
 import { validPath, folderList, lessonPath } from './files.js';
 import { fenceWords } from './codekind.js';
-import { parseFlowchart } from './mermaid.js';
+import { parseFlowchart, diagramWords } from './mermaid.js';
 
 // The paragraphs of a text. A fence is never cut, whatever stands in it; one that begins at the margin is a paragraph of
 // its own, with or without an empty line around it.
@@ -92,7 +92,7 @@ function drawing(src) {
   try {
     const { direction, nodes, edges } = parseFlowchart(src);
     const name = (id) => nodes.find((n) => n.id === id).label;
-    return { type: 'diagram', kind: 'flow', alt: edges.map((e) => `${name(e.from)} → ${name(e.to)}${e.label ? `: ${e.label}` : ''}`).join('. '), spec: { direction: /^(LR|RL)$/.test(direction) ? 'LR' : 'TB', nodes, edges: edges.map(({ from, to, label }) => ({ from, to, ...(label ? { label } : {}) })) } };
+    return { type: 'diagram', kind: 'flow', alt: edges.map((e) => `${name(e.from)} → ${name(e.to)}${e.label ? `: ${e.label}` : ''}`).join('. '), spec: { direction: /^(LR|RL)$/.test(direction) ? 'LR' : 'TB', nodes, edges: edges.map(({ from, to, label, both }) => ({ from, to, ...(label ? { label } : {}), ...(both ? { dir: 'both' } : {}) })) } };
   } catch { return null; }
 }
 export function mdBlocks(md, terminal = null) {
@@ -103,6 +103,7 @@ export function mdBlocks(md, terminal = null) {
       const { lang, name, send, system, tab } = fenceWords(f[2]);
       const drawn = lang === 'mermaid' && drawing(f[3]);
       if (drawn) { out.push(drawn); continue; }
+      if (lang === 'mermaid') { out.push({ type: 'prose', md: ['The diagram, in words:', '', ...diagramWords(f[3]).map((l) => `- ${l}`)].join('\n') }); continue; }
       const above = out.at(-1);
       const file = /^\*\*`([^`]+)`\*\*$/.exec(above?.md || '')?.[1]; // its name, on a line of its own, goes onto the box
       if (file) out.pop();
