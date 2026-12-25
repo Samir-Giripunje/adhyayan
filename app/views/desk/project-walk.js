@@ -17,6 +17,22 @@ import { Text, LastPage } from './project.js';
 
 const ENOUGH = 60; // letters: from here on Compare is offered as his next move
 
+// What is asked in a step's text: its first numbered list, with a short line that leads into it; where it has none, its
+// last paragraph. The scene stands above it.
+function asksOf(box) {
+  const text = box?.querySelector('[data-step-text]');
+  if (!text) return null;
+  const list = [...text.querySelectorAll('ol')].find((el) => !el.parentElement.closest('ol'));
+  if (!list) return text.querySelector('.md')?.lastElementChild || text;
+  const lead = list.previousElementSibling;
+  return lead?.tagName === 'P' && lead.textContent.length < 80 ? lead : list;
+}
+const whole = (box, el) => { const last = box.querySelector('[data-step-text]'); return !el || (last.getBoundingClientRect().bottom <= box.getBoundingClientRect().bottom - 16 && el.getBoundingClientRect().top >= box.getBoundingClientRect().top); };
+const toAsks = (box, smooth) => {
+  const el = asksOf(box);
+  if (el) box.scrollTo({ top: box.scrollTop + el.getBoundingClientRect().top - box.getBoundingClientRect().top - 18, behavior: smooth && !matchMedia('(prefers-reduced-motion: reduce)').matches ? 'smooth' : 'auto' });
+};
+
 // Where he is: 'know' (the scene), a step's number, or 'end'.
 function Way({ steps, at, notes, compared, onGo }) {
   const says = (s) => [`Step ${s.n}: ${s.title}`, (notes[s.n] || '').trim() && 'written', compared[s.n] && 'compared'].filter(Boolean).join(', ');
@@ -71,7 +87,9 @@ export function ProjectWalk({ courseId, unitId, c, model, E, walk, onOver }) {
     if (to === 'know' && work.at != null) { setPeek(true); return; }
     if (to !== 'know') save({ at: to });
   };
-  const compare = (n) => { save({ open: true, compared: { ...latest.current.compared, [n]: true } }); setFolded((f) => ({ ...f, [n]: false })); setBefore(false); };
+  // comparing brings the questions beside the answer, not the scene
+  const bring = useRef(false);
+  const compare = (n) => { bring.current = at === n; save({ open: true, compared: { ...latest.current.compared, [n]: true } }); setFolded((f) => ({ ...f, [n]: false })); setBefore(false); };
   const compareAll = () => save({ open: true, compared: Object.fromEntries(steps.map((s) => [s.n, true])) });
   const finish = () => { emit('project.finish', { course: courseId, unit: unitId, title }); onOver(); };
   const later = () => { emit('project.later', { course: courseId, unit: unitId, on: true }); go(courseId, room); };
@@ -84,7 +102,26 @@ export function ProjectWalk({ courseId, unitId, c, model, E, walk, onOver }) {
   useEffect(() => { setCtx({ topic: null, course: courseId, layer: null, beat: null, beatTitle: step?.title || '', section: `Project · ${title}${step ? `, step ${step.n}` : ''}`, selection: '' }); }, [at]);
   const box = useRef();
   const side = useRef();
-  useLayoutEffect(() => { box.current?.scrollTo({ top: 0 }); side.current?.scrollTo({ top: 0 }); }, [at, page.n]);
+  // each step's words stay where he left them, over a look elsewhere and over the next evening
+  const [below, setBelow] = useState(false); // the questions are not all in view
+  const look = () => { const el = asksOf(box.current); setBelow(!!el && !whole(box.current, el) && el.getBoundingClientRect().top > box.current.getBoundingClientRect().top + 30); };
+  useLayoutEffect(() => {
+    const el = box.current;
+    el.scrollTo({ top: latest.current.scroll?.[at] || 0 });
+    side.current?.scrollTo({ top: 0 });
+    look();
+    let timer;
+    const moved = () => {
+      look();
+      latest.current = { ...latest.current, scroll: { ...latest.current.scroll, [at]: Math.round(el.scrollTop) } };
+      clearTimeout(timer);
+      timer = setTimeout(() => setDraft(key, latest.current), 300);
+    };
+    el.addEventListener('scroll', moved, { passive: true });
+    window.addEventListener('resize', look);
+    return () => { el.removeEventListener('scroll', moved); window.removeEventListener('resize', look); clearTimeout(timer); setDraft(key, latest.current); };
+  }, [at, page.n]);
+  useLayoutEffect(() => { if (bring.current) { bring.current = false; toAsks(box.current, true); } });
 
   const onward = at === 'know' ? { words: here ? `Back to step ${here.n}` : `Begin with step ${steps[0].n}`, onClick: () => goTo(here ? here.n : steps[0].n), testid: 'project-begin' }
     : at === 'end' ? (finished ? { words: desk.look.voice.back(story, u), href: room, testid: 'project-room' }
@@ -123,9 +160,10 @@ export function ProjectWalk({ courseId, unitId, c, model, E, walk, onOver }) {
 
   return html`<${Frame} desk=${desk} bar=${bar} testid="project" facts=${{ 'data-page': 'project', 'data-unit': unitId, 'data-words': '', 'data-walk': '' }}>
     <${Words} ...${header} label="The project" ways="Go on" askable=${false} box=${box} asked=${move === 'guess'} lit=${move === 'next' && !finished} onward=${onward} left=${left}
+      under=${step && below && html`<p class="d-to-asks"><button type="button" class="d-quiet" data-testid="project-asks" onClick=${() => toAsks(box.current, true)}><${Ic} n="down" />The questions</button></p>`}
       top=${html`<${Way} steps=${steps} at=${at} notes=${work.notes} compared=${work.compared} onGo=${goTo} />`}>
       ${at === 'know' && html`<div data-content><${Text} md=${walk.lead} /></div>${ownLink}`}
-      ${step && html`<div data-content><${Text} md=${step.md} /></div>
+      ${step && html`<div data-content data-step-text><${Text} md=${step.md} /></div>
         ${!compared && html`<p class="d-block d-more-ways"><button type="button" class="d-link" data-testid="project-peek" onClick=${() => compare(step.n)}>Did it on paper, or stuck? See a good answer for this step</button></p>`}
         ${!work.compared[step.n] && !work.at && ownLink}`}
       ${at === 'end' && html`<p class="d-block">Read your answer through, on the right. It is yours to keep: copy it whenever you like.</p>

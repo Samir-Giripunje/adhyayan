@@ -11,8 +11,8 @@ const U = 'emb-u3-scale';
 const unit = readJson(`courses/${C}/units/${U}.json`);
 const CAPSTONE = {
   uses: unit.capstone.uses, title: 'Plan the search', checklist: ['You said how many vectors there are.'],
-  prompt_md: 'A shop wants search. It has 10,000 things.\n\n**What you know**\n\n- one server\n\n**Step 1. Count the vectors**\n\n1. How many are there?\n\n**Step 2. Size the index**\n\n1. How many bytes?\n\n**Step 3. Tell the owner**\n\n1. In two sentences.',
-  answer_md: 'One good way.\n\n**Step 1. Count the vectors**\n\nTen thousand, one each.\n\n**Step 2. Size the index**\n\nAbout 30 MB.\n\n```mermaid\nflowchart TD\n  A["Query"] --> B["Index"]\n```\n\n**Step 3. Tell the owner**\n\nIt fits.',
+  prompt_md: 'A shop wants search. It has 10,000 things.\n\n**What you know**\n\n- one server\n\n**Step 1. Count the vectors**\n\n' + 'The shop tells you a little more about itself. '.repeat(3).concat('\n\n').repeat(9) + '1. How many are there?\n\n**Step 2. Size the index**\n\n1. How many bytes?\n\n**Step 3. Tell the owner**\n\n1. In two sentences.',
+  answer_md: 'One good way.\n\n**Step 1. Count the vectors**\n\n1. Ten thousand, one each.\n\n**Step 2. Size the index**\n\nAbout 30 MB.\n\n```mermaid\nflowchart TD\n  A["Query"] --> B["Index"]\n```\n\n**Step 3. Tell the owner**\n\nIt fits.',
 };
 const setup = (context) => context.route(new RegExp(`/courses/${C}/units/${U}\\.json$`), (r) => r.fulfill({ json: { ...unit, capstone: CAPSTONE } }));
 const app = useApp();
@@ -33,6 +33,19 @@ for (const theme of THEMES) {
     await page.getByTestId('project-begin').click();
     await at(1);
     assert.equal(await page.getByTestId('project-compare').isDisabled(), true, 'nothing written yet');
+    // the scene is long: the questions are one press away, and stay where he brought them
+    const asked = () => page.evaluate(() => { const box = document.querySelector('.d-read'); const q = box.querySelector('[data-step-text] ol').getBoundingClientRect(); const r = box.getBoundingClientRect(); return q.top >= r.top && q.bottom <= r.bottom; });
+    const scrolled = () => page.locator('.d-read').evaluate((e) => e.scrollTop);
+    assert.equal(await asked(), false);
+    await page.getByTestId('project-asks').click();
+    await page.getByTestId('project-asks').waitFor({ state: 'detached' });
+    assert.equal(await asked(), true);
+    const y = await scrolled();
+    await page.getByTestId('project-way-know').click();
+    await page.getByTestId('project-begin').click();
+    await at(1);
+    assert.equal(await scrolled(), y, 'kept over a look back');
+    await page.locator('.d-read').evaluate((e) => { e.scrollTop = 0; });
     await mine.fill(MINE);
     await d.both('a step written');
     await page.getByTestId('project-compare').click();
@@ -40,6 +53,9 @@ for (const theme of THEMES) {
     assert.match(await good.innerText(), /Ten thousand, one each/);
     assert.doesNotMatch(await good.innerText(), /30 MB|It fits/, 'only this step');
     assert.equal(await mine.inputValue(), MINE, 'his own stays');
+    await page.getByTestId('project-asks').waitFor({ state: 'detached' });
+    assert.equal(await asked(), true, 'comparing brings the questions beside the answer');
+    assert.equal(await good.locator('.md ol').evaluate((e) => getComputedStyle(e).listStyleType), 'decimal', 'the answers are numbered, as the questions are');
     assert.match(await page.locator('.d-read').innerText(), /How many are there/, 'the questions stay in view');
     await d.both('a step compared');
     await page.getByTestId('project-next-step').click();

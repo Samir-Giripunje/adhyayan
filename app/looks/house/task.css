@@ -274,6 +274,7 @@
   .d-page .d-route[data-many] b { width: 23px; height: 23px; font-size: 12px; }
   .d-page .d-route[data-many] .d-route-end { gap: 0; padding-inline: 8px; }
   .d-route[data-many] .d-route-end .d-ic { display: none; }
+  .d-to-asks .d-quiet { gap: 8px; background: var(--raise); box-shadow: var(--key-rest); }
   .d-page .d-route + .d-read { mask: linear-gradient(transparent, #000 14px calc(100% - 22px), transparent); }
   .d-page [data-walk] .d-foot .d-quiet .d-ic { margin-left: 4px; }
   .d-good { padding: 14px 18px 10px; border-radius: 12px; background: var(--panel); box-shadow: var(--ring-mark); font-size: var(--fs-text); line-height: var(--lh-text); animation: house-rise .35s var(--ease); }

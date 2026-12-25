@@ -287,6 +287,8 @@
   .d-page .d-route[data-many] b { width: 23px; height: 23px; font-size: 12px; }
   .d-page .d-route[data-many] .d-route-end { gap: 0; padding-inline: 8px; }
   .d-route[data-many] .d-route-end .d-ic { display: none; }
+  .d-to-asks .d-quiet { gap: 8px; background: var(--raise-2); color: var(--ink); font-size: 14px; }
+  .d-to-asks .d-ic { width: 12px; height: 12px; }
   .d-page .d-route + .d-read { padding-top: 16px; mask: linear-gradient(transparent, #000 14px calc(100% - 26px), transparent); }
   .d-page [data-walk] .d-foot .d-quiet .d-ic { width: 12px; height: 12px; margin-left: 4px; }
   .d-good { padding: 12px 0 8px 18px; border-left: 3px solid var(--mark-line); font-size: 16px; line-height: 1.6; animation: code-rise .3s var(--ease); }

@@ -230,6 +230,7 @@
   .d-good > * { max-width: 720px; }
   .d-good header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
   .d-fold-row { flex: none; margin-top: 10px; }
+  .d-to-asks { flex: none; display: flex; justify-content: flex-end; margin: 0; padding: 4px 16px 6px; }
   .d-whole { margin-bottom: 26px; }
   .d-answers-name .d-copy-all, .d-answers-name .d-earlier { margin-left: 12px; }
   .d-answers-name .d-copy-all { margin-left: auto; margin-right: 10px; }
