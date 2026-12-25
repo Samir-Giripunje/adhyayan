@@ -8,7 +8,7 @@ import { boardOf, boardOfItem } from '../../core/board.js';
 import { Item } from './item.js';
 import { Block } from './words.js';
 
-export const useBoard = (entries, deps) => useMemo(() => boardOf(entries.filter(Boolean)), deps);
+export const useBoard = (entries, deps, stand = false) => useMemo(() => boardOf(entries.filter(Boolean), { stand }), deps);
 export const useItemBoard = (item, md, code, taken) => useMemo(() => boardOfItem(item, md, code, taken), [item, md, code, taken]);
 
 const show = (n) => {
@@ -23,7 +23,7 @@ const drawn = (x, more) => html`<${Block} block=${x.block} role=${x.role} joins=
 
 // The words that stay on the left.
 export const Told = ({ board, ctx, more }) => board.words.map((x, i) => (x.piece
-  ? html`<p key=${`p${i}`} class="d-block d-way-over"><button type="button" class="d-over" data-no=${x.piece.n || 1} data-testid="desk-over" aria-label=${`${x.piece.name}, on the right`} onClick=${() => show(x.piece.n)}>${x.piece.n && !x.piece.own && html`<b>${x.piece.n}</b>`}<span>${x.piece.name}</span><${Ic} n="right" /></button></p>`
+  ? html`<p key=${`p${i}`} class="d-block d-way-over"><button type="button" class="d-over" data-no=${x.piece.n || 1} data-testid="desk-over" aria-label=${`${x.piece.name}, on the right`} onClick=${() => show(x.piece.n)}>${x.piece.n && !x.piece.own && html`<b>${x.piece.n}</b>`}<span>${x.piece.name}, on the right</span><${Ic} n="right" /></button></p>`
   : html`<${Held} key=${`${x.id}/${x.part ?? ''}`} x=${x} ctx=${ctx}>${drawn(x, more)}</${Held}>`));
 
 // Room left under a short board, or a short question, is a look's to use (data-spare, as under a short result: stage.js).

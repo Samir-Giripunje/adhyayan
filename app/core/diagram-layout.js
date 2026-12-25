@@ -601,9 +601,29 @@ export function resolveAnnotation(spec, a) {
   return { x: at[0], y: at[1], label: a.label ? `${a.label}: ${value}` : value, derived: true };
 }
 
+// Where names 16 apart can stand, each as near its own line's end as the others allow, between `top` and `bottom`; null
+// when one of them would have to leave its line by more than END_OFF. Lines that end together are spread about their middle.
+const END_GAP = 16, END_OFF = 10;
+export function endsApart(ys, top, bottom) {
+  const order = ys.map((y, i) => [y, i]).sort((a, b) => a[0] - b[0]);
+  let groups = [];
+  order.forEach(([y], k) => {
+    groups.push({ from: k, n: 1, sum: y - k * END_GAP });
+    // a group that would run into the one before it joins it: its place is the mean of what each would like
+    for (;;) {
+      const b = groups.at(-1), a = groups.at(-2);
+      if (!a || a.sum / a.n <= b.sum / b.n) break;
+      groups.splice(-2, 2, { from: a.from, n: a.n + b.n, sum: a.sum + b.sum });
+    }
+  });
+  const out = [];
+  for (const g of groups) for (let k = g.from; k < g.from + g.n; k++) out[order[k][1]] = Math.max(top + k * END_GAP, Math.min(bottom - (ys.length - 1 - k) * END_GAP, g.sum / g.n + k * END_GAP));
+  return out.every((y, i) => Math.abs(y - ys[i]) <= END_OFF) ? out : null;
+}
+
 // height: the drawing's height, when it is not to follow the width. ghost: series of an earlier run, drawn faint behind;
 // the axes hold them too, so the two are read on one scale.
-export function layoutChart(spec, { measure = approxMeasure, width = 680, height = 0, ghost = [] } = {}) {
+export function layoutChart(spec, { measure = approxMeasure, width = 680, height = 0, ghost = [], named = true } = {}) {
   const type = spec.type || 'line';
   const series = spec.series || [];
   const cats = spec.x?.categories;
@@ -626,7 +646,7 @@ export function layoutChart(spec, { measure = approxMeasure, width = 680, height
   }
   const yLab = yT.filter((t) => t >= y0 - 1e-9 && t <= y1 + 1e-9).map((t) => [t, fmtNum(t)]);
   const tickW = Math.max(...yLab.map(([, l]) => measure(l, FONT.sub)));
-  const multi = series.length > 1 && type !== 'bar' && !narrow; // on a phone the legend alone names the lines
+  const multi = named && series.length > 1 && type !== 'bar' && !narrow; // on a phone the legend alone names the lines
   const endW = multi ? Math.max(...series.map((s) => measure(s.label, FONT.small))) + 16 : 0;
   const plot = { x: Math.ceil(tickW + 14), y: 34, w: 0, h: 0 };
   // the last number under the axis is centred on its mark: it needs half its width to the right
@@ -667,9 +687,13 @@ export function layoutChart(spec, { measure = approxMeasure, width = 680, height
     const bw = of[0]?.w || 0;
     return { k, bars: raw.map(([x, y]) => ({ x: r1(sx(x) + (k - (series.length - 1) / 2) * (bw + 2) - bw / 2), y: r1(sy(Math.max(y, 0))), w: bw, h: r1(Math.max(1, sy(Math.max(y0, Math.min(0, y))) - sy(Math.max(y, 0)))) })) };
   });
-  // end labels: nudge apart so two lines that end close do not overlap
-  const ends = sOut.filter((s) => s.end).sort((a, b) => a.end.y - b.end.y);
-  for (let i = 1; i < ends.length; i++) if (ends[i].end.y - ends[i - 1].end.y < 16) ends[i].end.y = ends[i - 1].end.y + 16;
+  // End labels stand clear of each other and beside their own lines, or there are none: then the legend names the lines,
+  // and the drawing has their room.
+  if (multi) {
+    const at = endsApart(sOut.map((s) => s.end.y), plot.y - 4, plot.y + plot.h + 8);
+    if (!at) return layoutChart(spec, { measure, width, height, ghost, named: false });
+    sOut.forEach((s, i) => { s.end.y = r1(at[i]); });
+  }
   // annotation labels: the first of eight spots around the point that stays inside the plot and off every line,
   // bar, end label and earlier annotation
   const segs = sOut.filter((x) => x.points && !x.bars).flatMap((x) => x.points.slice(1).map((q, i) => [x.points[i], q]));
@@ -730,7 +754,7 @@ export function layoutChart(spec, { measure = approxMeasure, width = 680, height
     kind: 'chart', type, width: W, height: H + under, plot,
     xTicks: xT.map(([v, l], i) => ({ x: r1(sx(v)), label: l, lines: names ? names[i] : [l] })), yTicks: yLab.map(([v, l]) => ({ y: r1(sy(v)), label: l })),
     xTitle: `${spec.x?.label || ''}${unit(spec.x)}`, yTitle: `${spec.y?.label || ''}${unit(spec.y)}`,
-    series: sOut, ghosts, annotations: ann, baseline: r1(sy(Math.max(y0, 0))),
+    series: sOut, ghosts, annotations: ann, baseline: r1(sy(Math.max(y0, 0))), named: multi,
   };
 }
 

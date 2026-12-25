@@ -5,7 +5,7 @@ import { html, Md, useState, useEffect, useRef } from '../../lib.js';
 import { lookName } from '../../looks/name.js';
 import { useStore } from '../../store.js';
 import { useLight } from '../../looks/theme.js';
-import { elapsed, clockText, minuteOf, cardAt, pause, resume, running, slept, beat, finish, nextStep, backStep, markBox, unmarkBox, stepOf, total, worthKeeping, stepsOf, hasTable } from '../../core/round.js';
+import { elapsed, clockText, minuteOf, cardAt, pause, resume, running, slept, beat, finish, nextStep, backStep, markBox, unmarkBox, stepOf, total, worthKeeping, stepsOf, hasTable, speaker, named } from '../../core/round.js';
 import { writeBeat } from './round-kept.js';
 
 const TICK_MS = 500;
@@ -200,14 +200,14 @@ export function Room({ block, beatKey, kept, cur, save, audio, keepRun, onClose 
     </header>
     <main class="rd-middle">
       <article class="rd-card" key=${front} data-size=${sizeOf(card)} data-testid="round-card" data-at=${card.at} aria-live="polite">
-        <p class="rd-when">${front === latest ? 'The interviewer' : `The interviewer, at minute ${card.at}`}</p>
+        <p class="rd-when">${front === latest ? speaker(block, card) : `${speaker(block, card)}, at minute ${card.at}`}</p>
         <div class="rd-words"><${Card} card=${card} /></div>
       </article>
       ${done && html`<div class="rd-over" data-testid="round-over">
         <p>${done.how === 'end' ? `${was(block.minutes)} Stop, even in the middle of a sentence.` : was(minuteOf(done.ms))}${worthKeeping(done) ? '' : ' Too short to keep.'}</p>
         <button type="button" class="rd-big" data-testid="round-close" onClick=${onClose}>Back to the lesson</button>
       </div>`}
-      ${(shownCards.length > 1 || facts >= 0) && html`<nav class="rd-earlier" aria-label="What the interviewer has said">
+      ${(shownCards.length > 1 || facts >= 0) && html`<nav class="rd-earlier" aria-label=${named(block) ? 'What has been said' : 'What the interviewer has said'}>
         ${facts >= 0 && latest > facts && html`<button type="button" class="rd-chip rd-facts-key" data-testid="round-facts-key" data-on=${front === facts ? '' : undefined} onClick=${press(showFacts)}>The facts <kbd>F</kbd></button>`}
         ${shownCards.map((c, i) => html`<button type="button" key=${i} class="rd-chip" data-testid="round-chip" data-on=${i === front ? '' : undefined} onClick=${press(() => setFront(i))}>Minute ${c.at}</button>`)}
       </nav>`}

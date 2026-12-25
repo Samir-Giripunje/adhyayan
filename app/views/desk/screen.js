@@ -38,7 +38,7 @@ import { Tabs } from './tabs.js';
 import { Skip } from './skip.js';
 import { roundKey, useKept } from './round-kept.js';
 import { roundWaits } from './round.js';
-import { roundsIn } from '../../core/round.js';
+import { roundsIn, asksAgain } from '../../core/round.js';
 
 const ASK_ROOM = 320;  // px: a question with its choices, or its box and key
 const LOOK_MS = 4000;  // so long the broken line comes before Next
@@ -62,18 +62,21 @@ export function LessonScreen({ s, les, L, topic, ctx, trial, prompt, stage, root
   const rounds = blocks.filter((b) => b.type === 'round');
   const round_ = rounds.length === 1 ? rounds[0] : null;
   const [roundKept] = useKept(round_ && roundKey(les.courseId, topic.id, round_.id), !sample && !trial);
-  const roundAhead = !!round_ && !sample && !trial && roundWaits(roundKept);
+  // A screen of words, one round and a question of its own: what is read stays on the left, the question takes the right,
+  // and the round stands over it as one quiet line.
+  const roundBeside = !desk.length && !trial && !!round_ && s.blocks.length === 1 && !!s.text && !!s.turn;
+  const roundAhead = !!round_ && !roundBeside && !sample && !trial && roundWaits(roundKept);
   // Where there is a picture and a question, a table stands in a tab beside the picture: among the words it would push
   // the question far down.
   const tables = pictures.length && s.turn ? s.blocks.filter((x) => x.block.type === 'compare') : [];
   const onDesk = (b) => ['code_cell', 'diagram', 'visual'].includes(b.type) || tables.some((x) => x.block === b);
   const bare_ = !desk.length && !trial; // no program and no picture: what the screen is about stands there instead
-  const board = useBoard(bare_ ? [s.text && { id: s.text.id, block: { type: 'prose', md: s.text.md } }, ...s.blocks] : [], [s, bare_]);
+  const board = useBoard(bare_ ? [s.text && { id: s.text.id, block: { type: 'prose', md: s.text.md } }, ...(roundBeside ? [] : s.blocks)] : [], [s, bare_], true); // short code may stand in the words
   const turn = s.turn?.block || null;
   const then = s.then?.block || null;
   // nothing to work with but the question: that has the desk. A question that is all there is stays where the words are.
   const asks = bare_ && !board.pieces.length && !!turn && !!(s.text || s.blocks.length);
-  const again = bare_ && !board.pieces.length ? besideOf(L, s) : null; // these words go on from what an earlier screen showed
+  const again = bare_ && !board.pieces.length && !roundBeside ? besideOf(L, s) : null; // these words go on from what an earlier screen showed
   // where the right side would be only scenery, his own earlier answers stand there, to set beside what he reads
   const kept = bare_ && !board.pieces.length && !asks && !again ? s.blocks.filter((x) => x.block.type === 'carried') : [];
   const shownAgain = useMemo(() => again && [again.text && { id: again.text.id, block: { type: 'prose', md: again.text.md } }, ...again.blocks].filter(Boolean), [again]);
@@ -314,7 +317,7 @@ export function LessonScreen({ s, les, L, topic, ctx, trial, prompt, stage, root
   }).filter(Boolean);
   // a round and its review are kept under the round's own id
   const roundOf = (id) => ({ at: roundKey(les.courseId, topic.id, id), keep: !sample && !trial });
-  const more = (x) => (x.block.type === 'round' ? { ...roundOf(x.block.id), solo: !!round_ } : x.block.type === 'round-review' ? { ...roundOf(x.block.of), round: roundsIn(topic).find((r) => r.id === x.block.of) } : x.block.type === 'steps' ? { ticks: marks, now: nowAt } : x.block.type === 'carried' ? { rows: carried(x.block) } : x.block.type === 'code' ? { opened: les.opened(x), onOpen: (v) => les.setOpened(x, v) } : {});
+  const more = (x) => (x.block.type === 'round' ? { ...roundOf(x.block.id), solo: !!round_ } : x.block.type === 'round-review' ? { ...roundOf(x.block.of), round: roundsIn(topic).find((r) => r.id === x.block.of), asks: asksAgain(topic, x.block) } : x.block.type === 'steps' ? { ticks: marks, now: nowAt } : x.block.type === 'carried' ? { rows: carried(x.block) } : x.block.type === 'code' ? { opened: les.opened(x), onOpen: (v) => les.setOpened(x, v) } : {});
   const ask = (b, record, set, isGuess, extra = {}) => html`<${Question} block=${b} rec=${record} guess=${isGuess} onChange=${set} asked=${move === 'guess'} lit=${lit === 'answer'} tutor=${tutor && { packet: { ...tutor.packet, section: s.title } }} ...${extra} />`;
 
   // (beside words only: his own file when this screen or the one before it works in it, and otherwise not)
@@ -328,7 +331,8 @@ export function LessonScreen({ s, les, L, topic, ctx, trial, prompt, stage, root
   const came1 = after && html`<${Item} id=${s.after.id} ...${ctx}><div class="d-block d-after" data-testid="desk-after"><${Md} src=${s.after.md} /></div></${Item}>`;
   const second = then && answered && html`<${Item} id=${s.then.id} ...${ctx}>${ask(then, les.turn(s, true), (r) => les.setTurn(s, true, r), !!s.then.guess)}</${Item}>`;
   const came2 = thenAfter && html`<${Item} id=${s.then.after.id} ...${ctx}><div class="d-block d-after"><${Md} src=${s.then.after.md} /></div></${Item}>`;
-  const questions = html`${first}${came1}${second}${came2}`;
+  const line = roundBeside && html`<${Item} id=${s.blocks[0].id} ...${ctx}><${Block} block=${round_} ...${more(s.blocks[0])} compact /></${Item}>`;
+  const questions = html`${line}${first}${came1}${second}${came2}`;
   // what the picture asks: a box to press, a pause on the way, a place for the fault
   const pictureQs = html`${pictures.map((p) => { const q = tapping(p.block, les.pic(p.block), (x) => les.setPic(p.block, x)); return q && html`<div class="d-block" key=${`${p.id}-q`}>${ask(q.turn, q.rec, q.set, false)}</div>`; })}
       ${pictures.filter((p) => p.id === shown).map((p) => html`<${PictureAsks} key=${`${p.id}-w`} block=${p.block} state=${les.pic(p.block)} onState=${(x) => les.setPic(p.block, x)} move=${move} lit=${lit} />`)}

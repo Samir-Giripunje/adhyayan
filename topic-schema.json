@@ -1202,8 +1202,10 @@
         "minutes": { "type": "integer", "minimum": 5, "maximum": 120 },
         "steps": { "type": "array", "minItems": 2, "maxItems": 8, "description": "[name, planned minutes] each, adding up to minutes. Left out for a short prompt with no steps.", "items": { "type": "array", "minItems": 2, "maxItems": 2, "prefixItems": [{ "type": "string", "minLength": 1, "maxLength": 40 }, { "type": "integer", "minimum": 1 }] } },
         "deep": { "type": "string", "description": "The name of the step that is the deep part." },
+        "from": { "type": "string", "minLength": 1, "maxLength": 60, "description": "Who speaks, where it is not the interviewer. A card may say its own." },
         "cards": { "type": "array", "minItems": 1, "maxItems": 12, "items": { "type": "object", "required": ["at", "md"], "properties": {
           "at": { "type": "integer", "minimum": 0, "description": "The minute at which the card arrives; the first is 0." }, "md": { "$ref": "#/$defs/md" },
+          "from": { "type": "string", "minLength": 1, "maxLength": 60 },
           "blocks": { "type": "array", "minItems": 1, "maxItems": 3, "items": { "type": "object", "required": ["type", "rows"], "properties": {
             "type": { "const": "table" }, "title": { "type": "string" }, "head": { "type": "array", "items": { "type": "string" } },
             "rows": { "type": "array", "minItems": 1, "items": { "type": "array", "minItems": 1, "items": { "type": "string" } } }
@@ -1221,7 +1223,7 @@
         "of": { "type": "string", "pattern": "^rd-[a-z0-9-]+$" },
         "title": { "type": "string", "minLength": 1 },
         "show": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "enum": ["steps", "first-box", "cards"] }, "description": "What the review holds; all three without it." },
-        "ask": { "type": "integer", "minimum": 1, "description": "With steps: the review asks what the learner was in at this minute (default 12)." },
+        "ask": { "type": "integer", "minimum": 1, "description": "With steps: the review asks what the learner was in at this minute (default 12). A later review of the same round asks only if it says this." },
         "others": { "type": "array", "maxItems": 4, "description": "[name, [minutes per step], { box, deep }?] each.", "items": { "type": "array", "minItems": 2, "maxItems": 3, "prefixItems": [
           { "type": "string", "minLength": 1, "maxLength": 30 }, { "type": "array", "items": { "type": "integer", "minimum": 0 } },
           { "type": "object", "properties": { "box": { "type": "integer", "minimum": 0 }, "deep": { "type": "integer", "minimum": 0 } }, "additionalProperties": false }

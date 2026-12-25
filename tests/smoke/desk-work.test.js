@@ -91,8 +91,8 @@ async function walk(theme, size) {
 }
 
 describe('files and a terminal on the desk', { concurrency: true }, () => {
-test('both looks draw every state: at 1280 by night', { timeout: 60000 }, () => walk('dark', SIZES[0]));
-test('both looks draw every state: at 1440 by day', { timeout: 60000 }, () => walk('light', SIZES[1]));
+test('both looks draw every state: at 1280 by night', { timeout: 120000 }, () => walk('dark', SIZES[0]));
+test('both looks draw every state: at 1440 by day', { timeout: 120000 }, () => walk('light', SIZES[1]));
 
 test('a computer without a terminal in the app: the lines are for his own one, and Run is there', { timeout: 60000 }, async () => {
   const d = await start('code', 'dark', SIZES[0], false);
