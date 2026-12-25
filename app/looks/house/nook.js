@@ -5,6 +5,7 @@ import { useCourseStory, unitOfLesson } from '../data.js';
 import { scene } from './art.js';
 import { houseOf } from './houses.js';
 import { highWall } from './high.js';
+import { wallBox, noWires, oneWindow } from './far.js';
 import { HALL } from './rooms.js';
 import { Picture, useSize } from './pictures.js';
 import { useLight, Defs } from './common.js';
@@ -21,7 +22,7 @@ function whole(R, { w, h }) {
 // hall: the learner is being tested here, so the hall stands in the unit's room's place (rooms.js).
 // tall: a high place, so the room is seen from a step back (R.tall in art.js, where the room has one).
 // when it grows, the new light comes up over the old one. children: what is drawn over the room, in its own measures.
-export function Nook({ courseId, topicId, cover, tall, burn, hall, children }) {
+export function Nook({ courseId, topicId, cover, tall, burn, hall, back, children }) {
   const view = useCourseStory(courseId), holder = useRef(), size = useSize(holder);
   const { story } = view;
   const th = useLight();
@@ -32,12 +33,14 @@ export function Nook({ courseId, topicId, cover, tall, burn, hall, children }) {
   const floor = R.w === 1000 ? 700 : 104, h = R.w * 0.62;
   const mine = unit.lessons.findIndex((l) => l.id === topicId);
   const lit = (b) => (hall ? R.lamps.map(() => (typeof b === 'number' ? b : 1)) : roomLamps(unit, R.lamps.length).map((v, i) => (b === 'all' ? 1 : typeof b === 'number' && i === mine ? Math.max(v, b) : v)));
-  const fit = cover && size && whole(R, size);
+  const way = back != null && !hall && R.w !== 1000 && size?.h >= 160 ? Math.round(back * 6) / 6 : null;
+  const wall = way != null && wallBox(size);
+  const fit = wall ? `${(R.w - wall.W) / 2} ${wall.y} ${wall.W} ${wall.H}` : cover && size && whole(R, size);
   const viewBox = fit || (tall && R.tall ? R.tall : `0 ${floor - h + h * 0.06} ${R.w} ${h}`);
   const par = cover ? 'xMidYMid slice' : undefined;
-  const pic = (b, over) => html`<${Picture} key=${`${b}${over ? '+' : ''}`} name=${`nook|${H.key}|${hall ? 'hall' : unit.n}|${th}|${lit(b).join('_')}`} viewBox=${viewBox} par=${par} draw=${() => scene(R, th, lit(b), fit ? highWall(R, unit.n, +fit.split(' ')[1] - 14) : undefined)} over=${over} />`;
+  const pic = (b, over) => html`<${Picture} key=${`${b}${over ? '+' : ''}`} name=${`nook|${H.key}|${hall ? 'hall' : unit.n}|${th}|${lit(b).join('_')}|${wall ? way : ''}`} viewBox=${viewBox} par=${par} draw=${() => scene(wall ? noWires(R) : R, th, wall ? R.lamps.map(() => (typeof b === 'number' ? b : 1)) : lit(b), wall ? oneWindow(R.w / 2, wall.H, unit.n, way) : fit ? highWall(R, unit.n, +fit.split(' ')[1] - 14) : undefined)} over=${over} />`;
   const [first, setFirst] = useState(burn);
   if (typeof burn === 'number' ? burn < first : burn !== first) setFirst(burn);
-  return html`<div class="hs-nook" ref=${holder} data-testid="nook" data-unit=${unit.id} data-hall=${hall ? '' : undefined}><${Defs} />
+  return html`<div class="hs-nook" ref=${holder} data-testid="nook" data-unit=${unit.id} data-hall=${hall ? '' : undefined} data-back=${way != null ? '' : undefined}><${Defs} />
     ${size && pic(first)}${size && burn !== first && pic(burn, true)}${children?.({ R, viewBox, par })}</div>`;
 }

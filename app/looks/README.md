@@ -63,6 +63,13 @@ the guard knows that something is drawn, not that it is beautiful.
   tab instead of the key; nothing else is lit.
 - **Pictures** come from `app/core/diagram.js` and `app/views/diagram.js`; each look's `lesson.css` draws their parts (`.dg-*`,
   `.tb-*`, `.d-mem-*`) under `.d-drawing`. A new kind of picture is drawn there, twice.
+- **What is drawn stands on the stage.** A picture, a chart, a tool, a table on the desk: in Code that is the editor's
+  ground, from edge to edge and dark by day too, in House the panel. The list of these places is in `tokens.css` and
+  `look-code.css` (a test keeps them alike), and every role is worked out again there. So a new drawing or tool needs no
+  colour of its own in either look, if it stands in `.d-drawing` or `.d-tool-stage` and is written in roles: `--stage` the
+  ground, `--ink` `--ink-2` `--ink-3` words, `--panel` a box, `--line-2` its edge, `--is-now` what is being looked at,
+  `--is-past` what has been, `--is-rest` what only stands by, `--is-wrong`, `--is-limit` (a dashed line), and `--series-1` to `-4` for
+  what is compared. Never write a rule there for `[data-time="day"]`: in Code the stage has no day.
 - **A rule for all looks in `desk.css` loses against a longer one.** `.d-page :is(…)` counts as its longest part. Measure
   that yours holds.
 - **What stands beside a line of code** goes through `beside()` in `editor.js`: it scrolls with the text and is measured

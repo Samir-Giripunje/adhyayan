@@ -17,6 +17,9 @@ const strength = (done, of) => (done >= of ? 0.97 : Math.round((0.4 + (0.5 * don
 // broken one red, a line it never reached dark. Only the first room has a laptop (art.js, ROOM 1).
 const lampOf = (L, done) => strength(L.steps.filter((_, i) => done(i)).length, L.steps.length);
 
+// The room steps back (far.js) when there was nothing else to look at on the screen before: then, how far the lesson has come.
+const wayOf = (back, L, at) => (back ? at / Math.max(1, L.steps.length - 1) : null);
+
 const LINES = 14;
 function Own({ play }) {
   const map = fates(play);
@@ -62,8 +65,8 @@ export default {
   // (`test`), the hall stands there in every course instead.
   scenes: {
     unit: ({ courseId, topicId }) => html`<${Room} courseId=${courseId} topicId=${topicId} burn="all" />`,
-    rest: ({ courseId, topicId, L, done, play, test }) => html`<${Room} courseId=${courseId} topicId=${topicId} hall=${test} burn=${lampOf(L, done)}>${play && Laptop(play)}</${Room}>`,
-    beside: ({ courseId, topicId, L, done, end, dark, test }) => html`<${Room} courseId=${courseId} topicId=${topicId} hall=${test} tall burn=${dark ? 0 : end ? 0.97 : lampOf(L, done)} />`,
+    rest: ({ courseId, topicId, L, at, done, play, test, back }) => html`<${Room} courseId=${courseId} topicId=${topicId} hall=${test} back=${wayOf(back, L, at)} burn=${lampOf(L, done)}>${play && Laptop(play)}</${Room}>`,
+    beside: ({ courseId, topicId, L, at, done, end, dark, test, back }) => html`<${Room} courseId=${courseId} topicId=${topicId} hall=${test} back=${wayOf(back, L, at)} tall burn=${dark ? 0 : end ? 0.97 : lampOf(L, done)} />`,
   },
 
   // The guide is Diya: 46 × 42, and her flame is at (35, 14). She stands beside his next move.

@@ -36,3 +36,10 @@ test('each look has one night: the same whether the learner chose it or the app 
     assert.deepEqual(names(s.includes(`"${look}"]:not([data-theme])`) ? `:root[data-look="${look}"]:not([data-theme])` : `:root[data-look="${look}"]:not([data-theme="light"])`), names(`:root[data-look="${look}"][data-theme="dark"]`));
   }
 });
+
+test('the stage: both sheets that work out its colours name the same places', () => {
+  const lists = (p) => [...read(p).matchAll(/:is\(\s*\.d-picture:not[\s\S]*?\.cd-route\)/g)].map((m) => m[0].replace(/\s+/g, ' '));
+  const all = [...lists('app/css/tokens.css'), ...lists('app/css/look-code.css')];
+  assert.equal(all.length, 4);
+  assert.equal(new Set(all).size, 1);
+});

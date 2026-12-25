@@ -450,8 +450,7 @@
   .d-page[data-time="day"] .d-mem-arrow[data-now] path { stroke: var(--mark-line); }
   .d-page[data-time="day"] .d-mem-arrow[data-now] polygon { fill: var(--mark-line); }
   /* messages, arrows between boxes, a chart: the same boxes, and gold for the one that is new */
-  .d-drawing { --dg-hot: var(--trace); --series-1: var(--mark-line); --series-2: var(--syn-call); --series-3: var(--syn-text); --series-4: var(--syn-keyword); }
-  .d-page[data-time="day"] .d-drawing { --dg-hot: var(--mark-line); }
+  .d-drawing { --dg-hot: var(--is-now); --series-1: var(--mark-line); --series-2: var(--syn-call); --series-3: var(--syn-text); --series-4: var(--syn-keyword); }
   .d-drawing .dg-box { fill: var(--raise); stroke: var(--line-2); stroke-width: 1.2; }
   .d-page .d-said > .d-runchart.d-drawing { padding: 0; }
   .d-runchart strong { color: var(--ink); }

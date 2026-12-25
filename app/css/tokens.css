@@ -8,7 +8,14 @@
    use a raw hex colour, a px font size, a raw z-index, a raw duration, or a radius / shadow that is not a token
    (tests/core/style.test.js checks). */
 @layer tokens {
-  :root, :root[data-theme] {
+  /* The stage is where a picture, a chart, a tool or a table stands. A look may give it a ground and colours of its own
+     (look-code.css: the night of the editor, by day too), so what the roles mean is worked out again there. Whatever is
+     drawn on it follows by itself as long as it is written in roles. look-code.css has the same list. */
+  :root, :root[data-theme], :is(
+    .d-picture:not([data-code], [data-kind="traceback"]) > :is(.d-picture-name, .d-drawing),
+    .d-tool > :not(.d-niche, .d-tabs, .d-handles:not(.d-sum-in), .d-picture-foot, .d-tries, .d-picture-more),
+    .d-desk[data-piece="table"] .d-pieces, .d-pieces :is(.d-table, .d-compare) table,
+    .cd-route) {
     /* ── roles: words and lines ───────────────────────────────────────────────────────────────── */
     --text: var(--ink); --text-2: var(--ink-2); --text-3: var(--ink-3); --line-strong: var(--ink-3); --link: var(--syn-call);
     /* the one thing to press, and the thing you are on */
@@ -32,10 +39,15 @@
     --term-font: var(--mono);
     --done-line: color-mix(in oklab, var(--st-done) 50%, transparent);
     --wire: color-mix(in oklab, var(--link) 55%, var(--line-strong));
+    /* what a drawing says with colour, the same in every picture: what is being looked at · what has been · what only stands
+       by · what goes wrong, and the line that may not be passed. Two that are compared: --series-1 and --series-2 */
+    --is-now: var(--lit); --is-past: color-mix(in oklab, var(--lit) 55%, var(--ink-3)); --is-rest: var(--ink-3); --is-wrong: var(--bad); --is-limit: var(--bad);
     /* how far a thing stands out: a hair, a window, a dialog */
     --e1: 0 1px 2px rgb(0 0 0 / .14); --e2: var(--shadow-pop); --e3: var(--shadow-pop);
     --shadow-knob: 0 1px 2px rgb(0 0 0 / .3);
 
+  }
+  :root, :root[data-theme] {
     /* ── type ─────────────────────────────────────────────────────────────────────────────────── */
     /* Headings: the look's own face. Words: Figtree. Code, tags and counters: JetBrains Mono. Self-hosted
        (app/css/fonts.css); the "fallback" faces are metric-matched system fonts, so the swap does not shift layout. */
