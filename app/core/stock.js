@@ -7,6 +7,7 @@ import { givenOf, givenIssues } from './given.js';
 import { mdBlocks } from './project-steps.js';
 import { lessonPath, screenFolders, fileKey } from './files.js';
 import { besideIssues } from './desk-layout.js';
+import { paperIssues } from './paper.js';
 import { isScreens, screenShaped, SCREEN_TOPIC, sittingRecaps, FORMATS, FORMAT_IDS, SCREEN_CAPS, SCREEN_BLOCKS, SCREEN_LAYOUTS, SYSTEMS, LEARNER_SYSTEMS, covers, screenSlug, sittingsOf, sittingAt, formatAdvice, SCREEN_SANITY, screenParts, screenWords, revealIssues, carriedTurns, screenBlocks, screensText } from './screens.js';
 import { isWorkScreen, hasProgram, sendsLines } from './work.js';
 import { checkVisual } from './vstate.js';
@@ -439,7 +440,7 @@ export function flowChecks(topic, { bench = [], caseStudy = false } = {}) {
   else if (!within(flow.length, range)) flowIssues.push(`${flow.length} step${flow.length === 1 ? '' : 's'} (need ${span(range)} for ${size})`);
   for (const k of ['example', 'how', 'check']) if (topic[k] != null) flowIssues.push(`${k} is an answer-first field: a flow lesson does not write it`);
   flow.forEach((s, i) => flowIssues.push(...stepIssues(s, i)));
-  flowIssues.push(...besideIssues(topic));
+  flowIssues.push(...besideIssues(topic), ...paperIssues(topic));
   flow.forEach((s, i) => { if (s?.block?.layout != null) flowIssues.push(`step ${i + 1}: ${BLOCK_LAYOUT}`); });
   const stepIds = flow.map((s) => s?.id).filter(Boolean);
   const dupStep = [...new Set(stepIds.filter((x, i) => stepIds.indexOf(x) !== i))];
@@ -705,7 +706,7 @@ export function screenChecks(topic, { bench = [], caseStudy = false } = {}) {
   const ids = screens.map((s) => s?.id);
   const dupId = ids.find((x, i) => x && ids.indexOf(x) !== i);
   if (dupId) screenIssues.push(`screen id ${dupId} is used twice`);
-  screenIssues.push(...terminalIssues(screens), ...fileIssues(screens), ...deskIssues(screens), ...besideIssues(topic));
+  screenIssues.push(...terminalIssues(screens), ...fileIssues(screens), ...deskIssues(screens), ...besideIssues(topic), ...paperIssues(topic));
   screens.forEach((s, i) => {
     const at = screenLabel(s, i);
     const bad = (m) => screenIssues.push(`${at}: ${m}`);

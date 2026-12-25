@@ -235,6 +235,7 @@
         { "$ref": "#/$defs/block_code" },
         { "$ref": "#/$defs/block_callout" },
         { "$ref": "#/$defs/block_compare" },
+        { "$ref": "#/$defs/block_paper" },
         { "$ref": "#/$defs/block_rewind" },
         { "$ref": "#/$defs/block_bridge" }, { "$ref": "#/$defs/block_diagram" },
         { "$ref": "#/$defs/block_turn" },
@@ -404,6 +405,27 @@
         "title": { "type": "string" },
         "columns": { "type": "array", "items": { "type": "string" }, "minItems": 2 },
         "rows": { "type": "array", "items": { "type": "array", "items": { "type": "string" } }, "minItems": 1 }
+      },
+      "additionalProperties": false
+    },
+    "block_paper": {
+      "description": "Words that somebody wrote or said, as one sheet (app/core/paper.js, AUTHORING.md).",
+      "type": "object", "required": ["type", "form", "lines"],
+      "properties": {
+        "type": { "const": "paper" },
+        "form": { "enum": ["card", "letter", "talk", "page"] },
+        "title": { "type": "string" },
+        "from": { "type": "string" }, "to": { "type": "string" }, "at": { "type": "string" },
+        "fields": { "type": "array", "items": { "type": "string" }, "minItems": 1 },
+        "before": { "type": "object", "required": ["name", "now"], "additionalProperties": false, "properties": { "name": { "type": "string" }, "now": { "type": "string" }, "by": { "type": "string" } } },
+        "sign": { "type": "string" },
+        "signed": { "type": "string" },
+        "sign_opens": { "const": "answered" },
+        "opens": { "const": "answered" },
+        "lines": { "type": "array", "minItems": 1, "items": { "type": "object", "additionalProperties": false, "properties": {
+          "id": { "type": "string" }, "label": { "type": "string" }, "md": { "$ref": "#/$defs/md" }, "values": { "type": "array", "items": { "type": "string" } },
+          "head": { "type": "string" }, "who": { "type": "string" }, "at": { "type": "string" }, "new": { "type": "boolean" },
+          "was": { "type": "string" }, "gone": { "type": "boolean" }, "opens": { "const": "answered" } } } }
       },
       "additionalProperties": false
     },

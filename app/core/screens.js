@@ -18,6 +18,7 @@
 //           beside?: "s-<slug>" (an earlier screen whose picture, table or tool these words go on from: it stands beside them) }
 // A turn with `carry: "<label>"` is a carried answer: a `carried` block ({ type: "carried", title?, turns: [turn ids] })
 // on a later screen shows what the learner answered, and the "Last time" card of a later sitting shows them all.
+import { paperText } from './paper.js';
 import { words, mdText, V2_BEAT, EXIT_MIN, STEP_ID, RESERVED_STEP_SLUGS } from './lesson.js';
 import { turnWords, turnFeedbackWords, turnText, isTyped, fmtAmount, normOutput } from './turn.js';
 import { cellWords, cellFeedbackWords } from './cell.js';
@@ -40,7 +41,7 @@ export const FORMATS = {
   'before-pain-after': { n: 3, title: 'Before, pain, after', screens: [6, 16], sittings: 2,
     needs: (t) => need((t.screens || []).slice(0, Math.ceil((t.screens || []).length / 2)).some((s) => s?.turn && (s.guess || s.turn.form === 'open' || blocksIn({ screens: [s] }, (b) => b?.type === 'code_cell'))), 'the learner meets the pain first: a guess, an open answer or a code cell in the first half') },
   'diagnosis-clinic': { n: 4, title: 'Diagnosis clinic', screens: [6, 14], sittings: 2,
-    needs: (t) => need(blocksIn(t, (b) => ['code', 'code_cell'].includes(b?.type)) && marked(t) >= 2, 'a broken artefact (a code block or cell) and at least two marked questions (where to look, what the cause is)') },
+    needs: (t) => need(blocksIn(t, (b) => ['code', 'code_cell', 'paper'].includes(b?.type)) && marked(t) >= 2, 'a broken artefact (a code block or cell, or a sheet) and at least two marked questions (where to look, what the cause is)') },
   'do-along-terminal': { n: 5, title: 'Do-along terminal', screens: [6, 16], sittings: 2,
     needs: (t) => need(blocksIn(t, (b) => b?.type === 'systems' || (b?.type === 'code' && ['shell', 'console', 'text', 'bash'].includes(b.lang))), 'commands to type: a systems block (one variant per system) or a shell code block') },
   'model-explorer': { n: 6, title: 'Model explorer', screens: [6, 14], sittings: 2,
@@ -88,7 +89,7 @@ export const SCREEN_CAPS = {
 export const SITTING_MINUTES = 25;
 // What a screen lesson may hold that a flow lesson may not (the topic schema and lint L10 read the same numbers).
 export const SCREEN_TOPIC = { kcs_max: 6, big_kcs: [4, 6], deeper_sections: 8, exit_level_max: 3 };
-export const SCREEN_BLOCKS = ['prose', 'code', 'code_cell', 'diagram', 'compare', 'callout', 'visual', 'systems', 'carried', 'worked_example', 'steps', 'round', 'round-review'];
+export const SCREEN_BLOCKS = ['prose', 'code', 'code_cell', 'diagram', 'compare', 'callout', 'visual', 'systems', 'carried', 'worked_example', 'steps', 'round', 'round-review', 'paper'];
 export const SCREEN_LAYOUTS = ['wide', 'columns'];
 // Systems a `systems` block's variants are labelled with. The learner picks theirs (mac, linux, windows-cmd or
 // windows-ps); `mac-linux` and `windows` serve both of theirs.
@@ -253,6 +254,7 @@ function shownBits(s) {
     else if (b.type === 'code_cell') out.push({ where, text: String(b.code ?? ''), code: true, cell: b }, { where, text: mdText(b.goal_md) }, ...(b.check?.output != null ? [{ where: `${where}'s “It should print”`, text: String(b.check.output), code: true }, { where: `${where}'s notes`, text: (b.check.notes || []).join('\n') }] : []));
     else if (b.type === 'callout') out.push({ where, text: `${b.title || ''} ${mdText(b.md)}` });
     else if (b.type === 'steps') out.push({ where, text: (b.items || []).map((x) => mdText(x?.md)).join('\n') });
+    else if (b.type === 'paper') out.push({ where, text: mdText(paperText(b)) });
     else if (b.type === 'compare') out.push({ where, text: [b.title, ...(b.columns || []), ...(b.rows || []).flat()].map(mdText).join('\n') });
     else if (b.type === 'worked_example') out.push({ where, text: [b.title, b.problem_md, ...(b.steps || []).flatMap((x) => [x?.md, x?.why_md]), b.answer_md].map(mdText).join('\n') });
     else if (b.type === 'systems') (b.variants || []).forEach((v) => { out.push({ where, text: mdText(v.md) }); (v.blocks || []).forEach((x) => walk(x, `${where} (${v.system})`)); });

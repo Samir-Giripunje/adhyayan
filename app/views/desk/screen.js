@@ -35,6 +35,7 @@ import { Tool, useTried } from './tool.js';
 import { Faults, faultsOf, faultsOpen } from './fault.js';
 import { Asks, Pad } from './asks.js';
 import { Other } from './other.js';
+import { LitScope } from './paper-block.js';
 import { Showing } from './showing.js';
 import { Tabs } from './tabs.js';
 import { Skip } from './skip.js';
@@ -76,7 +77,9 @@ export function LessonScreen({ s, les, L, topic, ctx, trial, prompt, stage, root
   const turn = s.turn?.block || null;
   const then = s.then?.block || null;
   // nothing to work with but the question: that has the desk. A question that is all there is stays where the words are.
-  const asks = bare_ && !board.pieces.length && !!turn && !!(s.text || s.blocks.length);
+  // (a sheet shown again keeps the right side: it is read while answering, and the question stands under the words)
+  const sheet = bare_ && !!besideOf(L, s)?.blocks.some((x) => x.block.type === 'paper');
+  const asks = bare_ && !board.pieces.length && !sheet && !!turn && !!(s.text || s.blocks.length);
   const again = bare_ && !board.pieces.length && !roundBeside ? besideOf(L, s) : null; // these words go on from what an earlier screen showed
   // where the right side would be only scenery, his own earlier answers stand there, to set beside what he reads
   const kept = bare_ && !board.pieces.length && !asks && !again ? s.blocks.filter((x) => x.block.type === 'carried') : [];
@@ -359,7 +362,7 @@ export function LessonScreen({ s, les, L, topic, ctx, trial, prompt, stage, root
   const asked = turn || then || pictures.some((p) => faultsOf(p.block) || pictureAt(p.block, les.pic(p.block)).asking || tapping(p.block, les.pic(p.block), () => {}));
   const under = below && asked ? html`${pictureQs}${first}${second}` : null;
 
-  return html`<${OpensScope} answered=${answeredOf(turn, guess, saved)} guess=${guess}><${Words} title=${s.title} back=${back} onward=${onward} lit=${lit === 'next' && !roundAhead} box=${box} askable=${!sample} beat=${ctx.beat}>
+  return html`<${OpensScope} answered=${answeredOf(turn, guess, saved)} guess=${guess}><${LitScope} lit=${again && s.screen?.lit}><${Words} title=${s.title} back=${back} onward=${onward} lit=${lit === 'next' && !roundAhead} box=${box} askable=${!sample} beat=${ctx.beat}>
       ${lead}
       ${s.skip && !trial && html`<${Skip} s=${s} L=${L} les=${les} ctx=${ctx} hrefOf=${hrefOf} />`}
       ${bare_ ? html`<${Told} board=${kept.length ? { ...board, words: board.words.filter((x) => x.block?.type !== 'carried') } : board} ctx=${ctx} more=${more} />` : html`${s.text && html`<${Item} id=${s.text.id} ...${ctx}><${Block} block=${{ type: 'prose', md: s.text.md }} /></${Item}>`}
@@ -393,7 +396,7 @@ export function LessonScreen({ s, les, L, topic, ctx, trial, prompt, stage, root
       ${tables.filter((t) => t.id === shown).map((t) => html`<section class="d-given d-surface" key=${t.id} aria-label=${t.block.title || 'Table'} data-testid="desk-table">${row}
         <div class="d-given-table"><${Item} id=${t.id} ...${ctx}><${Block} block=${t.block} /></${Item}></div></section>`)}
       ${tabs.filter((t) => t.is === 'given' && t.id === shown).map((t) => html`<${Given} key=${t.id} g=${t.g}>${row}</${Given}>`)}
-    </div>`}</${OpensScope}>`;
+    </div>`}</${LitScope}></${OpensScope}>`;
 }
 
 // A file that belongs to the program: it is read here, never changed.

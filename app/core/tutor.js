@@ -1,6 +1,7 @@
 import { nearWords } from './near.js';
 import { shardWords } from './shards.js';
 import { quorumWords } from './quorum.js';
+import { paperText } from './paper.js';
 import { queueWords } from './queue.js';
 import { ringWords } from './ring.js';
 import { diagramSummary, diagramIssues } from './diagram.js';
@@ -63,6 +64,7 @@ export function blockText(b) {
     case 'math': return [`$$${b.tex}$$`, md(b.explain_md)].filter(Boolean).join('\n');
     case 'code': return [`\`\`\`${b.lang || ''}\n${b.code}\n\`\`\``, md(b.caption_md)].filter(Boolean).join('\n');
     case 'visual': return `Interactive visual “${b.title || b.widget}”: ${md(b.goal_md)} ${b.alt || ''}${b.widget === 'shard-boxes' ? ` ${shardWords(b.params)}` : b.widget === 'near-cells' ? ` ${nearWords(b.params)}` : b.widget === 'quorum-boxes' ? ` ${quorumWords(b.params)}` : b.widget === 'queue-sim' && queueWords(b.params) ? ` ${queueWords(b.params)}` : b.widget === 'hash-ring' && ringWords(b.params) ? ` ${ringWords(b.params)}` : ''}`.trim();
+    case 'paper': return paperText(b);
     case 'compare': return [b.title, `| ${(b.columns || []).map(md).join(' | ')} |`, ...(b.rows || []).map((r) => `| ${r.map(md).join(' | ')} |`)].filter(Boolean).join('\n');
     case 'rewind': return [`Rewind: ${b.title}`, md(b.md)].join('\n');
     case 'bridge': return [`The learner's own bridge “${b.title}”:`, md(b.md), b.diagram && diagramSummary(b.diagram)].filter(Boolean).join('\n');

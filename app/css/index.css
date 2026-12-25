@@ -34,6 +34,7 @@
 @import url('../looks/house/pages.css');
 @import url('../looks/house/places.css');
 @import url('../looks/house/round.css');
+@import url('../looks/house/paper.css');
 @import url('../looks/code/parts.css');
 @import url('../looks/code/chrome.css');
 @import url('../looks/code/pages.css');
@@ -43,4 +44,5 @@
 @import url('../looks/code/lesson.css');
 @import url('../looks/code/task.css');
 @import url('../looks/code/round.css');
+@import url('../looks/code/paper.css');
 @import url('utilities.css');
