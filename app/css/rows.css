@@ -1,0 +1,76 @@
+/* Rows (app/rows.js): records in their order. Every colour is a role of the stage, so that it stands in both looks, by day
+   and by night. The edge at a row's start and the chips at its end say the same, the chips in words: amber what is being
+   looked at, blue what a named read returned, grey what was passed, red twice or not at all. */
+@layer screens {
+  .gv-rows { --rr-now: var(--is-now); --rr-named: var(--series-1); --rr-wrong: var(--is-wrong); display: grid; gap: var(--sp-2); justify-items: start; text-align: left; container-type: inline-size; width: 100%; }
+  .rr-acts { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); }
+  .rr-actw { display: inline-flex; align-items: center; gap: var(--sp-1); }
+  .rr-why { font-size: var(--fs-xs); color: var(--ink-3); }
+  .rr-says { margin: 0; min-height: 1.5em; max-width: 40rem; font-size: var(--fs-md); color: var(--ink-2); }
+  .rr-says b { color: var(--ink); }
+  .rr-hint { color: var(--ink-3); }
+  .rr-lists { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: var(--sp-3); align-items: start; width: min(100%, 40rem); margin-top: var(--sp-2); }
+  .gv-rows[data-lists="1"] .rr-lists { width: min(100%, 36rem); }
+  .rr-list ol, .rr-strip ol { margin: 0; padding: 0; list-style: none; }
+  .rr-list ol { display: grid; gap: 3px; }
+  .rr-name { margin: 0 0 var(--sp-1); font-size: var(--fs-md); font-weight: var(--fw-bold); color: var(--ink-2); }
+
+  .rr-row { display: grid; grid-template-columns: repeat(var(--cells), minmax(0, 1fr)) 10rem; align-items: center; gap: var(--sp-2); min-height: 1.7rem; margin: 0; padding: 2px var(--sp-2) 2px var(--sp-2); border-left: 4px solid transparent; border-radius: var(--r-xs); background: color-mix(in oklab, var(--ink) 5%, var(--panel)); font-size: var(--fs-md); color: var(--ink); font-variant-numeric: tabular-nums; }
+  .rr-list[data-numbered] .rr-row { grid-template-columns: 3.4rem repeat(var(--cells), minmax(0, 1fr)) 10rem; }
+  .gv-rows:not([data-lists="1"]) .rr-row { grid-template-columns: repeat(var(--cells), minmax(0, 1fr)) auto; }
+  .gv-rows:not([data-lists="1"]) .rr-list[data-numbered] .rr-row { grid-template-columns: 2rem repeat(var(--cells), minmax(0, 1fr)) auto; }
+  .rr-head { min-height: 1.3rem; padding-block: 0; background: none; font-size: var(--fs-xs); font-weight: var(--fw-bold); color: var(--ink-3); }
+  .rr-at { font-size: var(--fs-xs); color: var(--ink-3); white-space: nowrap; }
+  .rr-cell { min-width: 0; overflow-wrap: anywhere; }
+  .rr-row[data-edge="now"] { border-left-color: var(--rr-now); }
+  .rr-row[data-edge="named"] { border-left-color: var(--rr-named); }
+  .rr-row[data-edge="passed"] { border-left-color: var(--ink-3); }
+  .rr-row[data-edge="wrong"] { border-left-color: var(--rr-wrong); }
+  .rr-row[data-lit] { background: linear-gradient(to right, color-mix(in oklab, var(--rr-now) 22%, var(--panel)), color-mix(in oklab, var(--rr-now) 6%, var(--panel))); }
+  .rr-row.is-more { background: none; border: 1px dashed var(--line-2); padding-left: calc(var(--sp-2) + 3px); color: var(--ink-3); }
+  .rr-empty { padding: 4px var(--sp-2); border: 1px dashed var(--line-2); border-radius: var(--r-xs); font-size: var(--fs-sm); color: var(--ink-3); list-style: none; }
+
+  .rr-chips { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px; min-width: 0; }
+  .rr-chips em { padding: 0 6px; border: 1.5px solid var(--line-2); border-radius: var(--r-xs); font-size: var(--fs-xs); font-style: normal; font-weight: var(--fw-bold); line-height: 1.45; white-space: nowrap; color: var(--ink-2); }
+  .rr-chips em[data-is="now"] { border-color: var(--rr-now); color: var(--ink); }
+  .rr-chips em[data-is="named"] { border-color: var(--rr-named); color: var(--ink); }
+  .rr-chips em[data-is="passed"] { border-style: dashed; font-weight: var(--fw-medium, 500); color: var(--ink-3); }
+  .rr-chips em[data-is="wrong"] { border-color: var(--rr-wrong); color: var(--rr-wrong); }
+
+  .rr-mark { display: flex; align-items: center; gap: var(--sp-2); margin: 0; font-size: var(--fs-xs); font-weight: var(--fw-bold); --line: var(--rr-now); color: var(--rr-now); }
+  .rr-mark[data-holds="place"] { --line: var(--rr-named); color: var(--rr-named); }
+  .rr-mark::before, .rr-mark::after { content: ""; border-top: 2px solid var(--line); }
+  .rr-mark[data-holds="place"]::before, .rr-mark[data-holds="place"]::after { border-top-style: dashed; }
+  .rr-mark::before { width: 1.2rem; }
+  .rr-mark::after { flex: 1; }
+
+  .rr-strips { display: grid; gap: var(--sp-3); width: 100%; margin-top: var(--sp-3); }
+  .rr-strip ol { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 3.4rem)); gap: 4px; justify-content: start; }
+  .rr-strip li { display: grid; justify-items: center; align-content: start; gap: 3px; margin: 0; min-width: 0; }
+  .rr-box { display: grid; place-items: center; width: 100%; aspect-ratio: 1; box-sizing: border-box; overflow: hidden; border: 2px dashed var(--line-2); border-radius: var(--r-sm); font-size: var(--fs-sm); font-weight: var(--fw-bold); text-align: center; color: var(--ink); transition: background-color var(--dur-2), border-color var(--dur-2); }
+  .rr-strip li[data-full] .rr-box { border: 2.5px solid var(--rr-now); background: color-mix(in oklab, var(--rr-now) 24%, var(--panel)); }
+  .rr-box i { width: 30%; aspect-ratio: 1; border-radius: 50%; background: var(--ink); }
+  .rr-strip li[data-asked] .rr-box { outline: 3px solid var(--rr-named); outline-offset: 2px; }
+  .rr-n { font-size: var(--fs-xs); color: var(--ink-3); }
+  .rr-strip .rr-chips { justify-content: center; }
+  .rr-strip .rr-chips em { border: 0; padding: 0; }
+  .rr-strip li[data-asked] em[data-is="named"] { color: var(--rr-named); }
+
+  .rr-kept { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); margin: 0; font-size: var(--fs-md); color: var(--ink-2); }
+  .rr-kept b { padding: 2px var(--sp-2); border: 1.5px solid var(--rr-now); border-radius: var(--r-xs); color: var(--ink); }
+  .rr-kept i { color: var(--ink-3); }
+  .rr-words { font-size: var(--fs-sm); color: var(--ink-3); }
+  .rr-words summary { cursor: pointer; }
+  .rr-words ul { margin: var(--sp-1) 0 0; padding-left: var(--sp-4); color: var(--ink-2); max-width: 40rem; }
+
+  /* In Code the records are a listing: the letters of the listing, and square corners. */
+  :root[data-look="code"] .gv-rows :is(.rr-row, .rr-chips em, .rr-mark, .rr-kept b, .rr-box) { font-family: var(--font-code); }
+  :root[data-look="code"] .gv-rows :is(.rr-row, .rr-box) { border-radius: 4px; }
+
+  /* Where there is little room (under a question, say) the chips give way and the records stay whole. */
+  @container (max-width: 26rem) {
+    .rr-lists .rr-row { grid-template-columns: repeat(var(--cells), minmax(0, 1fr)); }
+    .rr-lists .rr-list[data-numbered] .rr-row { grid-template-columns: 2.4rem repeat(var(--cells), minmax(0, 1fr)); }
+    .rr-lists .rr-chips, .rr-head span:last-child { display: none; }
+  }
+}

@@ -5,8 +5,9 @@ import { ringParams, ringVars, ringLayouts } from './ring.js';
 import { nearParams, nearStart, nearReach } from './near.js';
 import { shardParams, shardVars, shardReach } from './shards.js';
 import { quorumParams, quorumReach, quorumVars, quorumTry } from './quorum.js';
+import { rowsParams, rowsState, rowsVars, rowsReach } from './rows.js';
 
-export const GENERIC_KINDS = ['calc', 'flow', 'trace-table', 'array', 'tree', 'compare', 'graph', 'matrix', 'plot', 'timeline', 'queue-sim', 'hash-ring', 'quorum-boxes', 'near-cells', 'shard-boxes'];
+export const GENERIC_KINDS = ['calc', 'flow', 'trace-table', 'array', 'tree', 'compare', 'graph', 'matrix', 'plot', 'timeline', 'queue-sim', 'hash-ring', 'quorum-boxes', 'near-cells', 'shard-boxes', 'rows'];
 export const BESPOKE = ['cosine-dial', 'embedding-map', 'onehot-dense', 'contrastive', 'chunker', 'ivf', 'hnsw', 'rrf', 'memory-calc', 'search-pipeline'];
 const LIMIT = 4000;
 
@@ -115,6 +116,10 @@ export function visualStates(widget, params = {}) {
       const P = quorumParams(params);
       return { initial: quorumVars(P.saved, P.asked, quorumTry({}, P.saved, P.asked)), reachable: quorumReach(P) };
     }
+    case 'rows': {
+      const P = rowsParams(params);
+      return { initial: rowsVars(P, rowsState(P, [])), reachable: rowsReach(P) };
+    }
     case 'shard-boxes': {
       const P = shardParams(params);
       return { initial: shardVars(P, P.rules[0].id, null), reachable: shardReach(P) };
@@ -199,7 +204,7 @@ export function checkVisual(block, { bespoke = BESPOKE, fallback = {} } = {}) {
   let st;
   try { st = visualStates(block.widget, block.params); } catch (e) { return [`${where}: params do not evaluate (${e.message})`]; }
   if (!st) return [`${where}: widget "${block.widget}" is neither registered nor a generic kind (${GENERIC_KINDS.join(', ')})${fallback[block.widget] ? `; use "${fallback[block.widget]}" (framework/visual-fallback.json) and request the widget` : ''}`];
-  if (!(block.tasks || []).length) issues.push(`${where}: no tasks`);
+  if (!(block.tasks || []).length && block.widget !== 'rows') issues.push(`${where}: no tasks`); // (rows may stand as a picture one works)
   for (const t of block.tasks || []) {
     if (evalPredicate(t.when, st.initial)) issues.push(`${where} task ${t.id}: true at the initial params (must start false)`);
     if (!st.reachable.some((s) => evalPredicate(t.when, s))) issues.push(`${where} task ${t.id}: not reachable by any input the widget allows`);
