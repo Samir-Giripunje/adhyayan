@@ -39,6 +39,9 @@ function withWhitespace(lines, code, ws) {
 }
 
 const FILE_RULES = {
+  js: [['cm-comment', /\/\/.*/y], ['cm-comment', /\/\*[\s\S]*?\*\//y], ['cm-string', /"(\\.|[^"\\\n])*"|'(\\.|[^'\\\n])*'|`(\\.|[^`\\])*`/y], ['cm-keyword', /\b(async|await|break|case|catch|class|const|continue|default|delete|else|export|extends|false|finally|for|from|function|if|import|in|instanceof|let|new|null|of|return|switch|this|throw|true|try|typeof|undefined|var|while|yield)\b/y], ['cm-number', /\b\d[\d_]*(\.\d+)?\b/y], ['cm-property', /(?<=\.)[A-Za-z_$][\w$]*/y]],
+  // a request or a reply: the method or the status line, the header names, and a JSON body's own colours
+  http: [['cm-keyword', /^(GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS)\b/y], ['cm-keyword', /^HTTP\/[\d.]+( \d{3}[^\n]*)?/y], ['cm-property', /^[A-Za-z][A-Za-z0-9-]*(?=:( |$))/my], ['cm-def', /"(\\.|[^"\\\n])*"(?=\s*:)/y], ['cm-string', /"(\\.|[^"\\\n])*"/y], ['cm-comment', /^#[^\n]*/y]],
   json: [['cm-def', /"(\\.|[^"\\])*"(?=\s*:)/y], ['cm-string', /"(\\.|[^"\\])*"/y], ['cm-number', /-?\d+(\.\d+)?/y], ['cm-keyword', /\b(true|false|null)\b/y]],
   toml: [['cm-comment', /#.*/y], ['cm-def', /^\[[^\]\n]*\]/y], ['cm-property', /^[\w."-]+(?=\s*=)/y], ['cm-string', /"(\\.|[^"\\\n])*"|'[^'\n]*'/y], ['cm-number', /\b\d[\d_.]*\b/y], ['cm-keyword', /\b(true|false)\b/y]],
   sql: [['cm-comment', /--.*/y], ['cm-string', /'(''|[^'])*'/y], ['cm-keyword', /\b(select|from|where|insert|into|values|update|set|delete|create|table|index|order|group|by|and|or|not|null|join|on|as|limit|count|sum|primary|key|integer|text|real)\b/iy], ['cm-number', /\b\d+(\.\d+)?\b/y]],

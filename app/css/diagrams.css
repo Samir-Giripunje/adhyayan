@@ -127,7 +127,7 @@
   .dg-item { transition: opacity var(--dur-2) var(--ease-standard); }
   .dg-dim .dg-item:not(.is-lit) { opacity: .28; }
   .dg-dim .dg-item[data-past]:not(.is-lit) { opacity: .72; }
-  /* what comes after an unanswered question is not readable, by eye or by screen reader (app/core/diagram.js veilCut) */
+  /* what comes after a question the learner has not gone past is not readable, by eye or by screen reader (app/core/diagram.js veilCut) */
   .dg-svg [data-veil] { visibility: hidden; }
   .dg-item.is-lit .dg-box { stroke: var(--dg-hot); stroke-width: 2; fill: color-mix(in oklab, var(--accent) 9%, var(--bg-2)); }
   .dg-item.is-lit .dg-wire { stroke: var(--dg-hot); stroke-width: 2.2; }

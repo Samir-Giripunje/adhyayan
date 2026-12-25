@@ -10,7 +10,7 @@
 //           carried · worked_example · steps (lesson desk: what to do, ticked by itself)] (`prose`, { type, md }: body text placed between or after the other blocks), turn?, guess?: true (the turn is a guess: never marked), after_md? (shown once the
 //           turn is answered: the reveal), then?: { turn, guess?: true, after_md? } (a second turn that opens once the
 //           first is answered, with its own reveal), introduces?: [term] (at most two), sitting?: { title, recap_md?,
-//           recap?: { ask, points: [1–3], pitfall } } (this screen starts a sitting; its recap is shown at the
+//           recap?: { ask, points: [1–6], pitfall } } (this screen starts a sitting; its recap is shown at the
 //           sitting's end), skip?: { label?, turn, to: "s-<slug>" } ("you know this": pass the check, jump ahead),
 //           layout?: "wide" | "columns", hide_record?: true (on a screen in a later sitting: the sitting's "Last time" card hides
 //           the learner's record until this screen's turn is answered),
@@ -80,7 +80,7 @@ export function formatAdvice(t) {
 // number of screens. Words count as in a flow lesson (code, labels and table cells do not count).
 export const SCREEN_CAPS = {
   title: 10, md: 300, after_md: 250, option: 50, blocks: 10, introduces: 2, recall: [1, 3], sitting_screens: [3, 16],
-  sitting_title: 8, sitting_recap: 100, sitting_points: [1, 5], skip_label: 12, carried_turns: [1, 6], systems: [2, 4], system_blocks: [1, 3],
+  sitting_title: 8, sitting_recap: 100, sitting_points: [1, 6], skip_label: 12, carried_turns: [1, 6], systems: [2, 4], system_blocks: [1, 3],
 };
 // Minutes and words do not decide what a screen lesson teaches: it has no minute cap. A sitting that runs past about
 // this many minutes is only a warning (lint L24): split it with a sitting break.

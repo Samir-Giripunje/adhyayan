@@ -13,12 +13,13 @@
 
 export const KINDS = ['python', 'printed', 'error', 'session', 'shell', 'file'];
 
-const FORMATS = ['csv', 'json', 'toml', 'sql', 'html', 'http', 'ini', 'yaml', 'text'];
+const FORMATS = ['csv', 'json', 'toml', 'sql', 'html', 'http', 'js', 'ini', 'yaml', 'text'];
 // a fence word, or a block's lang, that says the kind by itself
 const WORDS = {
   python: ['python'], py: ['python'], python3: ['python'],
   output: ['printed'], printed: ['printed'], error: ['error'], traceback: ['error'],
   session: ['session'], console: ['session'], pycon: ['session'],
+  javascript: ['file', 'js'],
   bash: ['shell'], sh: ['shell'], shell: ['shell'], powershell: ['shell'], cmd: ['shell'],
   ...Object.fromEntries(FORMATS.filter((f) => f !== 'text').map((f) => [f, ['file', f]])),
 };
@@ -133,7 +134,7 @@ export const joinsAbove = (list, i) => ['printed', 'error'].includes(blockKind(l
 
 // The label over a box; a file says its name.
 export const KIND_LABEL = { python: 'Python', printed: 'Printed', error: 'Error', session: 'Terminal', shell: 'Commands', file: 'Text' };
-const FORMAT_LABEL = { csv: 'CSV', json: 'JSON', toml: 'TOML', sql: 'SQL', html: 'HTML', http: 'HTTP', ini: 'INI', yaml: 'YAML', text: 'Text' };
+const FORMAT_LABEL = { csv: 'CSV', json: 'JSON', toml: 'TOML', sql: 'SQL', html: 'HTML', http: 'HTTP', js: 'JavaScript', ini: 'INI', yaml: 'YAML', text: 'Text' };
 export function kindLabel(k, code = '') {
   if (k.name) return k.name;
   if (k.kind === 'file') return FORMAT_LABEL[k.format] || 'Text';

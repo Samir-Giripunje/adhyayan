@@ -99,7 +99,7 @@ test('lesson-apply prints every failing gate row with its message and exits 1 wi
   assert.equal(r.status, 1, r.stdout);
   assert.match(r.stdout, /✗ G1 flow: step 1 \(example “The first read of a key misses and the …”\): title is 12 words \(at most 8\): state the point in fewer words · step 2 \(try “Spot the misses”\): lead-in md is 50 words \(at most 40 for a try step\)/);
   assert.match(r.stdout, /✗ G1 turn: turn id tn-spot-misses is used twice/);
-  assert.match(r.stdout, /✗ G1 recap: recap has 1 point \(need 2–5/);
+  assert.match(r.stdout, /✗ G1 recap: recap has 1 point \(need 2–6/);
   assert.match(r.stdout, /3 gate failure\(s\); nothing written\./);
   assert.equal(readFileSync(file, 'utf8'), cur);
   const v2 = join(root, 'v2.json');

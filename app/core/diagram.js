@@ -71,12 +71,13 @@ export const steppedFrom = (block) => (Number.isInteger(block?.start) && block.s
 // The pause that stops the move to frame k (0-based), if any.
 export const pauseBefore = (block, k) => (steppedFrom(block) ? (block.pauses || []).find((p) => p?.before === k + 1) || null : null);
 
-// While a question pause is not yet answered, what comes after it is not to be read: not drawn, not listed, not spoken.
-// The number of steps the learner may see, or null when nothing is held back. `done(pause)` says a question was answered; a
-// pause the picture has already gone past (skipped) holds nothing back. A note pause asks nothing, so it hides nothing.
-export function veilCut(block, at, done) {
+// Until the learner is past a question's stop, what comes after it is not to be read: not drawn, not listed, not spoken.
+// Answering is not passing: a wrong answer, or a right one, would otherwise uncover the later steps, and they hold the
+// answer. The number of steps the learner may see, or null when nothing is held back. A note pause asks nothing, so it
+// hides nothing.
+export function veilCut(block, at) {
   if (!steppedFrom(block)) return null;
-  const cuts = (block.pauses || []).filter((p) => p?.turn && p.before - 1 > at && !done(p)).map((p) => p.before - 1);
+  const cuts = (block.pauses || []).filter((p) => p?.turn && p.before - 1 > at).map((p) => p.before - 1);
   return cuts.length ? Math.min(...cuts) : null;
 }
 // The drawing's element keys that first appear after the cut. A sequence's cast stays on stage.

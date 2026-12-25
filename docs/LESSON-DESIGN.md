@@ -84,7 +84,7 @@ briefs.
    that is best.
 2. **Minutes and word counts are not limits.** Never cut a screen that teaches to fit a number. Length is still a
    cost to the learner: add a screen only when it teaches. A long lesson gets sittings of about 15 to 25 minutes, each
-   ending at a named stopping point with a sitting recap (an ask, 1 to 3 points, a pitfall), and each later sitting
+   ending at a named stopping point with a sitting recap (an ask, 1 to 3 points (up to 6 when needed), a pitfall), and each later sitting
    opens with a "Last time" card.
 3. **Exit tickets.** The pass counts auto-graded items only. Open "explain" items may sit on the exit ticket
    unscored, and always come with a model answer. (The app does this since app batch 5 item 10: such an item is shown
@@ -378,7 +378,7 @@ one, in the app: `?dev=1#/dev/desk/<topic>/<screen>`, in both looks, by day and 
 ### 7.1 The pieces
 
 **The lesson.** `format` and `screens`, plus `recall` (1–3 warm-up questions on earlier topics, before screen 1,
-never marked, skippable), `recap` (the lesson's closing card: an ask, 2–3 points, a pitfall), `deeper` (up to 5
+never marked, skippable), `recap` (the lesson's closing card: an ask, 2–3 points (up to 6 when needed), a pitfall), `deeper` (up to 5
 collapsed Go deeper sections), `glossary`, `misconceptions`, `anticipated_doubts`, `visual_fit`.
 
 **A screen** has a title, text (`md`, as long as the idea needs), up to ten blocks, and a turn only when one teaches (§1 decision 12).
@@ -391,7 +391,7 @@ collapsed Go deeper sections), `glossary`, `misconceptions`, `anticipated_doubts
   blocks side by side.
 - `skip` is a **"you know this"** check: pass it and jump ahead (at least two screens, same sitting).
 - `sitting` on a screen starts a new sitting: a title, a short `recap_md` for the "Last time" card, and a `recap` (ask,
-  1–3 points, pitfall) shown at the end of that sitting.
+  1–3 points, up to 6 when needed, pitfall) shown at the end of that sitting.
 - `introduces`: at most two new terms per screen, each with a glossary entry.
 
 **Turn forms.**
@@ -447,7 +447,7 @@ they are never a reason to leave out an explanation: say what the idea needs, an
 | Compare table | 4 columns, 8 rows, 20 words a cell |
 | Code cell | 30 lines of 60 characters (the learner's own file, `mine`: 200 lines of 79, 60 lines of output, 8 tests); goal and success 80 words; 1–4 hints of 60 words |
 | Picture | 9 boxes, 10 arrows, labels of 4 words; a stepped picture at most 8 steps |
-| Sitting | 3–16 screens; title 8 words; "Last time" text 100 words; recap 1–5 points |
+| Sitting | 3–16 screens; title 8 words; "Last time" text 100 words; recap 1–6 points |
 | Go deeper | 8 sections of 400 words |
 | Recall | 1–3 questions |
 | KCs | big topic 4–6 (the architect's record takes up to 6 too) |
