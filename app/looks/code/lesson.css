@@ -441,9 +441,12 @@
      under a program: it goes down one line with every screen. */
   .d-desk:is([data-shows="board"], [data-shows="asks"])[data-spare] { grid-template: auto minmax(0, 1fr) / minmax(0, 1fr); }
   .d-desk[data-spare] > :is(.d-board, .d-asks) { grid-area: 1 / 1; }
-  .d-page .d-desk:is([data-shows="board"], [data-shows="asks"])[data-spare] > .d-scene-rest { grid-area: 2 / 1; display: flex; min-height: 0; container-type: size; }
+  .d-page .d-desk:is([data-shows="board"], [data-shows="asks"])[data-spare] > .d-scene-rest { grid-area: 2 / 1; display: flex; min-height: 0; contain: size; }
   .d-desk[data-spare] .d-scene-rest .cd-route-in { mask: linear-gradient(transparent, #000 34px calc(100% - 34px), transparent); }
-  .d-desk[data-spare] .d-scene-rest .d-lines-of { --room: calc(100cqh - var(--h-head) - 32px); --row: clamp(26px, calc(var(--room) / var(--n)), 34px); }
+  /* The list is placed inside its own box, by parts of that box. Never make this box a size container (container-type,
+     cqh): Chromium then stops painting the words beside it after a step or a change of look, and the screen is blank. */
+  .d-page .d-desk:is([data-spare], [data-no-run]) .d-scene-rest .cd-route-in { position: relative; }
+  .d-page .d-desk:is([data-spare], [data-no-run]) .d-scene-rest .d-lines-of { --row: 28px; position: absolute; right: 0; left: 0; transform: none; top: clamp(min(16px, calc(100% - var(--all) - 16px)), calc(50% - (var(--at) + .5) * var(--row)), 16px); }
   .d-desk[data-spare] .d-board { --fs-code: 17px; --lh-code: 29px; font-size: var(--fs-text); }
   .d-desk[data-spare] .d-board table:is(table, :has(th:nth-child(4))) { font-size: var(--fs-text); }
   .d-desk[data-spare] .d-board table:is(table, :has(th:nth-child(4))) :is(td, tbody th) { padding: 13px 16px; }
