@@ -167,7 +167,8 @@ export function PictureAsks({ block, state, onState, move, lit }) {
 
 // lit: the key is his next move. shown: it stands in front (false: another tab does)
 // again: it is shown again beside later words: it can be walked through, but nothing in it is changed.
-export function Picture({ block, state, onState, lit, shown = true, again, children }) {
+// under: the screen's question, where the words are too long to have it in sight under them (screen.js).
+export function Picture({ block, state, onState, lit, shown = true, again, under = null, children }) {
   const p = pictureAt(block, state);
   const box = useRef();
   const room = useRoom(box);
@@ -228,6 +229,7 @@ export function Picture({ block, state, onState, lit, shown = true, again, child
         ${resting && html`<${Key} name="step" after="right" data-testid="desk-step-through" onClick=${() => go({ free: 0 })}>Step through it</${Key}>`}`}
       ${(large || (block.kind === 'image' && spec.width > room.w * 1.08)) && html`<${Key} name="larger" data-testid="desk-larger" onClick=${() => setLarge(!large)}>${large ? 'Back to the lesson' : 'Larger'}</${Key}>`}
     </footer>
+    ${under && html`<div class="d-picture-asks" data-testid="desk-under-picture">${under}</div>`}
     ${goesOn && !large && block.kind !== 'image' && html`<p class="d-picture-more" data-testid="desk-goes-on">The picture goes on below. <button type="button" class="d-link" data-testid="desk-see-whole" onClick=${() => setLarge(true)}>See it whole</button></p>`}
     ${p.stepped && !resting && block.caption_md && html`<p class="d-picture-more"><${Md} inline src=${block.caption_md} /></p>`}
     ${lines.length > 0 && html`<details class="d-in-words"><summary>In words</summary><ol>${lines.map((l) => html`<li>${l}</li>`)}</ol></details>`}

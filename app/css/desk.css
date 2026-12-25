@@ -80,7 +80,15 @@
   /* what can stand on the desk instead of the program: its tabs at the top, its foot at the bottom, the rest between */
   .d-page :is(.d-prompt, .d-picture, .d-tool, .d-other, .d-given) { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
   .d-page :is(.d-prompt, .d-picture, .d-tool, .d-other, .d-given) > * { flex: none; }
-  .d-page :is(.d-talk, .d-drawing, .d-other .d-listing, .d-given .d-code) { flex: 1 1 0; min-height: 0; }
+  .d-page :is(.d-talk, .d-drawing, .d-other .d-listing, .d-given .d-code, .d-given-table) { flex: 1 1 0; min-height: 0; }
+  /* the question under the drawing: the drawing keeps enough to be read, the tab says what it is, so the title gives its
+     room to the question, which scrolls when it is long */
+  .d-page .d-picture > .d-picture-asks { flex: 0 1 auto; min-height: 9rem; max-height: 56%; overflow: auto; padding: 0 var(--pad-x, 24px) var(--sp-2); border-top: 1px solid var(--line); }
+  .d-page .d-picture-asks > :first-child, .d-page .d-picture-asks > :first-child > :first-child { margin-top: var(--sp-2); }
+  .d-page .d-picture:has(> .d-picture-asks) > .d-drawing { min-height: 16rem; }
+  .d-page .d-picture:has(> .d-picture-asks) > :is(.d-picture-name, .d-picture-more) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .d-page .d-picture-asks textarea { height: 7rem; }
+  .d-page .d-given-table { overflow: auto; padding: var(--sp-4) var(--pad-x, 24px); }
   .d-page :not(pre) > code:not(.nw) { overflow-wrap: anywhere; } /* long code among the words stays in their column */
   .d-page .fl-choice-md { min-width: 0; }
   .d-page .fl-choice-md code { white-space: pre-wrap; overflow-wrap: anywhere; }

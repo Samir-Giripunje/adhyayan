@@ -265,6 +265,11 @@ test('screen layout: steps with their blocks, turns, reveals, skip checks, guess
   assert.equal(screenChecks(t, {}).length, 10);
 });
 
+test('a block has no layout: the checker says so instead of leaving it unread', () => {
+  const said = row(with_((x) => { x.screens[9].blocks[0] = { ...x.screens[9].blocks[0], layout: 'wide' }; }), 'screens').detail;
+  assert.match(said, /block 1: a block has no layout/);
+});
+
 test('minutes do not decide a screen lesson: no minute cap, a big one holds 4–6 KCs, up to 8 Go deeper sections; a flow lesson keeps its limits', async () => {
   const { SCREEN_TOPIC, SITTING_MINUTES, sittingMinutes, screenShaped } = await import('../../app/core/screens.js');
   const { flowChecks } = await import('../../app/core/stock.js');

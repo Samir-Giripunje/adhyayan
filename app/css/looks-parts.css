@@ -61,5 +61,14 @@
   .lk-row b { font-weight: 600; display: block; }
   .lk-row small { font-size: var(--fs-note); color: var(--ink-2); display: block; }
   .lk-lamps li.cur .lk-row { background: var(--trace-wash); }
+  /* a lesson beside the way: a smaller, broken ring, and a small light of its own once it is read */
+  .lk-lamps li[data-kind="extra"] .lk-row { min-height: 42px; padding-block: 2px; }
+  .lk-lamps li[data-kind="extra"] b { font-weight: 500; color: var(--ink-2); }
+  .lk-lamps li[data-kind="extra"] .lk-bulb { width: 17px; height: 17px; justify-self: center; box-shadow: none; border: 1.5px dashed var(--line-strong, var(--line-2)); }
+  .lk-lamps li[data-kind="extra"][data-is="done"] .lk-bulb { border: 0; width: 11px; height: 11px; background: var(--key); box-shadow: var(--ring-line); }
+  .lk-lamps li[data-kind="extra"] .lk-bulb > * { display: none; }
+  .pg-extra { margin: 0; flex-basis: 100%; font-size: var(--fs-small); color: var(--ink-2); }
+  .pg-extra a { color: var(--ink); }
+  .pg-side .mixed-line, .pg-side .more-line { flex: none; margin: 0; padding: 0 var(--sp-6) var(--sp-2); }
   @media (hover: hover) { .lk-row:hover { background: var(--raise); } }
 }

@@ -159,7 +159,9 @@ test('a flowchart written as text stands as the picture it means; one that canno
   assert.deepEqual([p.type, p.kind, p.spec.direction, p.spec.nodes.map((n) => n.label)], ['diagram', 'flow', 'TB', ['Reader', 'Cache', 'Database']]);
   assert.deepEqual(p.spec.edges, [{ from: 'A', to: 'B', label: '1. ask' }, { from: 'A', to: 'C' }]);
   assert.equal(p.alt, 'Reader → Cache: 1. ask. Reader → Database');
-  assert.equal(mdBlocks('```mermaid\nsequenceDiagram\n A->>B: hi\n```')[0].type, 'code');
+  const [said] = mdBlocks('```mermaid\nsequenceDiagram\n A->>B: hi\n```');
+  assert.deepEqual([said.type, said.md], ['prose', 'The diagram, in words:\n\n- A → B: hi']);
+  assert.deepEqual(mdBlocks('```mermaid\nflowchart LR\n  A <--> B\n```')[0].spec.edges, [{ from: 'A', to: 'B', dir: 'both' }]);
 });
 
 test('the answer page starts with the part name the task itself uses, or with none', () => {

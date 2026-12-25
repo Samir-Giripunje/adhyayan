@@ -27,9 +27,9 @@ const has = (name) => rest.includes(`--${name}`);
 function validate() {
   const courseId = flag('course', 'embeddings-semantic-search');
   const phases = flag('phase', 'S,U,T').split(',');
-  const { schema, results, schemaErrors, blockers, kept, stocked, g1, g1Failures, assetFailures, kinds } = courseReport(courseId, phases);
+  const { schema, results, schemaErrors, blockers, kept, stocked, g1, g1Failures, assetFailures, diagramFailures, kinds } = courseReport(courseId, phases);
   if (has('json')) {
-    console.log(JSON.stringify({ course: courseId, schema, lints: results, blocking: blockers.length, pictures: assetFailures }, null, 2));
+    console.log(JSON.stringify({ course: courseId, schema, lints: results, blocking: blockers.length, pictures: assetFailures, diagrams: diagramFailures }, null, 2));
   } else {
     console.log(`adhy validate · ${courseId} · phases ${phases.join(', ')}`);
     console.log(`schema: ${schema.length - schemaErrors.length}/${schema.length} files valid`);
@@ -44,9 +44,10 @@ function validate() {
       for (const f of g1Failures.slice(0, 20)) console.log(`        ✗ ${f}`);
     }
     for (const f of assetFailures.slice(0, 20)) console.log(`  ✗ ${f}`);
-    console.log(`blocking lints: ${blockers.length} · schema errors: ${schemaErrors.length}${g1.length ? ` · G1 failures: ${g1Failures.length}` : ''}${assetFailures.length ? ` · picture problems: ${assetFailures.length}` : ''}${kept.length ? ` · kept by the build (recorded in runs/architect-1.json): ${kept.map((r) => r.id).join(', ')}` : ''}`);
+    for (const f of diagramFailures) console.log(`  ✗ ${f}`);
+    console.log(`blocking lints: ${blockers.length} · schema errors: ${schemaErrors.length}${g1.length ? ` · G1 failures: ${g1Failures.length}` : ''}${assetFailures.length ? ` · picture problems: ${assetFailures.length}` : ''}${diagramFailures.length ? ` · diagram problems: ${diagramFailures.length}` : ''}${kept.length ? ` · kept by the build (recorded in runs/architect-1.json): ${kept.map((r) => r.id).join(', ')}` : ''}`);
   }
-  process.exitCode = blockers.length || schemaErrors.length || g1Failures.length || assetFailures.length ? 1 : 0;
+  process.exitCode = blockers.length || schemaErrors.length || g1Failures.length || assetFailures.length || diagramFailures.length ? 1 : 0;
 }
 
 function migrateStrataCmd() {

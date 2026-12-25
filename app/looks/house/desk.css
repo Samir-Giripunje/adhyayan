@@ -25,12 +25,13 @@
 
   /* ── the page: two sheets on a dark ground, 14px from the window's edge ── */
   .d-page {
-    grid-template: 58px minmax(0, 1fr) 14px / 14px var(--words, calc((100vw - 28px) * .425)) 12px minmax(0, 1fr) 14px;
+    grid-template: 58px minmax(0, 1fr) 14px / 14px var(--words, calc((100vw - 28px) * var(--words-share, .425))) 12px minmax(0, 1fr) 14px;
     color: var(--ink);
     font: 400 var(--fs-ui)/1.5 var(--font-text);
     -webkit-font-smoothing: antialiased;
     scrollbar-color: var(--line-2) transparent;
   }
+  .d-page[data-long-beside-table] { --words-share: .5; }
   .d-page ::selection { background: var(--now-wash); }
   .d-page :focus-visible { outline: 2.5px solid var(--mark-line); outline-offset: 3px; border-radius: 8px; }
   .d-page :is(h1, h2, h3) { font-family: var(--font-title); font-weight: var(--w-title); letter-spacing: -.005em; color: inherit; }

@@ -34,6 +34,8 @@ export function FinishedView({ courseId, topicId }) {
   const open = opener(courseId);
   const practise = metKcs(n.model, E, topicId).length ? `#/practice/topic/${courseId}/${topicId}` : null;
   const report = files.find((f) => f.name === 'report.py');
+  // An extra lesson that stands right behind this one is offered beside the next step, never in its place.
+  const extra = unit.extras.find((x) => x.after === topicId && x.lamp < 1);
   return html`<div class="pg-page pg-unit pg-done" data-testid="finished" data-is=${say.lit ? 'lit' : say.half ? 'half' : 'dark'} ref=${root}>
     <${World} of="finished" view=${view} unit=${unit} topicId=${topicId} topic=${topic} say=${say} file=${report?.text ?? null} th=${th} />
     <${Panel} as="aside" class="pg-side" aria-label="The lesson is done">
@@ -49,6 +51,7 @@ export function FinishedView({ courseId, topicId }) {
       <div class="pg-ways-end">
         <div><a class="lk-key lit pg-wide" data-testid="continue" href=${href} onClick=${open(href)}><span>${next ? `Next: ${next}` : nextButton(n)}</span><${Ic} n="right" /></a><i class="lk-perch" data-perch></i></div>
         ${practise && html`<a class="lk-key pg-wide" data-testid="practise-first" href=${practise} onClick=${open(practise)}><span>Practise first</span><${Ic} n="box" /></a>`}
+        ${extra && html`<p class="pg-extra" data-testid="finished-extra">Extra, if you like: <a href=${`#/c/${courseId}/t/${extra.id}`} onClick=${open(`#/c/${courseId}/t/${extra.id}`)}>${extra.title}</a></p>`}
         <a class="lk-word pg-enough" data-testid="enough" href="#/" onClick=${open('#/')}>That is enough for ${tonight(new Date().getHours())}</a>
       </div>
     </${Panel}>
