@@ -1,0 +1,894 @@
+{
+ "rest": {
+  "type": "visual",
+  "id": "v-offset-list",
+  "widget": "rows",
+  "title": "Berlin events, soonest first",
+  "goal_md": "Add the three new events, then ask for page 2.",
+  "alt": "Berlin events in a list, soonest first. Page 1 returned events 1 to 20. Buttons add 3 sooner events at the top and ask for page 2 by offset or by cursor.",
+  "params": {
+   "row_word": "event",
+   "places": true,
+   "lists": [
+    {
+     "rows": [
+      {
+       "id": "a",
+       "cells": [
+        "events 1 to 17"
+       ],
+       "count": 17
+      },
+      {
+       "id": "e18",
+       "cells": [
+        "event 18"
+       ]
+      },
+      {
+       "id": "e19",
+       "cells": [
+        "event 19"
+       ]
+      },
+      {
+       "id": "e20",
+       "cells": [
+        "event 20"
+       ]
+      },
+      {
+       "id": "b",
+       "cells": [
+        "events 21 to 37"
+       ],
+       "count": 17
+      },
+      {
+       "id": "c",
+       "cells": [
+        "events 38 to 40"
+       ],
+       "count": 3
+      },
+      {
+       "id": "z",
+       "cells": [
+        "later events"
+       ],
+       "more": true
+      }
+     ]
+    }
+   ],
+   "marks": [
+    {
+     "id": "cursor",
+     "after": "e20",
+     "label": "cursor: after event 20",
+     "holds": "row"
+    },
+    {
+     "id": "offset",
+     "after": "e20",
+     "label": "offset: after 20 places",
+     "holds": "place"
+    }
+   ],
+   "acts": [
+    {
+     "id": "page1",
+     "do": "read",
+     "take": 20,
+     "tag": "page 1",
+     "done": true
+    },
+    {
+     "id": "add",
+     "do": "insert",
+     "at": "top",
+     "rows": [
+      {
+       "id": "n1",
+       "cells": [
+        "new event A"
+       ]
+      },
+      {
+       "id": "n2",
+       "cells": [
+        "new event B"
+       ]
+      },
+      {
+       "id": "n3",
+       "cells": [
+        "new event C"
+       ]
+      }
+     ],
+     "label": "Add 3 sooner events"
+    },
+    {
+     "id": "off",
+     "do": "read",
+     "skip": 20,
+     "take": 20,
+     "tag": "page 2",
+     "label": "Page 2 by offset"
+    },
+    {
+     "id": "cur",
+     "do": "read",
+     "after": "cursor",
+     "take": 20,
+     "tag": "page 2",
+     "label": "Page 2 by cursor"
+    }
+   ]
+  },
+  "tasks": []
+ },
+ "data-model": {
+  "type": "visual",
+  "id": "v-scan",
+  "widget": "rows",
+  "title": "The pastes table, in code order",
+  "goal_md": "Read down the table and watch the newest three.",
+  "alt": "Eleven of the 12 records of the pastes table in code order, each with code, visibility and created_at. A button reads the next record and the newest three public pastes seen so far are shown.",
+  "params": {
+   "row_word": "record",
+   "places": true,
+   "lists": [
+    {
+     "columns": [
+      "code",
+      "visibility",
+      "created_at"
+     ],
+     "rows": [
+      {
+       "id": "1fKd3a",
+       "cells": [
+        "1fKd3a",
+        "public",
+        "10:04:12"
+       ]
+      },
+      {
+       "id": "3mTq8w",
+       "cells": [
+        "3mTq8w",
+        "unlisted",
+        "10:19:40"
+       ]
+      },
+      {
+       "id": "4bXc2p",
+       "cells": [
+        "4bXc2p",
+        "public",
+        "10:11:03"
+       ]
+      },
+      {
+       "id": "6hNv7e",
+       "cells": [
+        "6hNv7e",
+        "public",
+        "10:27:55"
+       ]
+      },
+      {
+       "id": "8cWj5s",
+       "cells": [
+        "8cWj5s",
+        "unlisted",
+        "10:02:31"
+       ]
+      },
+      {
+       "id": "9aRy4k",
+       "cells": [
+        "9aRy4k",
+        "public",
+        "10:15:48"
+       ]
+      },
+      {
+       "id": "Bd7Lm1",
+       "cells": [
+        "Bd7Lm1",
+        "public",
+        "10:22:09"
+       ]
+      },
+      {
+       "id": "Dq2Zt6",
+       "cells": [
+        "Dq2Zt6",
+        "unlisted",
+        "10:29:30"
+       ]
+      },
+      {
+       "id": "Fk9Hp3",
+       "cells": [
+        "Fk9Hp3",
+        "public",
+        "10:08:26"
+       ]
+      },
+      {
+       "id": "Hs4Vb8",
+       "cells": [
+        "Hs4Vb8",
+        "public",
+        "10:24:37"
+       ]
+      },
+      {
+       "id": "Mn5Xg2",
+       "cells": [
+        "Mn5Xg2",
+        "unlisted",
+        "10:13:02"
+       ]
+      },
+      {
+       "id": "r12",
+       "cells": [
+        "?",
+        "?",
+        "?"
+       ],
+       "more": true,
+       "count": 1
+      }
+     ]
+    }
+   ],
+   "acts": [
+    {
+     "id": "next",
+     "do": "walk",
+     "label": "Read the next record",
+     "keep": {
+      "n": 3,
+      "largest": "created_at",
+      "if": {
+       "visibility": "public"
+      },
+      "label": "Newest 3 public so far"
+     }
+    }
+   ]
+  },
+  "tasks": []
+ },
+ "bloom-filter": {
+  "type": "visual",
+  "id": "v-filter-row",
+  "widget": "rows",
+  "title": "A filter of 12 places",
+  "goal_md": "Put the two codes in, then ask about the two strangers.",
+  "alt": "A row of 12 empty places numbered 0 to 11. Two buttons add a code by marking its three places. Two buttons ask about a stranger's code by looking at its three places.",
+  "params": {
+   "lie": true,
+   "lists": [
+    {
+     "rows": [
+      {
+       "id": "p0",
+       "cells": [
+        ""
+       ]
+      },
+      {
+       "id": "p1",
+       "cells": [
+        ""
+       ]
+      },
+      {
+       "id": "p2",
+       "cells": [
+        ""
+       ]
+      },
+      {
+       "id": "p3",
+       "cells": [
+        ""
+       ]
+      },
+      {
+       "id": "p4",
+       "cells": [
+        ""
+       ]
+      },
+      {
+       "id": "p5",
+       "cells": [
+        ""
+       ]
+      },
+      {
+       "id": "p6",
+       "cells": [
+        ""
+       ]
+      },
+      {
+       "id": "p7",
+       "cells": [
+        ""
+       ]
+      },
+      {
+       "id": "p8",
+       "cells": [
+        ""
+       ]
+      },
+      {
+       "id": "p9",
+       "cells": [
+        ""
+       ]
+      },
+      {
+       "id": "p10",
+       "cells": [
+        ""
+       ]
+      },
+      {
+       "id": "p11",
+       "cells": [
+        ""
+       ]
+      }
+     ]
+    }
+   ],
+   "acts": [
+    {
+     "id": "add1",
+     "do": "fill",
+     "rows": [
+      "p1",
+      "p2",
+      "p11"
+     ],
+     "label": "Add CJNWJV1",
+     "say": "CJNWJV1 names places 1, 2 and 11."
+    },
+    {
+     "id": "add2",
+     "do": "fill",
+     "rows": [
+      "p9",
+      "p8",
+      "p11"
+     ],
+     "label": "Add 9N8C70S",
+     "say": "9N8C70S names places 9, 8 and 11. Place 11 was marked already."
+    },
+    {
+     "id": "ask1",
+     "do": "read",
+     "rows": [
+      "p2",
+      "p5",
+      "p8"
+     ],
+     "needs": "add2",
+     "label": "Ask for cdYShXx",
+     "say": "Place 5 is empty, so cdYShXx was certainly never added."
+    },
+    {
+     "id": "ask2",
+     "do": "read",
+     "rows": [
+      "p9",
+      "p11",
+      "p2"
+     ],
+     "needs": "add2",
+     "label": "Ask for tL0tTCq",
+     "say": "All three are marked, so the filter says maybe. tL0tTCq was never added."
+    }
+   ]
+  },
+  "tasks": []
+ },
+ "database-indexes": {
+  "type": "visual",
+  "id": "v-two-columns",
+  "widget": "rows",
+  "title": "The index (customer, date)",
+  "goal_md": "Ask it something, and see how far it has to read.",
+  "alt": "A piece of the index on customer then date: 8 entries, Anu's, then Bo's, then Cy's. Buttons ask for a customer, a customer and a date, or a date alone, and light the entries read.",
+  "params": {
+   "row_word": "line",
+   "sorted_by": [
+    "customer",
+    "date"
+   ],
+   "lists": [
+    {
+     "columns": [
+      "customer",
+      "date"
+     ],
+     "rows": [
+      {
+       "id": "i0",
+       "cells": [
+        "Anu",
+        "13 Dec"
+       ]
+      },
+      {
+       "id": "i1",
+       "cells": [
+        "Anu",
+        "17 Dec"
+       ]
+      },
+      {
+       "id": "i2",
+       "cells": [
+        "Bo",
+        "5 Dec"
+       ]
+      },
+      {
+       "id": "i3",
+       "cells": [
+        "Bo",
+        "10 Dec"
+       ]
+      },
+      {
+       "id": "i4",
+       "cells": [
+        "Bo",
+        "19 Dec"
+       ]
+      },
+      {
+       "id": "i5",
+       "cells": [
+        "Cy",
+        "4 Dec"
+       ]
+      },
+      {
+       "id": "i6",
+       "cells": [
+        "Cy",
+        "11 Dec"
+       ]
+      },
+      {
+       "id": "i7",
+       "cells": [
+        "Cy",
+        "18 Dec"
+       ]
+      }
+     ]
+    }
+   ],
+   "acts": [
+    {
+     "id": "anu",
+     "do": "read",
+     "find": {
+      "customer": "Anu"
+     },
+     "label": "Orders of Anu"
+    },
+    {
+     "id": "bo10",
+     "do": "read",
+     "find": {
+      "customer": "Bo",
+      "date": "10 Dec"
+     },
+     "label": "Bo’s order on 10 Dec"
+    },
+    {
+     "id": "day",
+     "do": "read",
+     "find": {
+      "date": "10 Dec"
+     },
+     "label": "Orders on 10 Dec"
+    },
+    {
+     "id": "week",
+     "do": "read",
+     "find": {
+      "date": [
+       "10 Dec",
+       "11 Dec",
+       "13 Dec"
+      ]
+     },
+     "label": "10 to 16 Dec"
+    }
+   ]
+  },
+  "tasks": []
+ },
+ "event-streaming": {
+  "type": "visual",
+  "id": "v-four-lists",
+  "widget": "rows",
+  "title": "Six events, four partitions",
+  "goal_md": "Publish the events in the order they happened.",
+  "alt": "Four partitions, numbered 0 to 3, each empty. A button publishes the next of six order events into the partition of its order number, at the end of that list.",
+  "params": {
+   "row_word": "event",
+   "lists": [
+    {
+     "id": "p0",
+     "label": "Partition 0",
+     "rows": []
+    },
+    {
+     "id": "p1",
+     "label": "Partition 1",
+     "rows": []
+    },
+    {
+     "id": "p2",
+     "label": "Partition 2",
+     "rows": []
+    },
+    {
+     "id": "p3",
+     "label": "Partition 3",
+     "rows": []
+    }
+   ],
+   "acts": [
+    {
+     "id": "pub",
+     "do": "insert",
+     "one_by_one": true,
+     "label": "Publish the next event",
+     "rows": [
+      {
+       "id": "e1",
+       "list": "p1",
+       "cells": [
+        "5121 placed"
+       ],
+       "say": "5121 placed goes to partition 1."
+      },
+      {
+       "id": "e2",
+       "list": "p2",
+       "cells": [
+        "5122 placed"
+       ],
+       "say": "5122 placed goes to partition 2."
+      },
+      {
+       "id": "e3",
+       "list": "p1",
+       "cells": [
+        "5121 paid"
+       ],
+       "say": "5121 paid goes to partition 1."
+      },
+      {
+       "id": "e4",
+       "list": "p3",
+       "cells": [
+        "5123 placed"
+       ],
+       "say": "5123 placed goes to partition 3."
+      },
+      {
+       "id": "e5",
+       "list": "p1",
+       "cells": [
+        "5121 cancelled"
+       ],
+       "say": "5121 cancelled goes to partition 1."
+      },
+      {
+       "id": "e6",
+       "list": "p2",
+       "cells": [
+        "5122 paid"
+       ],
+       "say": "5122 paid goes to partition 2."
+      }
+     ]
+    }
+   ]
+  },
+  "tasks": []
+ },
+ "eviction-lru": {
+  "type": "visual",
+  "id": "v-shelf",
+  "widget": "rows",
+  "title": "A shelf of three",
+  "goal_md": "Cobalt has arrived. Choose who leaves.",
+  "alt": "Two lists: the last eight reads, oldest first, and a shelf holding Tides, Heron and Saffron. A button for each takes it off the shelf, and then Cobalt can be put in.",
+  "params": {
+   "row_word": "copy",
+   "lists": [
+    {
+     "id": "reads",
+     "label": "Reads, oldest first",
+     "rows": [
+      {
+       "id": "r1",
+       "cells": [
+        "Heron"
+       ]
+      },
+      {
+       "id": "r2",
+       "cells": [
+        "Tides"
+       ]
+      },
+      {
+       "id": "r3",
+       "cells": [
+        "Heron"
+       ]
+      },
+      {
+       "id": "r4",
+       "cells": [
+        "Heron"
+       ]
+      },
+      {
+       "id": "r5",
+       "cells": [
+        "Tides"
+       ]
+      },
+      {
+       "id": "r6",
+       "cells": [
+        "Saffron"
+       ]
+      },
+      {
+       "id": "r7",
+       "cells": [
+        "Tides"
+       ]
+      },
+      {
+       "id": "r8",
+       "cells": [
+        "Tides"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "shelf",
+     "label": "The shelf: three places",
+     "rows": [
+      {
+       "id": "tides",
+       "cells": [
+        "Tides"
+       ]
+      },
+      {
+       "id": "heron",
+       "cells": [
+        "Heron"
+       ]
+      },
+      {
+       "id": "saffron",
+       "cells": [
+        "Saffron"
+       ]
+      }
+     ]
+    }
+   ],
+   "acts": [
+    {
+     "id": "out-tides",
+     "do": "remove",
+     "row": "tides",
+     "pick": "out",
+     "label": "Throw out Tides"
+    },
+    {
+     "id": "out-heron",
+     "do": "remove",
+     "row": "heron",
+     "pick": "out",
+     "label": "Throw out Heron"
+    },
+    {
+     "id": "out-saffron",
+     "do": "remove",
+     "row": "saffron",
+     "pick": "out",
+     "label": "Throw out Saffron"
+    },
+    {
+     "id": "in",
+     "do": "insert",
+     "list": "shelf",
+     "needs": "out",
+     "label": "Put Cobalt in",
+     "rows": [
+      {
+       "id": "cobalt",
+       "cells": [
+        "Cobalt"
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  "tasks": []
+ },
+ "pub-sub": {
+  "type": "visual",
+  "id": "v-dealt",
+  "widget": "rows",
+  "title": "The last nine orders",
+  "goal_md": "Send the orders, and see who gets each.",
+  "alt": "Three lists, one for each team, empty at first. A button sends the next of the orders 5121 to 5129 to one team. After the question, a button gives each team a copy of the ones it missed.",
+  "params": {
+   "row_word": "order",
+   "lists": [
+    {
+     "id": "w",
+     "label": "Warehouse",
+     "rows": []
+    },
+    {
+     "id": "m",
+     "label": "Mail",
+     "rows": []
+    },
+    {
+     "id": "s",
+     "label": "Suggestions",
+     "rows": []
+    }
+   ],
+   "acts": [
+    {
+     "id": "send",
+     "do": "insert",
+     "one_by_one": true,
+     "label": "Send the next order",
+     "rows": [
+      {
+       "id": "o5121",
+       "list": "w",
+       "cells": [
+        "5121"
+       ],
+       "say": "5121 goes to the warehouse."
+      },
+      {
+       "id": "o5122",
+       "list": "m",
+       "cells": [
+        "5122"
+       ],
+       "say": "5122 goes to mail."
+      },
+      {
+       "id": "o5123",
+       "list": "s",
+       "cells": [
+        "5123"
+       ],
+       "say": "5123 goes to suggestions."
+      },
+      {
+       "id": "o5124",
+       "list": "m",
+       "cells": [
+        "5124"
+       ],
+       "say": "5124 goes to mail."
+      },
+      {
+       "id": "o5125",
+       "list": "w",
+       "cells": [
+        "5125"
+       ],
+       "say": "5125 goes to the warehouse."
+      },
+      {
+       "id": "o5126",
+       "list": "s",
+       "cells": [
+        "5126"
+       ],
+       "say": "5126 goes to suggestions."
+      },
+      {
+       "id": "o5127",
+       "list": "s",
+       "cells": [
+        "5127"
+       ],
+       "say": "5127 goes to suggestions."
+      },
+      {
+       "id": "o5128",
+       "list": "w",
+       "cells": [
+        "5128"
+       ],
+       "say": "5128 goes to the warehouse."
+      },
+      {
+       "id": "o5129",
+       "list": "m",
+       "cells": [
+        "5129"
+       ],
+       "say": "5129 goes to mail."
+      }
+     ]
+    },
+    {
+     "id": "copy",
+     "do": "insert",
+     "opens": "answered",
+     "label": "Give each team its own copy",
+     "say": "Each team now has all nine.",
+     "rows": [
+      {
+       "id": "cw",
+       "list": "w",
+       "cells": [
+        "a copy of the other 6"
+       ],
+       "count": 6
+      },
+      {
+       "id": "cm",
+       "list": "m",
+       "cells": [
+        "a copy of the other 6"
+       ],
+       "count": 6
+      },
+      {
+       "id": "cs",
+       "list": "s",
+       "cells": [
+        "a copy of the other 6"
+       ],
+       "count": 6
+      }
+     ]
+    }
+   ]
+  },
+  "tasks": []
+ }
+}

@@ -67,6 +67,13 @@
   :root[data-look="code"] .gv-rows :is(.rr-row, .rr-chips em, .rr-mark, .rr-kept b, .rr-box) { font-family: var(--font-code); }
   :root[data-look="code"] .gv-rows :is(.rr-row, .rr-box) { border-radius: 4px; }
 
+  .gv-rows[data-narrow] { gap: var(--sp-1); }
+  .gv-rows[data-narrow] .rr-lists { margin-top: 0; }
+  .gv-rows[data-narrow] .rr-list ol { gap: 2px; }
+  .gv-rows[data-narrow] .rr-row { min-height: 1.35rem; padding-block: 0; font-size: var(--fs-sm); }
+  .gv-rows[data-narrow] .rr-chips em { line-height: 1.3; }
+  .d-page .gv-rows[data-narrow] .rr-acts :is(button) { min-height: 1.9rem; }
+
   /* Where there is little room (under a question, say) the chips give way and the records stay whole. */
   @container (max-width: 26rem) {
     .rr-lists .rr-row { grid-template-columns: repeat(var(--cells), minmax(0, 1fr)); }

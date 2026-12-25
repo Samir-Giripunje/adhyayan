@@ -11,10 +11,11 @@ import { Button } from './views/kit.js';
 
 const memory = new WeakMap(); // the lesson's params → the buttons pressed
 
-export function Rows({ params = {}, onState }) {
+// narrow: it stands under the words of a question (views/desk/earlier.js), where every line counts
+export function Rows({ params = {}, onState, narrow }) {
   const [P, wrong] = useMemo(() => { try { return [rowsParams(params), null]; } catch (e) { return [null, e.message]; } }, [params]);
   if (!P) return html`<p class="small warn-text">These rows cannot be drawn (${wrong}).</p>`;
-  return html`<${RowsBody} P=${P} memo=${params} onState=${onState} />`;
+  return html`<${RowsBody} P=${P} memo=${params} onState=${onState} narrow=${narrow} />`;
 }
 
 // A row that moved slides from where it was; one that is new comes in. Only after a press.
@@ -34,7 +35,7 @@ function useSlide(box, log) {
   }, [log]);
 }
 
-function RowsBody({ P, memo, onState }) {
+function RowsBody({ P, memo, onState, narrow }) {
   const [log, setLog] = useState(() => memory.get(memo) || []);
   const opens = useOpens();
   const every = P.lists.flatMap((l) => l.rows).concat(P.acts.flatMap((a) => (a.do === 'insert' ? a.rows : [])));
@@ -49,7 +50,7 @@ function RowsBody({ P, memo, onState }) {
   const press = (next) => { touched.current = true; memory.set(memo, next); setLog(next); };
   const buttons = P.acts.filter((a) => !a.done);
 
-  return html`<div class="gv gv-rows" data-testid="rows" data-lie=${P.lie ? '' : undefined} data-lists=${s.lists.length} ref=${box}>
+  return html`<div class="gv gv-rows" data-testid="rows" data-lie=${P.lie ? '' : undefined} data-lists=${s.lists.length} data-narrow=${narrow ? '' : undefined} ref=${box}>
     ${(buttons.length > 0) && html`<div class="rr-acts" role="group" aria-label="What to do">
       ${buttons.map((a) => { const shut = opens.shut(a); return html`<span class="rr-actw" key=${a.id}>
         <${Button} size="sm" data-testid="rr-act" data-id=${a.id} data-woke=${opens.woke(a) ? '' : undefined} disabled=${shut || !canDo(P, s, a)} onClick=${() => press([...log, a.id])}>${a.label}</${Button}>
@@ -60,7 +61,7 @@ function RowsBody({ P, memo, onState }) {
     ${P.lie ? html`<div class="rr-strips">${s.lists.map((l) => html`<${Strip} key=${l.id} P=${P} s=${s} list=${l} woke=${woke} />`)}</div>`
     : html`<div class="rr-lists" style=${`--n:${s.lists.length}`}>${s.lists.map((l) => html`<${List} key=${l.id} P=${P} s=${s} list=${l} woke=${woke} />`)}</div>`}
     ${s.kept && html`<p class="rr-kept" data-testid="rr-kept"><span>${s.kept.label}</span>${s.kept.ids.length ? s.kept.ids.map((id) => html`<b key=${id}>${id}</b>`) : html`<i>none yet</i>`}</p>`}
-    <details class="rr-words"><summary>In words</summary><ul>${rowsSaid(P, s).map((t, i) => html`<li key=${i}>${t}</li>`)}</ul></details>
+    ${!narrow && html`<details class="rr-words"><summary>In words</summary><ul>${rowsSaid(P, s).map((t, i) => html`<li key=${i}>${t}</li>`)}</ul></details>`}
   </div>`;
 }
 
