@@ -43,13 +43,27 @@ export function Paper({ block }) {
   const by = view === 'before' ? before?.by : block.from;
   // the first line the words speak of is brought into sight, inside its own box only
   const first = lit?.[0];
+  // (again whenever the box or the sheet changes its size, as the page settles or the look turns, until he takes hold)
   useLayoutEffect(() => {
-    const line = first && el.current?.querySelector(`[data-line="${first}"]`);
-    let box = line?.parentElement;
-    while (box && !(box.scrollHeight > box.clientHeight + 2 && /auto|scroll/.test(getComputedStyle(box).overflowY))) box = box.parentElement;
-    if (!box) return;
-    const top = line.getBoundingClientRect().top - box.getBoundingClientRect().top;
-    if (top > box.clientHeight - line.offsetHeight - 12 || top < 0) box.scrollTop += top - box.clientHeight / 4;
+    const sheet = el.current;
+    const line = first && sheet?.querySelector(`[data-line="${first}"]`);
+    if (!line) return undefined;
+    const room = () => { let b = line.parentElement; while (b && !/auto|scroll/.test(getComputedStyle(b).overflowY)) b = b.parentElement; return b; };
+    let held = false;
+    const look = () => {
+      const box = room();
+      if (held || !box || box.scrollHeight <= box.clientHeight + 2) return;
+      const top = line.getBoundingClientRect().top - box.getBoundingClientRect().top;
+      if (top > box.clientHeight - line.offsetHeight - 12 || top < 0) box.scrollTop += top - box.clientHeight / 4;
+    };
+    const take = () => { held = true; };
+    const sized = new ResizeObserver(look);
+    sized.observe(sheet);
+    if (room()) sized.observe(room());
+    const own = ['wheel', 'pointerdown', 'keydown'];
+    for (const t of own) window.addEventListener(t, take, { passive: true, capture: true });
+    look();
+    return () => { sized.disconnect(); for (const t of own) window.removeEventListener(t, take, { capture: true }); };
   }, [first, view]);
   const mine = block.signed || (signed ? 'you' : null);
   const signShut = o.shut({ opens: block.sign_opens });
