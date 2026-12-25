@@ -208,6 +208,8 @@
   /* the names that stay: their boxes against the top edge of the drawing, so that its own row never shows above them */
   .d-drawing .dg-heads { top: calc(-1 * (var(--drawing-pad, 0px) + var(--dg-lift, 0px))); }
   .d-drawing .tb { width: 100%; align-self: start; }
+  /* a sequence is long by nature: it takes less of its box for air, and so runs out of it later */
+  .d-page .d-picture[data-kind="sequence"] > .d-drawing { padding-block: 8px; }
   .d-listing code { white-space: pre-wrap; overflow-wrap: anywhere; }
   .d-mem { display: block; overflow: visible; }
   .d-typing { display: flex; align-items: baseline; }

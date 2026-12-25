@@ -461,10 +461,10 @@
   .d-drawing .dg-life { stroke: var(--line-2); stroke-dasharray: 2 5; }
   .d-drawing :is(.dg-mtext, .dg-atext, .dg-glabel) { fill: var(--ink-2); stroke: var(--panel); }
   .d-drawing .dg-note rect { fill: var(--well); stroke: var(--line-2); }
-  .d-drawing .dg-ntext { font-size: 11.5px; fill: var(--ink-2); }
+  .d-drawing .dg-ntext { font-size: 12px; fill: var(--ink-2); }
   .d-drawing .dg-compact .dg-label { font-size: var(--fs-xs); }
-  .d-drawing .dg-compact .dg-ntext { font-size: var(--fs-2xs); }
-  .d-drawing .dg-dim .dg-item:not(.is-lit, .dg-part) { opacity: .3; }
+  .d-drawing .dg-compact :is(.dg-ntext, .dg-mtext, .dg-sub) { font-size: 12px; }
+  .d-drawing .dg-dim .dg-item:not(.is-lit, .dg-part) { opacity: .62; }
   .d-drawing .dg-dim .dg-item[data-past]:not(.is-lit) { opacity: 1; }
   .d-drawing .dg-item.is-lit .dg-wire { stroke: var(--dg-hot); stroke-width: 2.6; }
   .d-drawing .dg-item.is-lit .dg-head { stroke: var(--dg-hot); }
@@ -475,6 +475,7 @@
   .d-drawing .dg-flow .dg-node.is-lit :is(.dg-label, .dg-sub), .d-drawing .dg-note.is-lit .dg-ntext { fill: var(--key-ink); }
   .d-drawing .dg-hpart .dg-box { fill: var(--raise); }
   .d-drawing .dg-hpart.is-lit .dg-box { fill: color-mix(in srgb, var(--key) 18%, var(--raise)); }
+  .d-drawing .dg-frame text { font-size: 12px; }
   .d-drawing .dg-grid text { font-size: 12px; fill: var(--ink-2); }
   .d-drawing .dg-atitle { font-size: 13px; fill: var(--ink-2); }
   .d-drawing .dg-img { border-radius: var(--r-box); }
@@ -510,7 +511,7 @@
   .d-picture-foot { display: flex; align-items: center; gap: 14px; min-height: var(--h-foot); padding: 8px 18px 8px 12px; border-top: 1px solid var(--line); }
   .d-picture-says:first-child { padding-left: 10px; }
   /* a sequence's names stand on their own ground where the drawing scrolls, so that no message runs through their row */
-  .d-page .d-picture:is([data-large], :has(> [data-testid="desk-goes-on"])) .d-drawing .dg-heads { background: var(--panel); }
+  .d-page .d-drawing[data-under] .dg-heads { background: var(--panel); }
   .d-picture-says { flex: 1; font-size: var(--fs-ui); line-height: 1.4; }
   .d-picture-count { margin-right: 6px; color: var(--ink-3); font-variant-numeric: tabular-nums; }
   .d-page .d-step { margin-left: 52px; }

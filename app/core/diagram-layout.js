@@ -13,7 +13,7 @@ export const FONT = {
   sub: { size: 12, mono: true },
   edge: { size: 12, weight: 500 },
   head: { size: 11, weight: 600, mono: true },
-  small: { size: 11, weight: 500 },
+  small: { size: 12, weight: 500 },
   code: { size: 12, mono: true },
 };
 const LH = { label: 18, sub: 16, edge: 15, head: 14, code: 18 };
@@ -476,15 +476,29 @@ export function layoutGraph(spec, { kind = 'flow', measure = approxMeasure, widt
 
 // ── sequence ────────────────────────────────────────────────────────────────────────────────────────────────────────
 // Compact type for a narrow screen: labels one step smaller, so a five-party exchange still reads at 390 px.
-export const COMPACT = { label: { size: 12, weight: 600 }, sub: { size: 11, mono: true }, edge: { size: 11, weight: 500 }, small: { size: 11, weight: 500 } };
+export const COMPACT = { label: { size: 12, weight: 600 }, sub: { size: 12, mono: true }, edge: { size: 12, weight: 500 }, small: { size: 12, weight: 500 } };
 export function layoutSequence(spec, opts = {}) {
-  const L = sequenceAt(spec, opts);
-  // too wide even with the lanes close: the smaller type, which is still 11 px, before the whole is shrunk
-  if (L.compact || L.width <= Math.max(opts.width || 680, opts.room?.w || 0)) return L;
-  const c = sequenceAt(spec, { ...opts, compact: true });
-  return c.width < L.width ? c : L;
+  let L = sequenceAt(spec, opts), compact = false;
+  // too wide even with the lanes close: smaller names and wording, before the whole is shrunk
+  if (!L.compact && L.width > Math.max(opts.width || 680, opts.room?.w || 0)) {
+    const c = sequenceAt(spec, { ...opts, compact: true });
+    if (c.width < L.width) { L = c; compact = true; }
+  }
+  // the room it has, in the drawing's own px: too tall for it, and the rows stand closer; with room to spare they stand
+  // further apart, so a short exchange doesn't lie as a thin strip in a tall pane
+  const room = opts.room;
+  if (!room?.h) return L;
+  const k = Math.min(1, room.w / L.width);
+  const tall = room.h / k;
+  if (L.height > tall) return sequenceAt(spec, { ...opts, compact, tight: true });
+  const rows = spec.messages?.length || 1;
+  const spread = Math.min(ROOMY, Math.floor((room.h / Math.min(BIG, room.w / L.width) - L.height) / rows));
+  return spread > 0 ? sequenceAt(spec, { ...opts, compact, spread }) : L;
 }
-function sequenceAt(spec, { measure = approxMeasure, width = 680, compact = false } = {}) {
+const ROOMY = 22;   // px: the most a row of a sequence is moved apart from the next
+function sequenceAt(spec, { measure = approxMeasure, width = 680, compact = false, tight = false, spread = 0 } = {}) {
+  // the space between one row and the next, and between a label and its arrow
+  const gap = tight ? { after: 9, note: 5, over: 3, frame: 21, top: 7, self: 10, head: 8, pad: 8 } : { after: 22 + spread, note: 16 + spread, over: 6, frame: 26, top: 22, self: 18 + spread, head: 16, pad: 12 };
   const ps = spec.participants || [];
   const ix = Object.fromEntries(ps.map((p, i) => [p.id, i]));
   const narrow = compact || width < 520;
@@ -533,13 +547,13 @@ function sequenceAt(spec, { measure = approxMeasure, width = 680, compact = fals
   heads.forEach((h) => { h.h = headH; });
   // fault toggles need a strip of room between messages, where a crash, a slow step or a cut link is drawn
   const fz = spec.faults ? 18 : 0;
-  let y = M + headH + 22 + fz;
+  let y = gap.head + headH + gap.top + fz;
   const frames = (spec.frames || []).map((f, k) => ({ ...f, k }));
   const frameTop = (i) => frames.filter((f) => f.from - 1 === i).length;
   const out = [];
   const half = W / 2;
   for (const m of msgs) {
-    y += frameTop(m.i) * 26;
+    y += frameTop(m.i) * gap.frame;
     const mh = m.lines.length * lh.edge;
     if (m.note) {
       const a = Math.min(m.a, m.b), b = Math.max(m.a, m.b);
@@ -551,22 +565,22 @@ function sequenceAt(spec, { measure = approxMeasure, width = 680, compact = fals
       if (a === b && bx < 8) bx = xs[a] - 14;
       if (a === b && bx + w > W - 8) bx = xs[a] + 14 - w;
       bx = Math.max(4, Math.min(W - w - 4, bx));
-      const h = mh + 12;
-      out.push({ key: `m:${m.i}`, i: m.i, kind: 'note', step: m.step, box: { x: r1(bx), y: r1(y), w: r1(w), h }, lines: m.lines, textX: r1(bx + pad + (w - pad) / 2), y0: y, y1: y + h });
-      y += h + 16 + fz;
+      const h = mh + gap.pad;
+      out.push({ key: `m:${m.i}`, i: m.i, kind: 'note', step: m.step, box: { x: r1(bx), y: r1(y), w: r1(w), h }, lines: m.lines, textX: r1(bx + pad + (w - pad) / 2), textY: r1(y + gap.pad / 2), y0: y, y1: y + h });
+      y += h + gap.note + fz;
       continue;
     }
     const x1 = xs[m.a], x2 = xs[m.b];
     const self = m.a === m.b;
     const labelY = y;
-    const ay = y + mh + 6;
+    const ay = y + mh + gap.over;
     let d, head, label;
     if (self) {
       const w = 34, h = 22;
       d = `M${r1(x1 + 5)},${r1(ay)}C${r1(x1 + w + 10)},${r1(ay)} ${r1(x1 + w + 10)},${r1(ay + h)} ${r1(x1 + 5 + 8)},${r1(ay + h)}`;
       head = arrowHead(pt(x1 + 5, ay + h), pt(x1 + 20, ay + h)).points;
       label = { x: r1(x1 + 10), y: r1(labelY), anchor: 'start', lines: m.lines, w: m.lw };
-      y = ay + h + 18;
+      y = ay + h + gap.self;
     } else {
       const dir = Math.sign(x2 - x1);
       const tip = pt(x2 - dir * 5, ay);
@@ -577,9 +591,9 @@ function sequenceAt(spec, { measure = approxMeasure, width = 680, compact = fals
       let cx = (x1 + x2) / 2;
       cx = Math.max(M + m.lw / 2 + 4, Math.min(W - M - m.lw / 2 - 4, cx));
       label = { x: r1(cx), y: r1(labelY), anchor: 'middle', lines: m.lines, w: m.lw };
-      y = ay + 22;
+      y = ay + gap.after;
     }
-    out.push({ key: `m:${m.i}`, i: m.i, kind: m.kind || 'sync', step: m.step, from: m.from, to: m.to, x1: r1(x1), x2: r1(x2), y: r1(ay), d, head, label, self, y0: labelY, y1: y - 12 });
+    out.push({ key: `m:${m.i}`, i: m.i, kind: m.kind || 'sync', step: m.step, from: m.from, to: m.to, x1: r1(x1), x2: r1(x2), y: r1(ay), d, head, label, self, y0: labelY, y1: y - Math.min(12, gap.after - 4) });
     y += fz;
   }
   const bottom = y + 6;
@@ -589,7 +603,7 @@ function sequenceAt(spec, { measure = approxMeasure, width = 680, compact = fals
     const a = out[after - 1];
     if (!a) return bottom - fz / 2;
     const b = out[after];
-    return b ? (a.y1 + b.y0 - frameTop(after) * 26) / 2 : a.y1 + (fz + 4) / 2;
+    return b ? (a.y1 + b.y0 - frameTop(after) * gap.frame) / 2 : a.y1 + (fz + 4) / 2;
   };
   const faults = (spec.faults?.points || []).map((p) => {
     const y0 = r1(gapY(p.after));
@@ -604,11 +618,11 @@ function sequenceAt(spec, { measure = approxMeasure, width = 680, compact = fals
     if (!inside.length) return null;
     const lanes = inside.flatMap((m) => (m.kind === 'note' ? [m.box.x + 18, m.box.x + m.box.w - 18] : [m.x1, m.x2, ...(m.self ? [m.x1 + 50] : [])]));
     const x0 = Math.max(4, Math.min(...lanes) - 30), x1 = Math.min(W - 4, Math.max(...lanes) + 30);
-    const y0 = inside[0].y0 - 26, y1 = Math.max(...inside.map((m) => m.y1)) + 8;
+    const y0 = inside[0].y0 - gap.frame, y1 = Math.max(...inside.map((m) => m.y1)) + 8;
     return { key: `f:${f.k}`, kind: f.kind, label: f.label, x: r1(x0), y: r1(y0), w: r1(x1 - x0), h: r1(y1 - y0) };
   }).filter(Boolean);
-  const partOut = ps.map((p, k) => ({ key: `p:${p.id}`, id: p.id, type: p.type, x: r1(xs[k]), box: { x: r1(xs[k] - heads[k].w / 2), y: M, w: heads[k].w, h: headH }, lines: heads[k].lines, sub: heads[k].sub }));
-  return { kind: 'sequence', compact: narrow, lh, width: W, height: Math.ceil(bottom + M - 6), participants: partOut, lifelines: partOut.map((p) => ({ key: `l:${p.id}`, x: p.x, y1: M + headH, y2: r1(bottom) })), messages: out, frames: frameOut, faults, half };
+  const partOut = ps.map((p, k) => ({ key: `p:${p.id}`, id: p.id, type: p.type, x: r1(xs[k]), box: { x: r1(xs[k] - heads[k].w / 2), y: gap.head, w: heads[k].w, h: headH }, lines: heads[k].lines, sub: heads[k].sub }));
+  return { kind: 'sequence', compact: narrow, lh, width: W, height: Math.ceil(bottom + gap.head - 6), participants: partOut, lifelines: partOut.map((p) => ({ key: `l:${p.id}`, x: p.x, y1: gap.head + headH, y2: r1(bottom) })), messages: out, frames: frameOut, faults, half };
 }
 
 // ── chart ───────────────────────────────────────────────────────────────────────────────────────────────────────────
