@@ -20,7 +20,6 @@ import { fit } from '../../core/picture-fit.js';
 import { Question } from './question.js';
 import { useOpens, Waiting } from '../../opens.js';
 import { useRoom } from './small.js';
-import { useOpens } from '../../opens.js';
 
 // Whether the box cuts off the end of its drawing: then the page says so, and offers the whole.
 function useGoesOn(box) {
@@ -243,9 +242,9 @@ function Drawing({ block, state, onState, lit, shown = true, again, under = null
   const place = useFit(box, L, memory ? spec.code : null, prints);
   const printed = useRef();
   useLayoutEffect(() => { const el = printed.current?.querySelector('.d-rows'); if (el) el.scrollTop = el.scrollHeight; }, [p.at]);
-  const opens = useOpens(); // what waits for the answer is not told in words either
-  const shut = opens.shut(block) || (spec.annotations || []).some((a) => opens.shut(a));
-  const lines = useMemo(() => (opens.shut(block) ? [] : diagramText(block, cut, shut)), [block, cut, shut]);
+  const opens = useOpens(); // a marked part that waits for the answer is not told in words either (a whole picture: Picture)
+  const shut = (spec.annotations || []).some((a) => opens.shut(a));
+  const lines = useMemo(() => diagramText(block, cut, shut), [block, cut, shut]);
   const tap = tapping(block, state, onState);
   const resting = p.stepped && !p.leads && state?.free == null; // it may be walked through, and need not be
   const drawn = block.kind === 'chart' && spec.series?.length > 1 ? 34 : 0;

@@ -5,7 +5,7 @@ import { pyLines } from '../core/codehtml.js';
 import { html, useState, useEffect, useMemo, cx, iconPaths } from '../lib.js';
 import { layoutDiagram, TALL, bigOf, BIG, approxMeasure } from '../core/diagram-layout.js';
 import { chartZoom } from '../core/chart-parts.js';
-import { useOpens, Opens } from '../opens.js';
+import { useOpens } from '../opens.js';
 import { ChartSvg, ChartLegend } from './chart-marks.js';
 import { playSteps, stepTargets, stepOfKey, veiledKeys } from '../core/diagram.js';
 import { parseTraceback, sourceOf, sourceLines, baseName, labelKey } from '../core/traceback.js';
@@ -235,10 +235,7 @@ export function Body({ block, at, width, room, hotKeys, onHover, zoom, svgRef, f
   if (block.kind === 'image') return html`<img class="dg-img" src=${s.src} alt=${block.alt} width=${s.width} height=${s.height} decoding="async" />`;
   if (block.kind === 'traceback') return html`<${TracebackView} spec=${s} width=${width} ...${tb || {}} />`;
   const svg = html`<${DiagramSvg} block=${block} width=${width} room=${room} play=${at} hotKeys=${hotKeys} onHover=${onHover} zoom=${zoom} svgRef=${svgRef} fault=${fault} onFault=${onFault} cut=${cut} />`;
-  if (block.kind === 'chart') {
-    const whole = html`<${ChartLegend} spec=${s} />${svg}`;
-    return block.opens ? html`<${Opens} part=${block}>${whole}</${Opens}>` : whole;
-  }
+  if (block.kind === 'chart') return html`<${ChartLegend} spec=${s} />${svg}`;
   if (block.kind !== 'memory') return svg;
   const steps = s.steps || [];
   const snap = at >= 0 ? frames[at].snapshot : steps.length - 1;
