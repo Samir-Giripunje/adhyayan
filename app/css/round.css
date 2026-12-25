@@ -119,4 +119,5 @@
   @media (max-height: 820px) {
     :root[data-look] .d-page .rd-room.rd-room .rd-card[data-size="table"] .rd-words :is(th, td) { padding-top: var(--sp-0_5); padding-bottom: var(--sp-0_5); }
   }
+  :root[data-look] .d-page .rd-review .d-in-words { flex: none; max-height: none; padding: 0; overflow: visible; background: none; }
 }

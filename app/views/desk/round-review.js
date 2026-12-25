@@ -53,10 +53,10 @@ export function RoundReview({ block, round, at = null, keep = true }) {
       ${show.includes('cards') && html`<ul class="rd-cards" data-testid="round-cards">${r.cards.map((c) => html`<li key=${c.at}>The interviewer spoke at minute ${c.at}${c.step == null ? '' : html`: you were in <b>${names[c.step]}</b>`}.${c.recorded != null && html` In a recording left running it is at <b>${clockText(c.recorded)}</b>.`}</li>`)}</ul>`}
       ${r.pauses.length > 0 && html`<p class="rd-paused-at" data-testid="round-pauses">The clock stood still at minute ${r.pauses.join(', ')}.</p>`}
     </div>`)}
-    ${bars && html`<table class="rd-table" data-testid="round-table">
+    ${bars && html`<details class="d-in-words" data-testid="round-words"><summary>In words</summary><table class="rd-table" data-testid="round-table">
       <thead><tr><th scope="col">Minutes</th>${columns.map((c) => html`<th scope="col">${c.name}</th>`)}</tr></thead>
       <tbody>${names.map((n, i) => html`<tr><th scope="row">${n}</th>${columns.map((c) => html`<td>${c.minutes[i]}</td>`)}</tr>`)}</tbody>
-    </table>`}
+    </table></details>`}
     ${show.includes('first-box') && others.some((o) => o.box != null || o.deep != null) && html`<ul class="rd-others" data-testid="round-others">${others.filter((o) => o.box != null || o.deep != null).map((o) => html`<li key=${o.name}><b>${o.name}</b> ${marks(o.box, o.deep)}</li>`)}</ul>`}
   </div>`;
 }
