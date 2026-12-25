@@ -6,6 +6,8 @@
 // dummy nodes for long edges, crossings minimised exhaustively for these tiny graphs (barycentre sweeps past a cap),
 // then layers placed left to right (or top to bottom when that fits the width better).
 
+import { along, at, labelFaults, arrowFaults, CLEAR } from './arrow-clear.js';
+
 export const FONT = {
   label: { size: 14, weight: 600 },
   sub: { size: 12, mono: true },
@@ -205,27 +207,46 @@ function sizeNode(n, kind, measure, horizontal, tall) {
 }
 
 // tall: for a picture of few boxes in a large room: the sign over the name, and the words on the arrows in short lines
-// Where the words on two arrows would cover each other, the boxes stand further apart, until they don't.
-function placeGraph(g, spec, kind, measure, orient, tall = false, snug = 0) {
-  let first = null;
-  for (const more of [0, 24, 48, 80, 120, 170]) {
-    const L = placeOnce(g, spec, kind, measure, orient, tall, more, snug);
-    const words = L.edges.map((e) => e.label).filter(Boolean);
-    if (!words.some((a, i) => words.slice(i + 1).some((b) => overlap(a, b)))) return L;
-    first ||= L;
+// panel: the room it has { w, h }. There an arrow that can't be read (core/arrow-clear.js) is mended by standing the
+// rows or columns, or the boxes in them, further apart, but never wider than the panel: letters keep their size. A fixed
+// list of tries, so it ends; if none will do, the best of them is given, with how many are wrong. Without a panel the
+// boxes stand apart only until no words lie on other words.
+const APART = [[0, 0], [12, 0], [0, 24], [24, 0], [12, 24], [40, 0], [0, 48], [24, 48], [64, 0], [0, 80], [32, 80], [96, 0], [0, 120], [52, 120], [80, 170], [-12, 0], [-22, 0], [-22, 24], [-22, 48]]; // [between rows or columns (less: the words go beside), between boxes]
+// which of two laid-out drawings the panel is better given: it fits across (else its letters shrink), every arrow reads,
+// it stands whole, and its letters are the larger
+const larger = (L, panel) => Math.min(bigOf(L), panel.w / L.width, panel.h / L.height);
+const scoreIn = (L, panel) => [L.width > panel.w ? 1 : 0, L.faults, Math.max(0, L.height - panel.h), -Math.round(larger(L, panel) * 25), L.beside];
+const better = (x, y, panel) => { const p = scoreIn(x, panel), q = scoreIn(y, panel); const k = p.findIndex((v, i) => v !== q[i]); return k >= 0 && p[k] < q[k]; };
+function placeGraph(g, spec, kind, measure, orient, { tall = false, snug = 0, short = false, panel = null } = {}) {
+  let best = null;
+  for (const [stretch, more] of APART) {
+    if (!panel && stretch) continue;
+    // rows closer than usual are only to get a tall drawing whole: they mean nothing where no arrow has words
+    if (stretch < 0 && (!g.edges.some((e) => e.label) || (!best.faults && best.width <= panel.w && best.height <= panel.h))) continue;
+    const L = placeOnce(g, spec, kind, measure, orient, tall, more, snug, stretch, short, panel);
+    if (!panel) {
+      const words = L.edges.map((e) => e.label).filter(Boolean);
+      if (!words.some((a, i) => words.slice(i + 1).some((b) => overlap(a, b)))) return L;
+      best ||= L;
+      continue;
+    }
+    L.faults = arrowFaults(L).length;
+    // no try can do better than one where all reads, at its largest, with every word on its own line
+    if (!L.faults && !L.beside && larger(L, panel) >= bigOf(L)) return L;
+    if (!best || better(L, best, panel)) best = L;
   }
-  return first;
+  return best;
 }
-function placeOnce(g, spec, kind, measure, orient, tall, more, snug) {
+function placeOnce(g, spec, kind, measure, orient, tall, more, snug, stretch, short, panel) {
   const H = orient === 'LR';
   const groups = (kind === 'architecture' ? spec.zones : spec.groups) || [];
-  const { layers, chains } = orderLayers(g.nodes, g.dag, g.layer, groups);
+  const { layers, chains } = (g.order ||= orderLayers(g.nodes, g.dag, g.layer, groups));
   const sized = Object.fromEntries(g.nodes.map((n) => [n.id, { ...n, ...sizeNode(n, kind, measure, H, tall) }]));
   // the closest way: boxes less padded and a thinner edge round the whole
   if (snug === 2) for (const x of Object.values(sized)) x.h = Math.max(36, x.h - 10);
   const labelBox = (e) => {
     if (!e.label) return null;
-    const lines = wrapText(e.label, tall ? 70 : 130, FONT.edge, measure, tall ? 3 : 2);
+    const lines = wrapText(e.label, tall || short ? 70 : 130, FONT.edge, measure, tall || short ? 3 : 2);
     return { lines, w: Math.ceil(widest(lines, FONT.edge, measure) + 14), h: lines.length * LH.edge + 7 };
   };
   const lbl = Object.fromEntries(g.edges.map((e) => [e.i, labelBox(e)]));
@@ -243,7 +264,7 @@ function placeOnce(g, spec, kind, measure, orient, tall, more, snug) {
   const GPAD_ = 14, GLABEL_ = 22;
   const gapAfter = layers.map((_, li) => {
     if (li === layers.length - 1) return 0;
-    let need = H ? (tall || snug ? 54 : 64) : [52, 30, 22][snug || 0];
+    let need = H ? (tall || snug ? 54 : 64) : [52, 34, 30][snug || 0];
     for (const e of g.edges) {
       const chain = chains.get(e.pairOf ?? e.i) || [];
       const a = g.layer[chain[0]], b = g.layer[chain[chain.length - 1]];
@@ -251,11 +272,13 @@ function placeOnce(g, spec, kind, measure, orient, tall, more, snug) {
       const box = lbl[e.i];
       if (!box) continue;
       const twin = g.edges.find((x) => x.pairOf === (e.pairOf ?? e.i) || (e.pairOf != null && x.i === e.pairOf));
-      need = Math.max(need, H ? box.w + (tall || snug ? 26 : 34) : (twin ? 2 * box.h + 20 : box.h + [34, 16, 8][snug || 0]));
+      // the words, a clear piece of line on both sides of them, the head, and the arrow's little distance from each box
+      const room = 2 * CLEAR + 14;
+      need = Math.max(need, H ? box.w + room : (twin && !panel ? 2 * box.h + 20 : box.h + room));
     }
     // top to bottom: the next layer's group label and the groups' padding sit in this gap too
     if (!H) need += (layers[li].some((id) => groupOf[id] != null) ? GPAD_ : 0) + (layers[li + 1].some((id) => groupOf[id] != null) ? GPAD_ + GLABEL_ : 0);
-    return need;
+    return need + stretch;
   });
   const mainAt = [];
   let m = 0;
@@ -341,24 +364,7 @@ function placeOnce(g, spec, kind, measure, orient, tall, more, snug) {
     const { d, segs } = smoothPath(pts, H);
     const head = dir !== 'none' ? arrowHead(shift(end, bSide, GAPPX), e0).points : null;
     const tail = dir === 'both' ? arrowHead(shift(start, aSide, GAPPX), s0).points : null;
-    let label = null;
-    const b = lbl[e.i];
-    if (b) {
-      const seg = segs[Math.floor((segs.length - 1) / 2)];
-      const mid = segs.length % 2 === 0 && segs.length > 1 ? seg[3] : bez(...seg, 0.5);
-      const twin = g.edges.some((x) => x.pairOf === e.i) || e.pairOf != null;
-      let cx = mid.x, cy = mid.y;
-      if (!H && segs.length === 1) {
-        const top = start.y + (groupOf[path[0]] != null ? GPAD : 0), bot = end.y - (groupOf[path[path.length - 1]] != null ? GPAD + GLABEL : 0);
-        cy = (top + bot) / 2;
-        const t = (cy - start.y) / ((end.y - start.y) || 1);
-        cx = start.x + (end.x - start.x) * Math.max(0, Math.min(1, t));
-      }
-      if (twin && H) cy += (e.pairOf == null ? -1 : 1) * (b.h / 2 + 3);
-      if (twin && !H) cx += (e.pairOf == null ? -1 : 1) * (b.w / 2 + 4);
-      label = { x: r1(cx - b.w / 2), y: r1(cy - b.h / 2), w: b.w, h: b.h, lines: b.lines };
-    }
-    return { key: `e:${e.i}`, i: e.i, from: e.from, to: e.to, d, head, tail, label, dashed: !!(e.dashed || e.async), step: e.step };
+    return { key: `e:${e.i}`, i: e.i, from: e.from, to: e.to, d, head, tail, label: null, dashed: !!(e.dashed || e.async), step: e.step };
   });
   const groupOut = groups.map((gr, gi) => {
     const ms = gr.nodes.map((id) => byId[id]).filter(Boolean);
@@ -367,6 +373,7 @@ function placeOnce(g, spec, kind, measure, orient, tall, more, snug) {
     const x1 = Math.max(...ms.map((b) => b.x + b.w)) + GPAD, y1 = Math.max(...ms.map((b) => b.y + b.h)) + GPAD;
     return { key: `g:${gi}`, label: gr.label, x: r1(x0), y: r1(y0), w: r1(x1 - x0), h: r1(y1 - y0), nodes: gr.nodes };
   }).filter(Boolean);
+  const beside = placeLabels(edgeOut, nodeOut, groupOut, (k) => lbl[g.edges[k].i], g.edges, H, panel);
   const all = [...nodeOut, ...groupOut, ...edgeOut.map((e) => e.label).filter(Boolean)];
   const minX = Math.min(0, ...all.map((b) => b.x - 8)), minY = Math.min(0, ...all.map((b) => b.y - 8));
   const dx = minX < 0 ? -minX : 0, dy = minY < 0 ? -minY : 0;
@@ -376,7 +383,48 @@ function placeOnce(g, spec, kind, measure, orient, tall, more, snug) {
   }
   const width = Math.ceil(Math.max(...all.map((b) => b.x + b.w)) + M);
   const height = Math.ceil(Math.max(...all.map((b) => b.y + b.h)) + M);
-  return { kind, orient, tall, width, height, nodes: nodeOut, edges: edgeOut, groups: groupOut };
+  return { kind, orient, tall, width, height, nodes: nodeOut, edges: edgeOut, groups: groupOut, beside };
+}
+// Each label stands on its own arrow, as near its middle as it can and leave that arrow, and every other, readable.
+// The two of a request and its answer stand beside theirs, outwards. Twice round, so an early one can give way.
+const SPOTS = Array.from({ length: 19 }, (_, i) => 0.5 + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * 0.04);
+function placeLabels(out, nodes, groups, boxFor, edges, H, panel) {
+  const lines = out.map((e) => ({ pts: along(e.d), heads: [e.head, e.tail].filter(Boolean).map((h) => { const xs = h.map((p) => p[0]), ys = h.map((p) => p[1]); return { x: Math.min(...xs), y: Math.min(...ys), w: Math.max(...xs) - Math.min(...xs), h: Math.max(...ys) - Math.min(...ys) }; }), label: null }));
+  const walls = [...nodes, ...groups.map((g) => ({ x: g.x + 8, y: g.y + 4, w: 7 * String(g.label || '').length + 8, h: 16 }))];
+  const order = lines.map((_, k) => k).filter((k) => boxFor(k)).sort((a, b) => lines[a].pts.at(-1)[2] - lines[b].pts.at(-1)[2]);
+  const stood = lines.map(() => 0);
+  for (let round = 0; round < 2; round++) {
+    for (const k of order) {
+      if (round && !labelFaults(lines, k, lines[k].label, walls).length) continue;
+      const b = boxFor(k);
+      const e = edges[k];
+      const twin = edges.some((x) => x.pairOf === e.i) || e.pairOf != null;
+      const side = e.pairOf == null ? -1 : 1;
+      let best = null;
+      // on the line first; where no spot there will do, beside it, which hides none of it and needs no room along it
+      for (const beside of !panel ? [0] : [0, 1, -1]) {
+        for (const f of SPOTS) {
+          const p = at(lines[k].pts, f), q = at(lines[k].pts, f + 0.02);
+          // across the line, away from it: half the words' own thickness that way, and a little more
+          const len = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1;
+          const nx = (p[1] - q[1]) / len, ny = (q[0] - p[0]) / len;
+          const away = beside * (Math.abs(nx) * b.w / 2 + Math.abs(ny) * b.h / 2 + 3);
+          const cx = p[0] + nx * away + (twin && !H ? side * (b.w / 2 + 4) : 0), cy = p[1] + ny * away + (twin && H ? side * (b.h / 2 + 3) : 0);
+          const label = { x: r1(cx - b.w / 2), y: r1(cy - b.h / 2), w: b.w, h: b.h, lines: b.lines };
+          let n = labelFaults(lines, k, label, walls).length;
+          // words beside one line must be plainly that line's: no other close by
+          if (beside && lines.some((o, j) => j !== k && o.pts.some((z) => z[0] > label.x - 9 && z[0] < label.x + b.w + 9 && z[1] > label.y - 9 && z[1] < label.y + b.h + 9))) n++;
+          if (!best || n < best.n) best = { n, label, beside: beside ? 1 : 0 };
+          if (!n) break;
+        }
+        if (!best.n) break;
+      }
+      lines[k].label = best.label;
+      stood[k] = best.beside;
+    }
+  }
+  out.forEach((e, k) => { e.label = lines[k].label; });
+  return stood.reduce((a, b) => a + b, 0);   // how many stand beside their line
 }
 const shiftPath = (d, dx, dy) => d.replace(/(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)/g, (_, x, y) => `${r1(+x + dx)},${r1(+y + dy)}`);
 
@@ -391,12 +439,14 @@ export const scaleIn = (L, room) => Math.min(bigOf(L), room.w / L.width, room.h 
 export function layoutGraph(spec, { kind = 'flow', measure = approxMeasure, width = 680, orient, room } = {}) {
   const g = buildGraph(spec);
   const want = orient || spec.direction || 'LR';
+  const panel = room || null;
   if (room && g.nodes.length <= FEW) {
     const plain = layoutGraph(spec, { kind, measure, width, orient });
-    const tall = placeGraph(g, spec, kind, measure, plain.orient, true);
-    return whole(scaleIn(tall, room) > scaleIn(plain, room) * 1.04 ? tall : plain);
+    const tall = placeGraph(g, spec, kind, measure, plain.orient, { tall: true, panel });
+    plain.faults = arrowFaults(plain).length;
+    return whole(tall.faults <= plain.faults && scaleIn(tall, room) > scaleIn(plain, room) * 1.04 ? tall : plain);
   }
-  const a = placeGraph(g, spec, kind, measure, want);
+  const a = placeGraph(g, spec, kind, measure, want, { panel });
   if (orient) return a;
   if (room) return whole(a.width <= Math.max(width, room.w) ? a : turned(a));
   if (spec.direction === 'TB' || a.width <= width) return a;
@@ -404,20 +454,23 @@ export function layoutGraph(spec, { kind = 'flow', measure = approxMeasure, widt
 
   function turned(first) {
     if (spec.direction === 'TB') return first;
-    const b = placeGraph(g, spec, kind, measure, want === 'LR' ? 'TB' : 'LR');
+    const b = placeGraph(g, spec, kind, measure, want === 'LR' ? 'TB' : 'LR', { panel });
     const scale = (L) => Math.min(1, width / L.width);
     // keep the author's direction while it reads at 85% or more; otherwise turn it if that fits better
     return scale(first) < 0.85 && scale(b) > scale(first) + 0.02 ? b : first;
   }
   function whole(first) {
     const fits = (L) => L.width <= room.w && L.height <= room.h;
-    if (!room || fits(first)) return first;
+    const good = (L) => fits(L) && !L.faults;
+    first.faults ??= arrowFaults(first).length;
+    if (!room || good(first)) return first;
     const other = first.orient === 'LR' ? 'TB' : 'LR';
-    const ways = [[first.orient, 1], [first.orient, 2], [other, 0], [other, 1], [other, 2]].map(([o, snug]) => placeGraph(g, spec, kind, measure, o, false, snug));
-    const found = ways.find(fits);
+    const ways = [[first.orient, 1], [first.orient, 2], [other, 0], [other, 1], [other, 2]].map(([o, snug]) => placeGraph(g, spec, kind, measure, o, { snug, panel }));
+    const found = ways.find(good);
     if (found) return found;
-    // nothing stands whole: the narrowest way that keeps the letters' size, and of those the least tall
-    return [first, ...ways].filter((L) => L.width <= room.w).sort((x, y) => x.height - y.height)[0] || first;
+    // nothing stands whole and reads: words in shorter lines are tried too, and the best of all is taken
+    const all = [first, ...ways, ...[['LR', 0], ['TB', 0], ['LR', 1], ['TB', 1]].map(([o, snug]) => placeGraph(g, spec, kind, measure, o, { snug, short: true, panel }))];
+    return all.reduce((a, b) => (better(b, a, room) ? b : a));
   }
 }
 
