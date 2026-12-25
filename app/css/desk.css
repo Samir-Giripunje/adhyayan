@@ -221,6 +221,23 @@
   .d-write[data-beside] { display: block; overflow: auto; }
   .d-page .d-write > .d-lines { flex: 1; min-height: 120px; resize: none; }
   .d-write > .d-ways { flex: none; }
+  /* a project of words, step by step (views/desk/project-walk.js): the way over the words, his page and the good answer */
+  .d-route { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; padding: 8px 12px; }
+  .d-route ol { display: flex; flex-wrap: wrap; gap: 2px; margin: 0; padding: 0; list-style: none; }
+  .d-route button { display: flex; align-items: center; gap: 7px; white-space: nowrap; }
+  .d-route b { display: grid; place-items: center; width: 28px; height: 28px; }
+  .d-route-end:last-child { margin-left: auto; }
+  .d-page[data-walk] .d-foot .d-quiet { gap: 6px; white-space: nowrap; }
+  .d-page .d-write.d-pages { overflow: hidden; }
+  .d-page .d-write.d-pages[data-compares] > .d-lines { flex: 0 1 auto; field-sizing: content; min-height: 96px; max-height: 38%; }
+  .d-good-in { flex: 1 1 0; min-height: 0; overflow: auto; margin-top: 12px; }
+  .d-good > * { max-width: 720px; }
+  .d-good header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .d-fold-row { flex: none; margin-top: 10px; }
+  .d-to-asks { flex: none; display: flex; justify-content: flex-end; margin: 0; padding: 4px 16px 6px; }
+  .d-whole { margin-bottom: 26px; }
+  .d-answers-name .d-copy-all, .d-answers-name .d-earlier { margin-left: 12px; }
+  .d-answers-name .d-copy-all { margin-left: auto; margin-right: 10px; }
   .d-typed input { min-width: 0; }
   .d-sure { display: flex; flex-wrap: wrap; gap: 8px; }
   .d-page .d-sure .d-option { width: auto; margin: 0; }

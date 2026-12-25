@@ -27,7 +27,7 @@ const has = (name) => rest.includes(`--${name}`);
 function validate() {
   const courseId = flag('course', 'embeddings-semantic-search');
   const phases = flag('phase', 'S,U,T').split(',');
-  const { schema, results, schemaErrors, blockers, kept, stocked, g1, g1Failures, assetFailures, diagramFailures, kinds } = courseReport(courseId, phases);
+  const { schema, results, schemaErrors, blockers, kept, stocked, g1, g1Failures, assetFailures, diagramFailures, kinds, notes } = courseReport(courseId, phases);
   if (has('json')) {
     console.log(JSON.stringify({ course: courseId, schema, lints: results, blocking: blockers.length, pictures: assetFailures, diagrams: diagramFailures }, null, 2));
   } else {
@@ -45,6 +45,7 @@ function validate() {
     }
     for (const f of assetFailures.slice(0, 20)) console.log(`  ✗ ${f}`);
     for (const f of diagramFailures) console.log(`  ✗ ${f}`);
+    for (const n of notes) console.log(`  note · ${n}`);
     console.log(`blocking lints: ${blockers.length} · schema errors: ${schemaErrors.length}${g1.length ? ` · G1 failures: ${g1Failures.length}` : ''}${assetFailures.length ? ` · picture problems: ${assetFailures.length}` : ''}${diagramFailures.length ? ` · diagram problems: ${diagramFailures.length}` : ''}${kept.length ? ` · kept by the build (recorded in runs/architect-1.json): ${kept.map((r) => r.id).join(', ')}` : ''}`);
   }
   process.exitCode = blockers.length || schemaErrors.length || g1Failures.length || assetFailures.length || diagramFailures.length ? 1 : 0;

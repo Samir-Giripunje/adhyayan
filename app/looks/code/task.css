@@ -267,5 +267,36 @@
   .d-page .d-stage-body .d-systems { padding-inline: 0; background: none; }
 
   @media (max-height: 760px) { .d-sides { margin-top: 12px; } .d-page .d-sides + .d-read { padding-top: 13px; } .d-page .d-case { min-height: 36px; padding-block: 7px; } }
+
+  /* a project, step by step: the way is its numbers, like lines of a program. Written is amber; compared carries a tick. */
+  .d-route { margin: 14px calc(var(--pad-x) - 10px) 2px; padding: 4px; border-radius: 12px; background: var(--panel); }
+  .d-page .d-route button { padding: 0; border-radius: 8px; color: var(--ink-3); font-size: 13.5px; font-weight: 600; }
+  .d-page .d-route .d-route-end { gap: 7px; height: 30px; padding: 0 10px; }
+  .d-route-end .d-ic { width: 14px; height: 14px; }
+  .d-page .d-route button:hover { background: var(--raise); color: var(--ink); }
+  .d-page .d-route [aria-current] { background: var(--raise-2); color: var(--ink); }
+  .d-route b { width: 26px; height: 26px; border-radius: 6px; color: var(--ink-3); font: 500 13.5px var(--font-code); }
+  .d-route [data-written] b { background: var(--own-soft); color: var(--own-ink); }
+  .d-route button { position: relative; }
+  .d-route [data-compared]::after { content: ""; position: absolute; right: 1px; top: 3px; width: 6px; height: 3.5px; border-left: 2px solid var(--key); border-bottom: 2px solid var(--key); rotate: -45deg; }
+  .d-route [aria-current] b { box-shadow: inset 0 -2.5px 0 var(--key); color: var(--ink); }
+  .d-route [aria-current][data-written] b { color: var(--own-ink); }
+  /* a long project: the row stays one line at 1280 */
+  .d-page .d-route[data-many] { gap: 4px; padding-inline: 8px; }
+  .d-route[data-many] ol { gap: 1px; }
+  .d-page .d-route[data-many] b { width: 23px; height: 23px; font-size: 12px; }
+  .d-page .d-route[data-many] .d-route-end { gap: 0; padding-inline: 8px; }
+  .d-route[data-many] .d-route-end .d-ic { display: none; }
+  .d-to-asks .d-quiet { gap: 8px; background: var(--raise-2); color: var(--ink); font-size: 14px; }
+  .d-to-asks .d-ic { width: 12px; height: 12px; }
+  .d-page .d-route + .d-read { padding-top: 16px; mask: linear-gradient(transparent, #000 14px calc(100% - 26px), transparent); }
+  .d-page [data-walk] .d-foot .d-quiet .d-ic { width: 12px; height: 12px; margin-left: 4px; }
+  .d-good { padding: 12px 0 8px 18px; border-left: 3px solid var(--mark-line); font-size: 16px; line-height: 1.6; animation: code-rise .3s var(--ease); }
+  .d-page .d-good h3 { margin: 0; font: 700 1.1875rem var(--font-title, var(--font-text)); }
+  .d-page .d-good > .d-soft { margin: 2px 0 12px; font-size: 14px; }
+  .d-pages > .d-fold-row .d-quiet, .d-whole > .d-quiet { gap: 8px; font-size: 14px; }
+  .d-whole > .d-quiet { margin-top: 6px; }
+  .d-whole .d-good { margin-top: 10px; }
+  .d-page .d-answers-name :is(.d-earlier, .d-copy-all) { padding: 3px 10px; font-size: 13px; }
 }
 }
