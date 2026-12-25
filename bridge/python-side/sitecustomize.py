@@ -295,9 +295,43 @@ def _setup():
         monitoring.register_callback(TOOL, monitoring.events.LINE, on_line)
         monitoring.set_events(TOOL, monitoring.events.LINE)
 
+    # ── a chart of the run ───────────────────────────────────────────────────────────────────────────────────────
+    # sys.adhy_chart(spec): how a given file hands one over (app/core/run-chart.js). Written down here without the json
+    # module (see the rules above), never raising into the program. The last one goes to the app when the program ends.
+    def plain(v, depth=0):
+        if depth > 8:
+            raise ValueError("it holds itself, or goes too deep")
+        if v is None or v is True or v is False:
+            return encode(None if v is None else bool(v))
+        if isinstance(v, str):
+            return quote(v)
+        if isinstance(v, int):
+            return int.__repr__(v)
+        if isinstance(v, float):
+            if v - v != 0:
+                raise ValueError("a number is not finite (inf or nan)")
+            return float.__repr__(v)
+        if isinstance(v, dict) and all(isinstance(k, str) for k in v):
+            return "{" + ",".join(quote(k) + ":" + plain(x, depth + 1) for k, x in v.items()) + "}"
+        if isinstance(v, (list, tuple)):
+            return "[" + ",".join(plain(x, depth + 1) for x in v) + "]"
+        raise ValueError("Object of type %s is not JSON serializable" % type(v).__name__)
+
+    def adhy_chart(spec):
+        try:
+            text = plain(spec)
+            state["chart"] = text if len(text) <= 200000 else "!it is too big to hand over: give it fewer points"
+        except Exception as e:
+            state["chart"] = "!" + str(e)[:200]
+
+    sys.adhy_chart = adhy_chart
+
     def done():
         names(state["prev"], always=True)
-        send({"t": "done", "ran": sorted(ran), "partial": state["partial"]})
+        event = {"t": "done", "ran": sorted(ran), "partial": state["partial"]}
+        if "chart" in state:
+            event["chart"] = state["chart"]
+        send(event)
 
     atexit.register(done)
 

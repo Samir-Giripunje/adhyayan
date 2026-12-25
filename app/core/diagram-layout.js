@@ -601,17 +601,19 @@ export function resolveAnnotation(spec, a) {
   return { x: at[0], y: at[1], label: a.label ? `${a.label}: ${value}` : value, derived: true };
 }
 
-export function layoutChart(spec, { measure = approxMeasure, width = 680 } = {}) {
+// height: the drawing's height, when it is not to follow the width. ghost: series of an earlier run, drawn faint behind;
+// the axes hold them too, so the two are read on one scale.
+export function layoutChart(spec, { measure = approxMeasure, width = 680, height = 0, ghost = [] } = {}) {
   const type = spec.type || 'line';
   const series = spec.series || [];
   const cats = spec.x?.categories;
   const W = Math.max(280, width);
   const narrow = W < 480;
-  const H = Math.round(narrow ? Math.max(240, W * 0.78) : Math.max(220, Math.min(330, W * 0.56)));
-  const pts = series.flatMap((s) => (s.points || (s.values || []).map((v, i) => [i, v])));
+  const H = height || Math.round(narrow ? Math.max(240, W * 0.78) : Math.max(220, Math.min(330, W * 0.56)));
+  const pts = [...series, ...ghost].flatMap((s) => (s.points || (s.values || []).map((v, i) => [i, v])));
   const ys = pts.map((p) => p[1]).filter(Number.isFinite);
   const yLo = spec.y?.min ?? Math.min(0, ...ys), yHi = spec.y?.max ?? Math.max(...ys, yLo + 1);
-  const yT = niceTicks(yLo, yHi, H < 260 ? 4 : 5);
+  const yT = niceTicks(yLo, yHi, H < 170 ? 3 : H < 260 ? 4 : 5);
   const y0 = spec.y?.min ?? yT[0], y1 = spec.y?.max ?? yT[yT.length - 1];
   let xT, x0, x1;
   if (cats) { x0 = -0.5; x1 = cats.length - 0.5; xT = cats.map((c, i) => [i, String(c)]); }
@@ -656,6 +658,14 @@ export function layoutChart(spec, { measure = approxMeasure, width = 680 } = {})
       out.last = p[p.length - 1];
     }
     return out;
+  });
+  const ghosts = ghost.map((s) => {
+    const k = Math.max(0, series.findIndex((q) => q.label === s.label));
+    const raw = s.points || (s.values || []).map((v, i) => [i, v]);
+    if (type !== 'bar') return { k, d: raw.map(([x, y], i) => `${i ? 'L' : 'M'}${r1(sx(x))},${r1(sy(y))}`).join('') };
+    const of = sOut[k].bars;
+    const bw = of[0]?.w || 0;
+    return { k, bars: raw.map(([x, y]) => ({ x: r1(sx(x) + (k - (series.length - 1) / 2) * (bw + 2) - bw / 2), y: r1(sy(Math.max(y, 0))), w: bw, h: r1(Math.max(1, sy(Math.max(y0, Math.min(0, y))) - sy(Math.max(y, 0)))) })) };
   });
   // end labels: nudge apart so two lines that end close do not overlap
   const ends = sOut.filter((s) => s.end).sort((a, b) => a.end.y - b.end.y);
@@ -720,7 +730,7 @@ export function layoutChart(spec, { measure = approxMeasure, width = 680 } = {})
     kind: 'chart', type, width: W, height: H + under, plot,
     xTicks: xT.map(([v, l], i) => ({ x: r1(sx(v)), label: l, lines: names ? names[i] : [l] })), yTicks: yLab.map(([v, l]) => ({ y: r1(sy(v)), label: l })),
     xTitle: `${spec.x?.label || ''}${unit(spec.x)}`, yTitle: `${spec.y?.label || ''}${unit(spec.y)}`,
-    series: sOut, annotations: ann, baseline: r1(sy(Math.max(y0, 0))),
+    series: sOut, ghosts, annotations: ann, baseline: r1(sy(Math.max(y0, 0))),
   };
 }
 

@@ -108,6 +108,17 @@ class __AdhyDoorOut(io.StringIO):
         for s in lines:
             self.write(s)
 
+# sys.adhy_chart(spec): how a given file hands over a chart of the run (app/core/run-chart.js). It never raises into the
+# program: what cannot be written down is sent as "!why". The last chart handed over is the run's.
+def __adhy_chart_in(st):
+    def adhy_chart(spec):
+        try:
+            text = json.dumps(spec, allow_nan=False)
+            st["chart"] = text if len(text) <= 200000 else "!it is too big to hand over: give it fewer points"
+        except Exception as e:
+            st["chart"] = "!" + str(e)[:200]
+    return adhy_chart
+
 # js: an object with line(n, round), out(text, stream, line, from), names(at, json) and flood().
 def __adhy_door(code, file, given, starter, trace, depth, typed, js):
     jline, jout, jnames = js.line, js.out, js.names
@@ -178,6 +189,7 @@ def __adhy_door(code, file, given, starter, trace, depth, typed, js):
     caught.__enter__()
     traced = False
     try:
+        sys.adhy_chart = __adhy_chart_in(st)
         sys.setrecursionlimit(depth + 1 if trace else depth)
         if trace:
             sys.getrecursionlimit = functools.partial(int, depth)
@@ -249,6 +261,7 @@ def __adhy_door(code, file, given, starter, trace, depth, typed, js):
             monitoring.register_callback(tool, monitoring.events.LINE, None)
             monitoring.free_tool_id(tool)
         sys.stdout, sys.stderr, sys.stdin = old
+        sys.__dict__.pop("adhy_chart", None)
         sys.getrecursionlimit = limit_was
         sys.setrecursionlimit(1000)
         caught.__exit__(None, None, None)
@@ -260,6 +273,9 @@ def __adhy_door(code, file, given, starter, trace, depth, typed, js):
         else:
             ns.clear()
         __adhy_clean_leave(folder, back)
+    # only a run that went to its end has a chart: after an error or a Stop there is none
+    if st.get("chart") is not None and res["how"] == "done" and not res["exit"]:
+        res["chart"] = st["chart"]
     res["ran"] = sorted(counts) if trace else None
     res["lines"] = st["lines"] + (1 if st["partial"] else 0)
     return json.dumps(res)

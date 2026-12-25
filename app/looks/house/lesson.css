@@ -453,6 +453,9 @@
   .d-drawing { --dg-hot: var(--trace); --series-1: var(--mark-line); --series-2: var(--syn-call); --series-3: var(--syn-text); --series-4: var(--syn-keyword); }
   .d-page[data-time="day"] .d-drawing { --dg-hot: var(--mark-line); }
   .d-drawing .dg-box { fill: var(--raise); stroke: var(--line-2); stroke-width: 1.2; }
+  .d-page .d-said > .d-runchart.d-drawing { padding: 0; }
+  .d-runchart strong { color: var(--ink); }
+  .d-runchart figcaption { color: var(--ink-2); }
   .d-drawing .dg-label { font-size: 13.5px; }
   .d-drawing :is(.dg-wire, .dg-head) { stroke: var(--ink-3); }
   .d-drawing .dg-head:not(.open) { fill: var(--ink-3); }
@@ -515,6 +518,10 @@
   .d-in-words { max-height: 40%; padding: 0 22px 12px; overflow: auto; color: var(--ink-2); font-size: var(--fs-small); }
   .d-in-words summary { width: fit-content; padding: 2px 0; color: var(--ink-3); cursor: pointer; }
   .d-in-words li { padding: 3px 0; }
+  /* a run's chart: the word stands in the empty corner under its y axis, and opens below the drawing */
+  .d-page .d-runchart .d-in-words { max-height: none; padding: 0; overflow: visible; background: none; font-size: var(--fs-sm); }
+  .d-page .d-runchart .d-in-words:not([open]) { position: absolute; left: 0; bottom: 2px; }
+  .d-page .d-runchart .d-in-words p { padding: 2px 0 4px; }
 
   /* ── what a screen without a program is about ── it hangs in the room as a program does, and the room is under it */
   .d-desk[data-shows="board"] { grid-template-rows: minmax(0, 1fr); }

@@ -680,6 +680,7 @@
   /* messages, arrows between boxes, a chart: boxes without a line, lime for the one that is new */
   .d-drawing { --dg-hot: var(--mark); --series-1: var(--syn-number); --series-2: var(--syn-name); --series-3: var(--syn-text); --series-4: var(--syn-keyword); }
   .d-drawing .dg-box { fill: var(--panel); stroke: var(--line-2); stroke-width: 1.2; }
+  .d-page .d-said > .d-runchart.d-drawing { padding: 8px 14px 4px; border-radius: var(--r-paper); background: var(--print); }
   .d-drawing .dg-label { font-size: 13.5px; }
   .d-drawing :is(.dg-wire, .dg-head) { stroke: var(--ink-3); }
   .d-drawing .dg-head:not(.open) { fill: var(--ink-3); }
@@ -745,6 +746,10 @@
   .d-in-words { max-height: 40%; padding: 0 20px 10px; overflow: auto; background: var(--raise); color: var(--ink-2); font-size: 14.5px; }
   .d-in-words summary { width: fit-content; padding: 2px 0; color: var(--ink-3); font-size: 13px; cursor: pointer; }
   .d-in-words li { padding: 3px 0; }
+  /* a run's chart: the word stands in the empty corner under its y axis, and opens below the drawing */
+  .d-page .d-runchart .d-in-words { max-height: none; padding: 0; overflow: visible; background: none; font-size: var(--fs-sm); }
+  .d-page .d-runchart .d-in-words:not([open]) { position: absolute; left: 14px; bottom: 6px; }
+  .d-page .d-runchart .d-in-words p { padding: 2px 0 4px; }
 
   /* ── another text beside his, and a file that is given ── */
   .d-other { grid-area: 4 / 1 / -1 / -1; z-index: var(--z-raised); background: var(--panel); }

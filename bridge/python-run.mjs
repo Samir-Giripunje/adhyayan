@@ -299,6 +299,7 @@ if __name__ == "__main__":
     const child = start(using.exe, runOf(file, { starter, mine }).split(' '), { cwd, env, stdio: ['pipe', 'pipe', 'pipe', 'pipe'] });
     const streams = [child.stdout, child.stderr, child.stdio[3]].filter(Boolean);
     const ran = new Set();
+    let chart = null; // what a given file handed over; it goes with the end of a run that went to its end
     let error = null, partial = false, done = false, spoke = false, longTimer = null, killTimer = null, waiting = null, waitTimer = null, ended = false;
     const out = channel({ emit, lines: pauseLines, hold: (yes) => { for (const s of streams) yes ? s.pause() : s.resume(); } });
     out.push({ type: 'start', ...(using.python !== 'app' ? { python: using.python } : {}), ...(using.note ? { note: using.note } : {}) });
@@ -322,7 +323,7 @@ if __name__ == "__main__":
       else if (m.t === 'wait') { waiting = { prompt: m.p, shown: false }; waitTimer = setTimeout(ask, PROMPT_SETTLE_MS); }
       else if (m.t === 'got') { clearTimeout(waitTimer); waiting = null; }
       else if (m.t === 'error') error = { type: m.type, message: shorten(m.message), line: m.line, col: m.col, endCol: m.endCol, from: m.from, round: m.round, traceback: shorten(m.traceback), ...(m.unread ? { unread: true } : {}) };
-      else if (m.t === 'done') { done = true; partial = m.partial; for (const n of m.ran) ran.add(n); }
+      else if (m.t === 'done') { done = true; partial = m.partial; if (typeof m.chart === 'string') chart = m.chart; for (const n of m.ran) ran.add(n); }
     };
     // what goes round sys.stdout (os.write, a program it starts) has no line of his
     if (child.stdout) readText(child.stdout, (t) => text('o', t));
@@ -336,7 +337,7 @@ if __name__ == "__main__":
       for (const s of streams) s.destroy();
       const unread = !!error?.unread;
       const said = how === 'broken' ? { type: 'HarnessError', message } : error;
-      out.finish({ type: 'end', how, why: how === 'stopped' ? stopped : null, exit, error: said, ran: unread ? [] : [...ran].sort((a, b) => a - b), lines: out.lines, seconds: (Date.now() - began) / 1000, ...(partial ? { partial: true } : {}), ...(message ? { message } : {}) });
+      out.finish({ type: 'end', how, why: how === 'stopped' ? stopped : null, exit, error: said, ran: unread ? [] : [...ran].sort((a, b) => a - b), lines: out.lines, seconds: (Date.now() - began) / 1000, ...(partial ? { partial: true } : {}), ...(how === 'done' && !exit && chart != null ? { chart } : {}), ...(message ? { message } : {}) });
       killTree(child.pid);
       throwAway();
       if (current === me) current = null;

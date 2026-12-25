@@ -125,7 +125,7 @@ export function startRun(req, onEvent) {
       if (r.ran) for (const n of r.ran) ran.add(n);
       lines = r.lines;
       partial = false;
-      end(r.how, { exit: r.exit, error: r.error, ...(r.how === 'stopped' ? { why: 'flood', error: stoppedError('flood') } : {}) }, true);
+      end(r.how, { exit: r.exit, error: r.error, ...(r.chart != null ? { chart: r.chart } : {}), ...(r.how === 'stopped' ? { why: 'flood', error: stoppedError('flood') } : {}) }, true);
     } else if (m.kind === 'failed') {
       if (OVERFLOW.test(m.message)) {
         holder.worker.terminate();

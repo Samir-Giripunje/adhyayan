@@ -498,6 +498,23 @@ describe('with the real Python', { skip: !archive && 'no vendor-python archive h
     next.close();
     svc.close();
   });
+
+  test('a chart of the run: handed over by a given file, it comes with the end of a run that went to its end', async () => {
+    const given = [{ name: 'sale.py', code: 'import sys\n\ndef chart(spec):\n    show = getattr(sys, "adhy_chart", None)\n    if show:\n        show(spec)\n' }];
+    const go = async (code, on) => (await run({ file: 'concert.py', code, given }, on)).end;
+    const ok = await go('import sale\nsale.chart({"a": [1, 2.5, (3, True, None)], "s": "é\\n"})\nsale.chart({"n": 2})\nprint("done")\n');
+    assert.deepEqual([ok.how, JSON.parse(ok.chart)], ['done', { n: 2 }], 'the last call is the chart');
+    const all = await go('import sale\nsale.chart({"a": [1, 2.5, (3, True, None)], "s": "é\\n"})\n');
+    assert.deepEqual(JSON.parse(all.chart), { a: [1, 2.5, [3, true, null]], s: 'é\n' });
+    assert.match((await go('import sale\nsale.chart({"n": float("inf")})\n')).chart, /^!a number is not finite/);
+    assert.match((await go('import sale\nsale.chart({1, 2})\n')).chart, /^!Object of type set/);
+    const crash = await go('import sale\nsale.chart({"n": 1})\n1 / 0\n');
+    assert.deepEqual([crash.how, 'chart' in crash], ['error', false]);
+    const left = await go('import sale, sys\nsale.chart({"n": 1})\nsys.exit(1)\n');
+    assert.equal('chart' in left, false);
+    const stopped = await go('import sale\nsale.chart({"n": 1})\nprint("on")\nwhile True:\n    pass\n', (e, handle) => { if (e.type === 'out') handle.stop(); });
+    assert.deepEqual([stopped.how, 'chart' in stopped], ['stopped', false]);
+  });
 });
 
 // ── who may ask ──────────────────────────────────────────────────────────────────────────────────────────────────────
