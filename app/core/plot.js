@@ -7,7 +7,8 @@ import { plotMarkers, plotLabelled } from './vstate.js';
 const N = 120;
 export const amount = (v) => (!Number.isFinite(v) ? '–' : Math.abs(v) >= 100 ? Math.round(v).toLocaleString('en-US') : String(+v.toPrecision(3)));
 
-const stepOf = (x) => { const raw = (x.max - x.min) / 100; const p = 10 ** Math.floor(Math.log10(raw)); return [1, 2, 5, 10].map((k) => k * p).find((s) => s >= raw * 0.999); };
+// an author who counts whole things says so: x.step (1 for servers), and the line across the graph stops only there
+const stepOf = (x) => { if (x.step > 0) return x.step; const raw = (x.max - x.min) / 100; const p = 10 ** Math.floor(Math.log10(raw)); return [1, 2, 5, 10].map((k) => k * p).find((s) => s >= raw * 0.999); };
 
 export function plotModel(params = {}, vals = {}, { w = 800, h = 400 } = {}) {
   const X = params.x || { min: 0, max: 1 };
@@ -23,7 +24,8 @@ export function plotModel(params = {}, vals = {}, { w = 800, h = 400 } = {}) {
   const pct = /\(%\)\s*$/.test(params.y?.label || '') ? '%' : '';
   const inside = (a, b) => (t) => t >= a - 1e-9 && t <= b + 1e-9;
   const yv = niceTicks(lo, hi, h > 150 ? 5 : 3).filter(inside(lo, hi)), xv = niceTicks(X.min, X.max, 8).filter(inside(X.min, X.max));
-  const l = Math.max(...yv.map((t) => (say(t) + pct).length)) * 8 + 16, r = w - 14, t = 34, b = h - 58;
+  // (the last number under the axis stands centred on its mark: half of it needs room to the right of the graph)
+  const l = Math.max(...yv.map((t) => (say(t) + pct).length)) * 8 + 16, r = w - Math.max(14, say(xv.at(-1) ?? X.max).length * 4 + 4), t = 34, b = h - 58;
   const xOf = (x) => l + ((x - X.min) / (X.max - X.min || 1)) * (r - l);
   const yOf = (y) => (Number.isFinite(y) ? b - ((Math.max(lo, Math.min(hi, y)) - lo) / (hi - lo || 1)) * (b - t) : null);
   const path = (ys) => ys.map((y, i) => (Number.isFinite(y) ? `${i && Number.isFinite(ys[i - 1]) ? 'L' : 'M'}${xOf(xs[i]).toFixed(1)} ${yOf(y).toFixed(1)}` : '')).join('');
