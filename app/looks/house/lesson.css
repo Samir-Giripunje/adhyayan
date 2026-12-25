@@ -235,18 +235,18 @@
   .d-page .d-foot .d-key { flex: 0 1 auto; min-width: 0; height: auto; min-height: 44px; padding-block: 5px; white-space: normal; }
 
   /* a ruled sheet; the first row stands on the raised band */
-  .d-page :is(.d-table table, .d-compare table, :is(.d-read, .d-pieces, .d-tool-rows) .md table) { display: table; width: 100%; margin: 0; border-collapse: separate; border-spacing: 0; border: 0; border-radius: var(--r-box); overflow: hidden; background: var(--well); box-shadow: inset 0 0 0 1px var(--line); font-size: var(--fs-ui); line-height: 1.45; }
-  .d-page :is(.d-read, .d-pieces, .d-tool-rows) :is(th, td) { padding: 9px 14px; border: 0; text-align: left; vertical-align: top; }
-  .d-page :is(.d-read, .d-pieces, .d-tool-rows) thead th { background: var(--raise); font-weight: 600; }
-  .d-page :is(.d-read, .d-pieces, .d-tool-rows) .md table:not(:last-child) { margin-bottom: .95em; }
+  .d-page :is(.d-table table, .d-compare table, :is(.d-read, .d-pieces, .d-tool-rows, .d-good, .d-model) .md table) { display: table; width: 100%; margin: 0; border-collapse: separate; border-spacing: 0; border: 0; border-radius: var(--r-box); overflow: hidden; background: var(--well); box-shadow: inset 0 0 0 1px var(--line); font-size: var(--fs-ui); line-height: 1.45; }
+  .d-page :is(.d-read, .d-pieces, .d-tool-rows, .d-good, .d-model) :is(th, td) { padding: 9px 14px; border: 0; text-align: left; vertical-align: top; }
+  .d-page :is(.d-read, .d-pieces, .d-tool-rows, .d-good, .d-model) thead th { background: var(--raise); font-weight: 600; }
+  .d-page :is(.d-read, .d-pieces, .d-tool-rows, .d-good, .d-model) .md table:not(:last-child) { margin-bottom: .95em; }
   /* a table with code in it keeps inside the words' column: the letters a step smaller, and a long name may break */
-  .d-page :is(.d-read, .d-pieces, .d-tool-rows) table:has(th:nth-child(3)):has(code) { font-size: 14px; }
-  .d-page :is(.d-read, .d-pieces, .d-tool-rows) table:has(th:nth-child(3)):has(code) :is(th, td) { padding-inline: 9px; }
-  .d-page :is(.d-read, .d-pieces, .d-tool-rows) table code { white-space: pre-wrap; }
-  .d-page :is(.d-read, .d-pieces, .d-tool-rows) table th code { overflow-wrap: anywhere; }
-  .d-page :is(.d-read, .d-pieces, .d-tool-rows) table:has(th:nth-child(4)) { font-size: 14.5px; }
-  .d-page :is(.d-read, .d-pieces, .d-tool-rows) table:has(th:nth-child(4)) :is(th, td) { padding-inline: 8px; }
-  .d-page :is(.d-read, .d-pieces, .d-tool-rows) :is(td, tbody th) { border-top: 1px solid var(--line); }
+  .d-page :is(.d-read, .d-pieces, .d-tool-rows, .d-good, .d-model) table:has(th:nth-child(3)):has(code) { font-size: 14px; }
+  .d-page :is(.d-read, .d-pieces, .d-tool-rows, .d-good, .d-model) table:has(th:nth-child(3)):has(code) :is(th, td) { padding-inline: 9px; }
+  .d-page :is(.d-read, .d-pieces, .d-tool-rows, .d-good, .d-model) table code { white-space: pre-wrap; }
+  .d-page :is(.d-read, .d-pieces, .d-tool-rows, .d-good, .d-model) table th code { overflow-wrap: anywhere; }
+  .d-page :is(.d-read, .d-pieces, .d-tool-rows, .d-good, .d-model) table:has(th:nth-child(4)) { font-size: 14.5px; }
+  .d-page :is(.d-read, .d-pieces, .d-tool-rows, .d-good, .d-model) table:has(th:nth-child(4)) :is(th, td) { padding-inline: 8px; }
+  .d-page :is(.d-read, .d-pieces, .d-tool-rows, .d-good, .d-model) :is(td, tbody th) { border-top: 1px solid var(--line); }
   .d-page .d-compare figcaption { margin-bottom: 8px; font-weight: 600; }
   .d-page .d-compare tbody th { color: var(--ink-2); font-weight: 600; }
   .d-page .d-compare :is(td, th) + :is(td, th) { border-left: 1px solid var(--line); }
@@ -364,14 +364,14 @@
   /* the words come into the light: only they change from screen to screen */
   .d-read { animation: house-come .28s ease-out; mask: linear-gradient(#000 calc(100% - 22px), transparent); }
   .d-page .d-read:focus-visible { outline: 0; }
-  .d-page :is(.d-read, .d-pieces, .d-tool-rows) :is(blockquote) { margin: 0 0 .95em; padding: 2px 0 2px 18px; border: 0; border-left: 3px solid var(--line-2); background: none; color: var(--ink-2); }
-  .d-page :is(.d-read, .d-pieces, .d-tool-rows) .md :is(ul, ol) { margin: 0 0 .95em; padding-left: 1.3em; }
-  .d-page :is(.d-read, .d-pieces, .d-tool-rows) .md ul { list-style: none; }
-  .d-page :is(.d-read, .d-pieces, .d-tool-rows) .md ul > li { position: relative; }
-  .d-page :is(.d-read, .d-pieces, .d-tool-rows) .md ul > li::before { content: ""; position: absolute; left: -1.05em; top: .68em; width: 6px; height: 6px; border-radius: 50%; background: var(--line-2); }
-  .d-page :is(.d-read, .d-pieces, .d-tool-rows) .md ol { list-style: decimal; }
-  .d-page :is(.d-read, .d-pieces, .d-tool-rows) .md li { margin: 0 0 .35em; padding: 0; }
-  .d-page :is(.d-read, .d-pieces, .d-tool-rows) .d-prose h3 { margin: 1.1em 0 .4em; font-size: var(--fs-h2); }
+  .d-page :is(.d-read, .d-pieces, .d-tool-rows, .d-good, .d-model) :is(blockquote) { margin: 0 0 .95em; padding: 2px 0 2px 18px; border: 0; border-left: 3px solid var(--line-2); background: none; color: var(--ink-2); }
+  .d-page :is(.d-read, .d-pieces, .d-tool-rows, .d-good, .d-model) .md :is(ul, ol) { margin: 0 0 .95em; padding-left: 1.3em; }
+  .d-page :is(.d-read, .d-pieces, .d-tool-rows, .d-good, .d-model) .md ul { list-style: none; }
+  .d-page :is(.d-read, .d-pieces, .d-tool-rows, .d-good, .d-model) .md ul > li { position: relative; }
+  .d-page :is(.d-read, .d-pieces, .d-tool-rows, .d-good, .d-model) .md ul > li::before { content: ""; position: absolute; left: -1.05em; top: .68em; width: 6px; height: 6px; border-radius: 50%; background: var(--line-2); }
+  .d-page :is(.d-read, .d-pieces, .d-tool-rows, .d-good, .d-model) .md ol { list-style: decimal; }
+  .d-page :is(.d-read, .d-pieces, .d-tool-rows, .d-good, .d-model) .md li { margin: 0 0 .35em; padding: 0; }
+  .d-page :is(.d-read, .d-pieces, .d-tool-rows, .d-good, .d-model) .d-prose h3 { margin: 1.1em 0 .4em; font-size: var(--fs-h2); }
 
   /* ── beside words alone: the room of the unit ── */
   .d-scene-beside { grid-area: 2 / 4; min-height: 0; overflow: hidden; border-radius: var(--r-panel); box-shadow: 0 0 0 1.2px var(--line), var(--shadow); animation: house-come .5s ease-out; }
@@ -422,7 +422,7 @@
   .d-listing li[data-now] { background: linear-gradient(90deg, var(--now-wash), var(--trace-wash) 45%, transparent 90%); }
   .d-listing li:is([data-ran], [data-now])::after { background: var(--trace); opacity: 1; }
   .d-listing li:is([data-ran], [data-now])::before { color: var(--mark); }
-  .d-drawing { padding: 18px 22px; }
+  .d-drawing { --drawing-pad: 18px; padding: var(--drawing-pad) 22px; }
   .d-mem text { font-family: var(--font-code); font-size: 13px; fill: var(--ink); }
   .d-page .d-mem :is(.d-mem-head, .d-mem-note, .d-mem-type) { font-family: var(--font-text); font-size: 13px; fill: var(--ink-2); }
   .d-mem-title { font-weight: 600; }
@@ -589,6 +589,17 @@
   .d-tool .d-picture-more { padding-top: 8px; border-top: 1px solid var(--line); }
   .d-tool-stage { padding: 6px 22px 16px; }
   .d-by-row { gap: 6px; }
+  /* shard boxes: each box a window of the house, lit when it is asked; the chips stand in it */
+  .d-tool .gv-shards { --sb-ask: var(--mark); --sb-over: var(--bad); }
+  .d-tool .sb-rule, .d-tool .sb-q { border-radius: var(--r-key); background: var(--raise); color: var(--ink-2); }
+  .d-tool .sb-rule[aria-pressed="true"] { background: var(--warm); border-color: var(--key-2); color: var(--key-ink); box-shadow: var(--key-edge); }
+  .d-tool .sb-q[aria-pressed="true"] { border-color: var(--mark-line); background: var(--trace-wash); color: var(--ink); }
+  @media (hover: hover) { .d-tool .sb-rule:hover, .d-tool .sb-q:hover { filter: brightness(1.08); } }
+  .d-tool .sb-box > rect { fill: var(--well); }
+  .d-tool .sb-box[data-asked] > rect { fill: color-mix(in oklab, var(--mark-line) 16%, var(--well)); stroke: var(--mark-line); }
+  .d-tool .sb-box[data-off] > rect { fill: none; }
+  .d-tool .sb-program rect { fill: var(--well); }
+
   /* copies: a box that got the save is a lit window; asking one puts a ring round it */
   .d-tool .gv-quorum { --qb-got: var(--mark); --qb-ask: var(--syn-call); --qb-miss: var(--bad); }
   .d-tool .qb-copy { background: var(--well); }
@@ -702,7 +713,7 @@
     .d-listing { padding: 7px 0; line-height: 28px; }
     .d-listing li { min-height: 28px; }
     .d-page .d-picture-name { padding: 11px 20px 8px; }
-    .d-drawing { padding: 10px 20px; }
+    .d-drawing { --drawing-pad: 10px; padding: var(--drawing-pad) 20px; }
     .d-question { padding: 11px 16px 13px; }
     .d-tool-goal { padding-bottom: 6px; font-size: 15px; }
     .d-worth div { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }

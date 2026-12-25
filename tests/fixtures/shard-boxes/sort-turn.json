@@ -1,0 +1,51 @@
+{
+ "type": "turn",
+ "id": "tn-one-or-all",
+ "form": "sort",
+ "prompt_md": "The ledger is placed by a hash of the **account number**. Does each request ask one shard, or every shard?",
+ "spec": {
+  "buckets": [
+   {
+    "id": "one",
+    "label": "One shard"
+   },
+   {
+    "id": "all",
+    "label": "Every shard"
+   }
+  ],
+  "items": [
+   {
+    "id": "i1",
+    "md": "All of account 107's lines for March",
+    "bucket": "one",
+    "why_md": "It names the account, so the hash gives one shard, whatever the dates."
+   },
+   {
+    "id": "i2",
+    "md": "What account 101 owes today",
+    "bucket": "one",
+    "why_md": "The account is named, so the request goes to that account's shard."
+   },
+   {
+    "id": "i3",
+    "md": "Entry number 55120, printed with no account on it",
+    "bucket": "all",
+    "why_md": "It is one line, but the program does not know its account, so it cannot hash it. Every shard is asked."
+   },
+   {
+    "id": "i4",
+    "md": "Every payment received anywhere this morning",
+    "bucket": "all",
+    "why_md": "No account is named, so every shard is asked."
+   },
+   {
+    "id": "i5",
+    "md": "Which of accounts 101 to 200 paid most this month",
+    "bucket": "all",
+    "why_md": "A span of accounts is scattered by the hash."
+   }
+  ]
+ },
+ "explain_md": "**Hash does not mean asking everyone.** It asks everyone when the request does not name the key, or names a span of it."
+}

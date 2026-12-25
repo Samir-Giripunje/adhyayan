@@ -1,4 +1,5 @@
 import { nearWords } from './near.js';
+import { shardWords } from './shards.js';
 import { quorumWords } from './quorum.js';
 import { queueWords } from './queue.js';
 import { ringWords } from './ring.js';
@@ -202,7 +203,7 @@ function questionText(q, answers) {
   return `${q.prompt_md}${(q.options || []).length ? `\n${q.options.map((o) => `- ${o.id}) ${o.md}${answers ? ` ${o.correct ? '(correct)' : ''} ${o.why_md || ''}` : ''}`).join('\n')}` : ''}`;
 }
 
-const toolWords = (v) => { const w = v.widget === 'quorum-boxes' ? quorumWords(v.params) : v.widget === 'queue-sim' ? queueWords(v.params) : v.widget === 'near-cells' ? nearWords(v.params) : v.widget === 'hash-ring' ? ringWords(v.params) : ''; return w ? ` ${w}` : ''; };
+const toolWords = (v) => { const w = v.widget === 'shard-boxes' ? shardWords(v.params) : v.widget === 'quorum-boxes' ? quorumWords(v.params) : v.widget === 'queue-sim' ? queueWords(v.params) : v.widget === 'near-cells' ? nearWords(v.params) : v.widget === 'hash-ring' ? ringWords(v.params) : ''; return w ? ` ${w}` : ''; };
 const visualText = (v) => (v.type === 'diagram' ? diagramSummary(v) : v.type === 'compare' ? `**${v.title}** | ${(v.columns || []).join(' | ')}\n${(v.rows || []).map((r) => r.join(' | ')).join('\n')}` : `[visual: ${v.widget}] ${mdText(v.goal_md)} (${v.alt})${toolWords(v)}`);
 function v2Text(t, { answers }) {
   const v = t.how?.visual;

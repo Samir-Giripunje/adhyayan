@@ -162,15 +162,15 @@ export function useKeyInView(box) {
 }
 
 // The panel: what is read, and under it Back (or what stands in its place: left) and the way on. onward: { words, href | onClick }
-// top: a row of tabs over them. kicker: a word over the title. titleIs: 'question', when the title is one. asked: his next move is the question itself (the guide stands at the title)
-export function Words({ children, title, titleIs, kicker, top, back, onward, lit, asked, left, askable = true, box: given, testid = 'desk-words', beat, label = 'The lesson', ways = 'Screens' }) {
+// top: a row of tabs over them. under: a row of its own between the words and the way on. kicker: a word over the title. titleIs: 'question', when the title is one. asked: his next move is the question itself (the guide stands at the title)
+export function Words({ children, title, titleIs, kicker, top, back, onward, lit, asked, left, askable = true, under, box: given, testid = 'desk-words', beat, label = 'The lesson', ways = 'Screens' }) {
   const own = useRef();
   const box = given || own;
   useKeyInView(box);
   return html`<${Surface} name="words" aria-label=${label}>${top}
     <div class="d-read" ref=${box} tabindex="-1" data-testid=${testid} data-askable=${on(askable)} data-diagram-scope data-beat=${beat?.id} data-beat-title=${beat?.title}>
       ${kicker && html`<p class="d-kicker">${kicker}</p>`}<h1 data-place=${asked && titleIs !== 'none' ? 'guess' : undefined} data-is=${titleIs}>${title}</h1>${children}
-    </div>
+    </div>${under}
     <nav class="d-foot" aria-label=${ways}><i class="d-way-on" data-extra aria-hidden="true"></i>
       ${left ?? (typeof back === 'function' ? html`<button type="button" class="d-quiet d-back" data-testid="desk-back" onClick=${back}><${Ic} n="left" />Back</button>`
       : html`<a class="d-quiet d-back" href=${back || undefined} aria-disabled=${back ? undefined : 'true'} data-testid="desk-back"><${Ic} n="left" />Back</a>`)}

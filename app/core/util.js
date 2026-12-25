@@ -22,6 +22,22 @@ export function shuffle(arr, rand) {
   return a;
 }
 
+// The ids of a right order, shuffled until the order is really mixed: at least three out of their places (two, of two),
+// and of four or more never within one move of right. The same rand gives the same order.
+export function mixed(ids, rand) {
+  const n = ids.length;
+  if (n < 2) return ids.slice();
+  const at = new Map(ids.map((id, i) => [id, i]));
+  // the longest run already in order: all but that many have to be moved
+  const kept = (a) => { const ends = []; for (const id of a) { const i = at.get(id); const k = ends.findIndex((e) => e > i); if (k < 0) ends.push(i); else ends[k] = i; } return ends.length; };
+  let a = ids;
+  for (let tries = 0; tries < 60; tries++) {
+    a = shuffle(ids, rand);
+    if (a.filter((id, i) => id !== ids[i]).length >= Math.min(n, 3) && (n < 4 || kept(a) <= n - 2)) return a;
+  }
+  return [...ids.slice(1), ids[0]];
+}
+
 export const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
 export const fmt = (x, d = 2) => (Number.isFinite(x) ? Number(x).toFixed(d) : '—');
 export const slug = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'x';

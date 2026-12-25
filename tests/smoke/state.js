@@ -1,11 +1,24 @@
 import { makeWalker } from '../../app/core/walk.js';
 import { loadCourse } from '../core/course-fixtures.js';
-import { dayIndex } from '../../app/core/cal.js';
+import { DAY_START_H, atDay, dateOf, dayIndex } from '../../app/core/cal.js';
+import { DAY_MS } from '../../app/core/util.js';
 import { planDay } from '../../app/core/planner.js';
 import { unitReady } from '../../app/core/obligations.js';
 import { isolateDesk, WAIT_MS } from './harness.js';
 
 export const EMB = 'embeddings-semantic-search';
+
+// The walker stamps a day's work at 09:00. A test run before that hour would date what it does on the page earlier than
+// the history it stands on (a course just started would not be the newest). So the work of the day the page stands on
+// is fitted, in its order, between that day's start and now, whatever the hour.
+function beforeNow(events, day) {
+  const start = atDay(day, DAY_START_H), now = Date.now() + (day - dayIndex(Date.now())) * DAY_MS;
+  const todays = (e) => e.day === dateOf(day) && e.ts > start;
+  const last = events.reduce((a, e) => (todays(e) ? Math.max(a, e.ts) : a), 0);
+  if (last < now) return events;
+  const fit = (ts) => Math.floor(start + (ts - start) * ((now - start) / (last - start + 1)));
+  return events.map((e) => (todays(e) ? { ...e, ts: fit(e.ts), ...(e.t != null ? { t: fit(e.t) } : {}) } : e));
+}
 
 export function walkedProgress({ until, learner, offset = 0, maxDays = 60, course = EMB }) {
   const c = loadCourse(course);
@@ -15,7 +28,7 @@ export function walkedProgress({ until, learner, offset = 0, maxDays = 60, cours
   for (; d < r + maxDays; d++) { w.studyDay(d); if (until(w.E, d, c.model)) break; }
   const target = typeof offset === 'function' ? offset(d, c.model, w.E) : d + offset;
   const progress = {
-    format: 'adhy.progress/1', device: 'smoke', seq: w.log.length, created: Date.now(), events: w.log, cards: {}, notes: {}, drafts: {},
+    format: 'adhy.progress/1', device: 'smoke', seq: w.log.length, created: Date.now(), events: beforeNow(w.log, target), cards: {}, notes: {}, drafts: {},
     settings: { theme: 'system', plain: false, clock_offset_days: target - r, worker: 'on', weekly_target: 4, tutor: 'claude-code', reduced_motion: false, course, budgets: {} },
   };
   return { progress, E: w.E, model: c.model, day: target, c };
@@ -54,6 +67,6 @@ export function testDay() {
   target = d + 1; // the day after the last lesson is practised
   w.studyDay(target, { D_day: 120 });
   const plan = planDay({ model: c.model, E: w.E, day: target, D_day: 120, admission: c.admission || null });
-  const progress = { format: 'adhy.progress/1', device: 'smoke', seq: w.log.length, created: Date.now(), events: w.log, cards: {}, notes: {}, drafts: {}, settings: { theme: 'system', plain: false, clock_offset_days: target - today, worker: 'on', weekly_target: 4, tutor: 'claude-code', reduced_motion: false, course: EMB, budgets: {} } };
+  const progress = { format: 'adhy.progress/1', device: 'smoke', seq: w.log.length, created: Date.now(), events: beforeNow(w.log, target), cards: {}, notes: {}, drafts: {}, settings: { theme: 'system', plain: false, clock_offset_days: target - today, worker: 'on', weekly_target: 4, tutor: 'claude-code', reduced_motion: false, course: EMB, budgets: {} } };
   return { progress, plan };
 }

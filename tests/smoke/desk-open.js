@@ -7,7 +7,7 @@ export const LOOKS = ['house', 'code'];
 // Parts that only hold others, or only mark a place: nothing to draw.
 export const PLAIN = ['d-page', 'd-run', 'd-ground', 'd-surface', 'd-where-name', 'd-back', 'd-option', 'd-onward', 'd-rows', 'd-long', 'd-block', 'd-niche-edge', 'd-niche-face', 'd-beside', 'd-spot', 'd-editor', 'd-loop', 'd-prose', 'd-small', 'd-scene', 'd-count', 'd-sun', 'd-soft', 'd-guide', 'd-text', 'd-program', 'd-result', 'd-command', 'd-loop-tip', 'd-loop-arc', 'd-loop-down', 'd-seam',
   'd-way-place', 'd-options', 'd-reply', 'd-step', 'd-step-back', 'd-slip-word', 'd-hand', 'd-code-name', 'd-folder-place', 'd-stage-title', 'd-stage-body', 'd-shell-tab', 'd-sends', 'd-shell-notes', 'd-systems', 'd-system-says', 'd-piece', 'd-way-over', 'd-lead-shut',
-  'd-asked', 'd-answered-says', 'd-visit', 'd-small-drawing', 'd-sort', 'd-faults', 'd-fault', 'd-item-words', 'd-grid', 'd-one-answer', 'd-typed', 'd-says', 'd-scene-rest', 'd-pause', 'd-mem-part', 'd-rest-here']; // a word Python does not know gets the plain colour: a name has it already
+  'd-asked', 'd-answered-says', 'd-visit', 'd-small-drawing', 'd-sort', 'd-faults', 'd-fault', 'd-item-words', 'd-grid', 'd-one-answer', 'd-typed', 'd-says', 'd-scene-rest', 'd-pause', 'd-mem-part', 'd-rest-here', 'd-pages', 'd-good-in']; // a word Python does not know gets the plain colour: a name has it already
 
 export const SIZES = [{ width: 1280, height: 720 }, { width: 1440, height: 900 }];
 

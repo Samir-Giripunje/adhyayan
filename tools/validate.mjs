@@ -12,6 +12,8 @@ import { lint, splitKept } from '../app/core/lint.js';
 import { stockReport, lessonReport, kindCoverage } from '../app/core/stock.js';
 import { lessonCtx } from './inputs.mjs';
 import { benchNames, isFlow } from '../app/core/lesson.js';
+import { wordSteps, isWordProject } from '../app/core/project-steps.js';
+import { isCodeProject } from '../app/core/project.js';
 import { isScreens } from '../app/core/screens.js';
 
 // `local: false` checks only what courses/index.json lists (what pack export and publish share), not the sections in
@@ -37,5 +39,13 @@ export function courseReport(courseId, phases = ['S', 'U', 'T'], { local = true 
     ...Object.keys(bundle.course.placements || {}).sort().flatMap((t) => [...json(at('atlas', 'topics', t)), ...json(at('atlas', 'topics', t, 'sealed'))])];
   const diagramFailures = textFiles.flatMap((f) => diagramSourceIssues(relative(ROOT, f), readFileSync(f, 'utf8')));
   const kinds = kindCoverage(Object.fromEntries(stocked.map((t) => [t.id, [...(bundle.items[t.id] || []), ...Object.values(bundle.sealed[t.id] || {}).flat()]])));
-  return { bundle, schema, results, schemaErrors, blockers, kept, stocked, g1, g1Failures, assetFailures, diagramFailures, kinds, ok: !blockers.length && !schemaErrors.length && !g1Failures.length && !assetFailures.length && !diagramFailures.length };
+  // A project of words is done step by step when each of its steps has an answer of its own (core/project-steps.js);
+  // where one has none, the page is the old one, with one answer for all. A note: nothing is blocked by it.
+  const modes = Object.keys(bundle.course.placements || {}).map((t) => bundle.topics[t]?.mode).filter(Boolean);
+  const notes = Object.entries(bundle.units).flatMap(([id, u]) => {
+    const capstone = u.capstone;
+    const missing = capstone && isWordProject(capstone, isCodeProject(capstone, modes)) ? wordSteps(capstone)?.missing : null;
+    return missing?.length ? [`${id}: the project is one page, not step by step: no answer of its own for step ${missing.join(', ')}`] : [];
+  });
+  return { bundle, schema, notes, results, schemaErrors, blockers, kept, stocked, g1, g1Failures, assetFailures, diagramFailures, kinds, ok: !blockers.length && !schemaErrors.length && !g1Failures.length && !assetFailures.length && !diagramFailures.length };
 }

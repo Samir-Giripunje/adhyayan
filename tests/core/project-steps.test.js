@@ -4,7 +4,9 @@ import assert from 'node:assert/strict';
 import { workLines } from '../../app/core/work.js';
 import { projectIssues } from '../../app/core/stock.js';
 import { validator } from '../../tools/node.mjs';
-import { paragraphs, projectSteps, projectFiles, mdBlocks, projectMove, stepsDone, stepNow, asksWords, partsOf, isWordProject, firstPartName } from '../../app/core/project-steps.js';
+import { paragraphs, projectSteps, projectFiles, mdBlocks, projectMove, stepsDone, stepNow, asksWords, partsOf, isWordProject, firstPartName, wordSteps } from '../../app/core/project-steps.js';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 
 const TASK = `You have built a ticket report. Now build your own.
 
@@ -168,4 +170,43 @@ test('the answer page starts with the part name the task itself uses, or with no
   assert.equal(firstPartName(partsOf('Words.\n\n**Step 1. Draw it.** Do.\n\n**Step 2. Count.**')), 'Step 1');
   assert.equal(firstPartName(partsOf('**Part 1: the path** Do.')), 'Part 1');
   assert.equal(firstPartName(partsOf('**Your numbers** 400 a second.\n\n1. Draw it.')), null);
+});
+
+test('a project of words is cut where its task and its good answer have the same headings', () => {
+  const prompt_md = '**Shop**\n\nThe scene.\n\n**What you know**\n\n- one server\n\n**Step 1. Draw it.** Every box.\n\n**Step 2. Monday: the count**\n\n1. Count.\n\n**If you have time** one more.';
+  const answer_md = 'One good way.\n\n**Step 1: the drawing**\n\nBoxes.\n\n**Step 2. The count, said back.** Four.';
+  const w = wordSteps({ prompt_md, answer_md });
+  assert.equal(w.lead, 'The scene.\n\n**What you know**\n\n- one server');
+  assert.deepEqual(w.steps.map((s) => [s.n, s.title, s.md]), [[1, 'Draw it', 'Every box.'], [2, 'Monday: the count', '1. Count.']]);
+  assert.deepEqual(w.steps.map((s) => s.answer), ['Boxes.', '**Step 2. The count, said back.** Four.'], 'a line that only names the step goes; one with words stays');
+  assert.equal(w.after, '**If you have time** one more.');
+  assert.equal(w.answerLead, 'One good way.', 'the words before the first answer are for the end, never for one step');
+  assert.deepEqual(wordSteps({ prompt_md: prompt_md.replace(/Step/g, 'Part'), answer_md: answer_md.replace(/Step/g, 'Part') }).steps.length, 2);
+  assert.deepEqual(wordSteps({ prompt_md, answer_md: 'One good way.\n\n**Steps 1 and 2.** Both.' }), { missing: [1, 2], steps: null });
+  assert.deepEqual(wordSteps({ prompt_md, answer_md: '**Step 2.** Four.' }), { missing: [1], steps: null });
+  assert.equal(wordSteps({ prompt_md }), null, 'no answer: the one page, as before');
+  assert.equal(wordSteps({ prompt_md: 'Plan it.\n\n1. One.\n2. Two.', answer_md: 'So.' }), null);
+});
+
+// Every project of words in the course folder beside the app, where there is one: nothing of its text is lost in the cut.
+const UNITS = fileURLToPath(new URL('../../../house-content/courses/system-design/units/', import.meta.url));
+test('every real project of words is cut without losing a step or a line', { skip: !existsSync(UNITS) }, () => {
+  const flat = (s) => String(s).replace(/\s+/g, '');
+  let cut = 0;
+  for (const file of readdirSync(UNITS).filter((f) => f.endsWith('.json') && !f.endsWith('.lab.json'))) {
+    const { capstone } = JSON.parse(readFileSync(UNITS + file, 'utf8'));
+    if (!capstone) continue;
+    const w = wordSteps(capstone);
+    if (!w?.steps) continue;
+    cut += 1;
+    const numbers = [...capstone.prompt_md.matchAll(/^\*\*(?:Step|Part) (\d+)\b/gm)].map((m) => Number(m[1]));
+    assert.deepEqual(w.steps.map((s) => s.n), numbers, file);
+    for (const s of w.steps) assert.ok(s.title && s.md && s.answer, `${file} step ${s.n}`);
+    // each paragraph of the task and of the answer stands somewhere on the page
+    for (const [from, to] of [[capstone.prompt_md, [w.lead, w.after, ...w.steps.flatMap((s) => [s.title, s.md])]], [capstone.answer_md, [w.answerLead, w.answerAfter, ...w.steps.map((s) => s.answer)]]]) {
+      const page = flat(to.join(' '));
+      for (const p of paragraphs(from).slice(1)) if (!/^\*\*(Step|Part) \d/.test(p) && p !== '---') assert.ok(page.includes(flat(p)), `${file}: ${p.slice(0, 60)}`);
+    }
+  }
+  assert.ok(cut >= 15, `${cut} projects go step by step`);
 });

@@ -52,7 +52,7 @@ export const NEEDS_APP = { base: '0.1.0', flow: '0.2.0', screens: '0.3.0', asset
 // Anything added for the learner-first lessons: a screen lesson, a code cell, a stepped picture with pauses, the
 // traceback picture, fault toggles, the queue and ring widgets, typed or open turns, system tabs, carried answers.
 const SCREENS_MARKS = [/"screens"\s*:/, /"type"\s*:\s*"(code_cell|systems|carried)"/, /"pauses"\s*:/, /"kind"\s*:\s*"traceback"/,
-  /"faults"\s*:/, /"widget"\s*:\s*"(queue-sim|hash-ring|quorum-boxes|near-cells)"/, /"typed"\s*:\s*true/, /"form"\s*:\s*"open"/];
+  /"faults"\s*:/, /"widget"\s*:\s*"(queue-sim|hash-ring|quorum-boxes|near-cells|shard-boxes)"/, /"typed"\s*:\s*true/, /"form"\s*:\s*"open"/];
 export function needsScreensApp(t) {
   if (!t || typeof t !== 'object') return false;
   const text = JSON.stringify(t);

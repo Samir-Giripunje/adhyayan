@@ -124,7 +124,7 @@ function PaperProgram({ part, item, desk, words }) {
   useFacts(desk, move, { 'data-running': running, 'data-end': end && !text.stale ? end.how : null, 'data-right': fits && !text.stale, 'data-ready': program.ready }, wanted ? 'tab' : move);
   const tabs = [{ id: 'file', name: file, is: 'practice' }, ...givenOf(item).map((g) => ({ id: `given-${g.name}`, name: g.name, is: 'given', g }))];
   const row = html`<${Tabs} tabs=${tabs} shown=${front} wanted=${wanted} onShow=${setFront} />`;
-  const show = res?.rows && end ? res : !play && cases.first;
+  const show = res?.rows?.length && end ? res : !play && cases.first;
   const now = said({ play, stale: text.stale });
   const sentence = text.stale && res?.rows ? { is: 'idle', head: now.head, more: now.more } : show?.head ? { is: res.is, head: res.head, more: fits ? OTHERS : res.lost || res.more } : { is: 'idle', head: ranBefore ? 'You have written it, and it ran' : 'Not run yet', more: ranBefore ? OTHERS : 'These are the values it will be tried with. Run tries them all.' };
   return html`<${Words} ...${words} lit=${lit === 'next'}>

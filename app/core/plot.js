@@ -29,15 +29,22 @@ export function plotModel(params = {}, vals = {}, { w = 800, h = 400 } = {}) {
   const path = (ys) => ys.map((y, i) => (Number.isFinite(y) ? `${i && Number.isFinite(ys[i - 1]) ? 'L' : 'M'}${xOf(xs[i]).toFixed(1)} ${yOf(y).toFixed(1)}` : '')).join('');
   const step = stepOf(X);
   const snap = (x) => +Math.max(X.min, Math.min(X.max, X.min + Math.round((x - X.min) / step) * step)).toFixed(6);
-  const marks = plotMarkers(params).map((m) => (m.axis === 'x'
-    ? { d: `M${xOf(m.at)} ${t}V${b}`, x: xOf(m.at) + (xOf(m.at) > w / 2 ? -7 : 7), y: t + 12, anchor: xOf(m.at) > w / 2 ? 'end' : 'start', label: m.label }
-    : { d: `M${l} ${yOf(m.at)}H${r}`, x: l + 10, y: yOf(m.at) - 7, anchor: 'start', label: m.label }));
   // How far the nearest curve (or the dotted one it was) stays from a line of small type of that width at (x0, base line y).
   const lines = [...now, ...was];
   const gap = (x0, wide, y) => Math.min(...lines.flatMap((ys) => ys.map((v, i) => {
     const x = xOf(xs[i]), c = yOf(v);
     return c == null || x < x0 - 6 || x > x0 + wide + 6 ? Infinity : Math.max(y - 12 - c, c - y - 4, 0);
   })));
+  // A mark's name. A level line's stands over or under it, at the start, the end or between: where no curve strikes it.
+  const marks = plotMarkers(params).map((m) => {
+    if (m.axis === 'x') return { d: `M${xOf(m.at)} ${t}V${b}`, x: xOf(m.at) + (xOf(m.at) > w / 2 ? -7 : 7), y: t + 12, anchor: xOf(m.at) > w / 2 ? 'end' : 'start', label: m.label };
+    const level = yOf(m.at), wide = String(m.label).length * 7.5;
+    const starts = [l + 10, r - 10 - wide, (l + r - wide) / 2, l + (r - l) / 4, l + ((r - l) * 3) / 4 - wide];
+    const ways = [-7, 17].flatMap((d) => starts.map((x0) => ({ x0, y: level + d, free: gap(x0, wide, level + d) })));
+    const best = ways.find((o) => o.free >= 3) || ways.sort((o, u) => u.free - o.free)[0];
+    const at = best.x0 === starts[1] ? { x: r - 10, anchor: 'end' } : { x: best.x0, anchor: 'start' };
+    return { d: `M${l} ${level}H${r}`, ...at, y: best.y, label: m.label };
+  });
   // the points an author named: a ring on the curve, its name and what it is worth on the side with more room, above or below where no curve runs
   const points = plotLabelled(params, vals, amount).map((q) => {
     const x = xOf(q.x), y = yOf(q.y), left = x > (l + r) / 2;

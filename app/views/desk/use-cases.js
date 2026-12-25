@@ -19,7 +19,7 @@ const LOST = 'The rest of the checks could not be loaded, so this does not count
 export function useCases(item, kept = null, { seen = false } = {}) {
   const [res, setRes] = useState(kept);
   const own = item.tests.held;
-  const [first, setFirst] = useState(() => (own ? caseRows({ visible: item.tests.visible }) : null));
+  const [first, setFirst] = useState(() => (own && item.tests.visible.length ? caseRows({ visible: item.tests.visible }) : null));
   const turn = useRef(0);
   const file = taskFile(item);
   const ask = (x) => py.check({ file, prelude: '', given: givenOf(item), starter: programOf(item) || undefined, ...x });
@@ -48,15 +48,18 @@ export function useCases(item, kept = null, { seen = false } = {}) {
     const put = (x) => { if (me === turn.current) setRes({ play, busy: false, ...x }); };
     const { end, code, typed } = play.rec;
     if (end.how !== 'done') return put({ rows: null });
-    put({ busy: true, rows: null });
     const { visible } = item.tests;
-    const held = own || (seen ? [] : await fetchHeldOut(item));
+    // a task may have no check at all: then there is nothing to compare, and a good run is all it asks
+    if (!visible.length && !own?.length && (seen || !item.tests.held_out_ref)) return put({ rows: null, right: true });
+    put({ busy: true, rows: null });
+    const got = own || (seen ? [] : await fetchHeldOut(item)), held = got || [];
     const extra = [casesTest(visible, code), casesTest(held, code, 'adhy-cases-other')].filter(Boolean);
     const r = await ask({ code, tests: [...visible, ...held, ...extra].map(forFile), typed });
     if (r.error && !r.tests?.length) return put({ rows: null, lost: r.error.type === 'RuntimeUnavailable' ? r.error.message : `It ran, but not a second time for the checks: ${r.error.message}` });
     const told = (id) => readCases(r.tests.find((t) => t.id === id));
-    const x = caseRows({ visible, held, results: r.tests, told: told('adhy-cases'), toldHeld: told('adhy-cases-other'), sure: !!own });
-    return put({ ...x, lost: !own && !seen && !held.length && x.rows.every((y) => y.is === 'ok') ? LOST : null });
+    const x = caseRows({ visible, held, results: r.tests, told: told('adhy-cases'), toldHeld: told('adhy-cases-other'), sure: !!own || (!!got && !item.tests.held_out_ref) });
+    // nothing to set side by side: what the program printed stays on the desk
+    return put({ ...x, rows: x.rows.length ? x.rows : null, lost: !got && x.rows.every((y) => y.is === 'ok') ? LOST : null });
   }
   return { res, first, look };
 }

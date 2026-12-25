@@ -144,6 +144,9 @@
   .d-curve[data-series="2"] { --c: var(--series-2); }
   .d-curve[data-series="3"] { --c: var(--series-3); }
   .d-curve[data-series="4"] { --c: var(--series-4); }
+  /* a number set by hand: its name over it, so that a long one has the whole column, then − it + in one line */
+  .d-page .d-handle[data-by] { grid-template-columns: minmax(0, 1fr); align-content: start; }
+  .d-handle[data-by] .d-by-row { justify-self: start; white-space: nowrap; }
   .d-worth, .d-handles { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
   .d-handle { position: relative; display: grid; grid-template-columns: 1fr auto; align-items: baseline; }
   .d-handle-name { justify-self: start; }
@@ -152,7 +155,7 @@
   .d-handle-stops { display: flex; justify-content: space-between; }
   .d-handle-stops i { width: 0; display: grid; justify-content: center; font-style: normal; font-variant-numeric: tabular-nums; }
   .d-by-row { display: inline-flex; align-items: center; }
-  .d-page .d-by-row output { min-width: 3.2ch; text-align: center; }
+  .d-page .d-by-row output { min-width: 3.2ch; padding-inline: 6px; text-align: center; }
   .d-by { display: inline-grid; place-items: center; }
   .d-graph[data-kind="queue"] svg { cursor: default; }
   .d-tool-answer { display: flex; align-items: center; }
@@ -192,7 +195,8 @@
   .d-pad li { height: var(--row); display: flex; align-items: center; justify-content: flex-end; }
   .d-pad-sum { pointer-events: auto; font-variant-numeric: tabular-nums; }
   .d-page .d-picture[data-large] { inset: 0; z-index: var(--z-popover); }
-  .d-drawing .dg-heads { top: 0; }
+  /* the names that stay: their boxes against the top edge of the drawing, so that its own row never shows above them */
+  .d-drawing .dg-heads { top: calc(-1 * (var(--drawing-pad, 0px) + var(--dg-lift, 0px))); }
   .d-drawing .tb { width: 100%; align-self: start; }
   .d-listing code { white-space: pre-wrap; overflow-wrap: anywhere; }
   .d-mem { display: block; overflow: visible; }
@@ -217,6 +221,23 @@
   .d-write[data-beside] { display: block; overflow: auto; }
   .d-page .d-write > .d-lines { flex: 1; min-height: 120px; resize: none; }
   .d-write > .d-ways { flex: none; }
+  /* a project of words, step by step (views/desk/project-walk.js): the way over the words, his page and the good answer */
+  .d-route { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; padding: 8px 12px; }
+  .d-route ol { display: flex; flex-wrap: wrap; gap: 2px; margin: 0; padding: 0; list-style: none; }
+  .d-route button { display: flex; align-items: center; gap: 7px; white-space: nowrap; }
+  .d-route b { display: grid; place-items: center; width: 28px; height: 28px; }
+  .d-route-end:last-child { margin-left: auto; }
+  .d-page[data-walk] .d-foot .d-quiet { gap: 6px; white-space: nowrap; }
+  .d-page .d-write.d-pages { overflow: hidden; }
+  .d-page .d-write.d-pages[data-compares] > .d-lines { flex: 0 1 auto; field-sizing: content; min-height: 96px; max-height: 38%; }
+  .d-good-in { flex: 1 1 0; min-height: 0; overflow: auto; margin-top: 12px; }
+  .d-good > * { max-width: 720px; }
+  .d-good header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .d-fold-row { flex: none; margin-top: 10px; }
+  .d-to-asks { flex: none; display: flex; justify-content: flex-end; margin: 0; padding: 4px 16px 6px; }
+  .d-whole { margin-bottom: 26px; }
+  .d-answers-name .d-copy-all, .d-answers-name .d-earlier { margin-left: 12px; }
+  .d-answers-name .d-copy-all { margin-left: auto; margin-right: 10px; }
   .d-typed input { min-width: 0; }
   .d-sure { display: flex; flex-wrap: wrap; gap: 8px; }
   .d-page .d-sure .d-option { width: auto; margin: 0; }
@@ -359,8 +380,17 @@
 @layer looks {
   .d-page details.d-last-time > summary { display: flex; align-items: center; gap: 9px; cursor: pointer; list-style: none; }
   .d-page details.d-last-time > summary::-webkit-details-marker { display: none; }
-  .d-page details.d-last-time > summary::before { content: '▸'; color: var(--ink-3); transition: rotate var(--soft); }
-  .d-page details.d-last-time[open] > summary::before { rotate: 90deg; }
+  /* a chevron drawn in lines: the character ▸ came out so small in the faces of both looks that it read as a stray dot */
+  .d-page details.d-last-time > summary::before { content: ''; flex: none; width: 8px; height: 8px; margin-inline: 1px 3px; border: solid var(--ink-2); border-width: 2px 2px 0 0; rotate: 45deg; transition: rotate var(--soft); }
+  .d-page details.d-last-time[open] > summary::before { rotate: 135deg; }
   .d-page details.d-last-time > summary h2 { margin: 0; }
   .d-page details.d-last-time[open] > summary { margin-bottom: 8px; }
+}
+
+/* the way from the words to what stands on the right: a note in the margin of the text, never a heading */
+@layer looks {
+  :root[data-look] .d-page .d-over.d-over { font-size: var(--fs-small); font-weight: var(--fw-regular); color: var(--text-2); }
+}
+@layer looks {
+  :root[data-look] .d-page .d-up[data-bare] > span { display: none; }
 }

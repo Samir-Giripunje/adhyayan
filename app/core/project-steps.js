@@ -4,6 +4,7 @@
 import { validPath, folderList, lessonPath } from './files.js';
 import { fenceWords } from './codekind.js';
 import { parseFlowchart, diagramWords } from './mermaid.js';
+import { projectText } from './project.js';
 
 // The paragraphs of a text. A fence is never cut, whatever stands in it; one that begins at the margin is a paragraph of
 // its own, with or without an empty line around it.
@@ -179,3 +180,49 @@ export function partsOf(md) {
 
 // How the task numbers its own parts ("Part 1", "Step 1"), for the first line of the answer page; null when it does not.
 export const firstPartName = (parts) => parts.map((p) => /^(Part|Step|Task|Stage)\s+\d+/i.exec(p.head || '')?.[0]).find(Boolean) || null;
+
+// A project of words goes step by step when its task and its good answer are both cut at the same headings,
+// **Step N. Title** or **Part N. Title**: he writes under one step, compares with that step's answer only, and goes on.
+const WORD_STEP = /^\*\*(?:Step|Part) (\d+)(?![\d\w])[.:]?\s*([^*\n]*?)\*\*\s*/;
+const EXTRA = /^\*\*If (you|there)\b/; // "If you have time": not a step's, it stands at the end
+
+// → { lead, chunks: [{ n, title, md }], after }
+function cutWords(md) {
+  const parts = paragraphs(md).filter((p) => p !== '---');
+  const lead = [];
+  const chunks = [];
+  const after = [];
+  for (const p of parts) {
+    const head = WORD_STEP.exec(p);
+    if (head && !after.length) {
+      const rest = p.slice(head[0].length).trim();
+      const first = head[2] ? null : named(rest);
+      chunks.push({ n: Number(head[1]), title: bare(head[2]) || first?.title || `Step ${head[1]}`, own: first ? first.rest : rest, head: p, md: [first ? first.rest : rest].filter(Boolean) });
+    } else if (after.length || (chunks.length && EXTRA.test(p))) after.push(p);
+    else if (chunks.length) chunks.at(-1).md.push(p);
+    else lead.push(p);
+  }
+  return { lead: lead.join('\n\n'), chunks, after: after.join('\n\n') };
+}
+
+// → { steps: [{ n, title, md, answer }], lead, after, answerLead, answerAfter } or null: the page has one answer for it all.
+// missing: the numbers of the steps that have no answer of their own (only when the task is cut in steps and there is one).
+export function wordSteps(capstone) {
+  const task = cutWords(projectText(capstone).task);
+  const numbers = task.chunks.map((c) => c.n);
+  if (task.chunks.length < 2 || numbers.some((n, i) => i && n <= numbers[i - 1]) || !String(capstone?.answer_md || '').trim()) return null;
+  const answer = cutWords(capstone.answer_md);
+  const of = new Map(answer.chunks.map((c) => [c.n, c]));
+  const missing = numbers.filter((n) => !of.has(n));
+  const sound = !missing.length && answer.chunks.map((c) => c.n).join() === numbers.join();
+  if (!sound) return { missing: missing.length ? missing : numbers, steps: null };
+  return {
+    missing: [],
+    lead: task.lead, after: task.after, answerLead: answer.lead, answerAfter: answer.after,
+    steps: task.chunks.map((c) => {
+      const good = of.get(c.n);
+      // (a heading with words of its own behind it stays as it is written; a line that only names the step goes)
+      return { n: c.n, title: c.title, md: c.md.join('\n\n'), answer: [...(good.own ? [good.head] : []), ...good.md.slice(good.own ? 1 : 0)].join('\n\n') };
+    }),
+  };
+}

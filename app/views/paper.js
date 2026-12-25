@@ -16,11 +16,11 @@ const plain = (m) => (m && !/^(assertion failed|It should be true that)/.test(m)
 // Runs a task's every check on a text, as hand-in does: { unavailable } when Python could not run at all, else whether
 // it passed, each check's name, result and advice, and what stopped the program.
 export async function checkCode(item, text) {
-  const held = await fetchHeldOut(item);
+  const got = await fetchHeldOut(item), held = got || [];
   const all = [...item.tests.visible, ...held];
   const r = await runPython({ prelude: '', code: text, tests: all, file: practiceFile(item), given: givenOf(item), run: programOf(item) });
   const type = r.error?.type;
-  if (type === 'HarnessError' || type === 'RuntimeUnavailable' || (!held.length && !type)) return { unavailable: true, run: r, tests: all };
+  if (type === 'HarnessError' || type === 'RuntimeUnavailable' || ((!got || !all.length) && !type)) return { unavailable: true, run: r, tests: all };
   const checks = all.map((t) => { const x = r.tests.find((y) => y.id === t.id), stopped = !x?.passed && stoppedIn(x) && !checkStopped(x); if (checkStopped(x) && !x.passed) return { name: t.name, shown: item.tests.visible.some((v) => v.id === t.id), passed: false, said: '', why: t.fail_md || checkSaid(x) }; return { name: t.name, shown: item.tests.visible.some((v) => v.id === t.id), passed: !!x?.passed && !r.error, said: x?.passed || stopped ? '' : plain(x?.message), why: x?.passed || stopped ? '' : t.fail_md || plain(x?.message) || '', ...(stopped ? { raised: x.raised || null, said: '' } : {}) }; });
   const stop = r.error ? { type: r.error.type, message: r.error.message, line: r.error.line ?? null } : null;
   return { correct: !r.error && all.length > 0 && checks.every((c) => c.passed), checks, error: stop ? `${stop.type}: ${stop.message}` : null, stop, run: r, tests: all };

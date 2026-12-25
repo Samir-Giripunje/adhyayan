@@ -1,0 +1,11 @@
+{ "type": "visual", "id": "v-three-rules", "widget": "shard-boxes", "title": "The same ten accounts, three rules", "goal_md": "Switch the rule and watch each account move to its shard. Then ask for some accounts.", "alt": "Ten accounts, 101 to 110, as chips in six boxes, the shards. A switch places them by range, by a hash or with a directory, and questions show how many shards are asked.",
+  "params": { "boxes": ["1", "2", "3", "4", "5", "6"],
+    "chips": ["101", "102", "103", "104", {"id": "105", "note": "Harbour"}, "106", "107", "108", "109", "110"],
+    "rules": [
+      {"id": "range", "label": "By range", "how": "Runs of neighbouring numbers, two accounts to a shard.", "without": ["6"], "holds": {"1": ["101", "102"], "2": ["103", "104"], "3": ["105", "106"], "4": ["107", "108"], "5": ["109", "110"]}},
+      {"id": "hash", "label": "By hash", "how": "A sum on the account number picks the shard. (These results are made up.)", "without": ["6"], "holds": {"1": ["102", "108"], "2": ["104", "106"], "3": ["101", "110"], "4": ["105", "109"], "5": ["103", "107"]}},
+      {"id": "directory", "label": "With a directory", "how": "A list says where each account is. Harbour has been moved to a new shard 6.", "holds": {"1": ["101", "106"], "2": ["103", "108"], "3": ["102"], "4": ["107", "110"], "5": ["104", "109"], "6": ["105"]}} ],
+    "questions": [{"id": "span", "label": "Accounts 101 to 104", "chips": ["101", "102", "103", "104"]}, {"id": "harbour", "label": "Harbour’s lines", "chips": ["105"]}] },
+  "tasks": [
+    {"id": "t-span", "prompt": "Ask for **accounts 101 to 104** under all three rules. Which asks the fewest shards?", "when": {"all": [{"var": "question", "op": "==", "value": "span"}, {"var": "tried", "op": ">=", "value": 3}]}, "aha_md": "By range they are neighbours, so 2 shards answer. The hash and this directory scatter them over 4."},
+    {"id": "t-harbour", "prompt": "Ask for **Harbour’s lines** and find the rule where Harbour shares its shard with nobody.", "when": {"all": [{"var": "question", "op": "==", "value": "harbour"}, {"var": "alone", "op": "==", "value": 1}]}, "aha_md": "Only the directory can promise that: you choose the line, the sum does not."} ] }
