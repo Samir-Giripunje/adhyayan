@@ -202,7 +202,7 @@ export const voice = {
     const p = unit.project ? (unit.project.state === 'done' ? ' The project is done.' : ' The project waits for you.') : '';
     if (unit.done) return `All ${unit.total} lessons ran.${p}`;
     if (unit.lit || unit.half) return `${unit.lit} of ${plural(unit.total, 'lesson')} done${unit.half ? `, ${numberWord(unit.half)} half way` : ''}.${p}`;
-    return `${cap(numberWord(unit.total))} ${unit.total === 1 ? 'lesson' : 'lessons'}, then practice${unit.project ? ', a project' : ''} and a test. Nothing here has run yet.`;
+    return `${cap(numberWord(unit.total))} ${unit.total === 1 ? 'lesson' : 'lessons'}, then practice${unit.project ? (unit.test === 'none' ? ' and a project' : ', a project') : ''}${unit.test === 'none' ? '' : ' and a test'}. Nothing here has run yet.`;
   },
   away: (here) => `You are reading ahead. You stand in unit ${here.n}, ${here.title}.`,
   awayKey: 'Back to where you are',

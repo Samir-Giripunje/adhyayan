@@ -174,9 +174,10 @@ export function coursePath(model, E, current = null, acts = []) {
   const levels = levelsOf(model).map((l) => {
     const units = l.units.filter((u) => model.units[u]?.route.length).map((u) => {
       const topics = model.units[u].route.filter((id) => model.info[id]).map((id) => ({ id, title: model.info[id].title, n: lessonNumber(model, id), state: id === cur ? 'current' : done.has(id) ? 'done' : 'todo', unwritten: !model.info[id].stocked, min: model.info[id].est_min || null, ...(model.info[id].short ? { short: true } : {}) }));
-      const test = unitTest(model, E, u);
+      // 'none': the unit has no test, and the path has no step for one
+      const test = model.units[u].test === false ? 'none' : unitTest(model, E, u);
       const project = model.units[u].project ? [{ type: 'project', id: u, title: model.units[u].project, state: projectState(E, model.id, u) }] : [];
-      const nodes = [...topics.flatMap((t) => [{ type: 'lesson', ...t }, ...here('topic', t.id)]), ...project, { type: 'test', id: `test-${u}`, state: test }, ...here('unit', u), ...here('stage', null, u)];
+      const nodes = [...topics.flatMap((t) => [{ type: 'lesson', ...t }, ...here('topic', t.id)]), ...project, ...(test === 'none' ? [] : [{ type: 'test', id: `test-${u}`, state: test }]), ...here('unit', u), ...here('stage', null, u)];
       return { id: u, title: model.units[u].title, topics, test, nodes, more: moreIn(model, u) };
     });
     const topics = units.flatMap((u) => u.topics);

@@ -351,14 +351,14 @@ function endOfUnit(courseId, model, E, topics) {
     && html`<p data-testid="unit-extra">Extra, if you like: <a href=${`#/c/${courseId}/t/${end.extra}`}>${model.info[end.extra].title}</a>. The unit and its test do without it.</p>`;
   const lessons = `All ${unit.route.length} lessons of ${unit.title} are done.`;
   if (end.mixed) {
-    return { ways: [wayTo(courseId, 'Start the mixed practice', `#/practice/halfway/${uid}`, 'unit-mixed')], says: [html`<p data-testid="unit-end">${lessons} Next comes a mixed practice on them${end.project && end.project !== 'done' ? ', then the project' : ''}, and after a night’s sleep the unit test.</p>`, extra] };
+    return { ways: [wayTo(courseId, 'Start the mixed practice', `#/practice/halfway/${uid}`, 'unit-mixed')], says: [html`<p data-testid="unit-end">${lessons} Next comes a mixed practice on them${end.project && end.project !== 'done' ? ', then the project' : ''}${unit.test ? ', and after a night’s sleep the unit test' : ''}.</p>`, extra] };
   }
   if (end.project === 'todo') {
     const p = projectPitch(getContent().courses.courses[courseId].units[uid].capstone, unit.title);
     const later = () => { emit('project.later', { course: courseId, unit: uid, on: true }); go(courseId, `#/next/${courseId}`); };
     return {
       ways: [wayTo(courseId, 'Start the project', `#/c/${courseId}/u/${uid}/project`, 'unit-project'), { words: 'Later', href: `#/next/${courseId}`, testid: 'unit-project-later', onClick: (e) => { e.preventDefault(); later(); } }],
-      says: [html`<p data-testid="unit-end">${lessons} Next is the project, <b>${p.title}</b>. <${Md} inline src=${`${p.what} ${p.long}`} /></p>`, html`<p class="d-soft">Then, after a night’s sleep, the unit test. “Later” moves on; the project stays open for you.</p>`, extra],
+      says: [html`<p data-testid="unit-end">${lessons} Next is the project, <b>${p.title}</b>. <${Md} inline src=${`${p.what} ${p.long}`} /></p>`, html`<p class="d-soft">${unit.test ? 'Then, after a night’s sleep, the unit test. ' : ''}“Later” moves on; the project stays open for you.</p>`, extra],
     };
   }
   return extra ? { says: [extra] } : null;

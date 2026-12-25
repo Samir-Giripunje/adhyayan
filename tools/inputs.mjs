@@ -96,7 +96,7 @@ export function lessonCtx(topicId, courseId) {
   if (!courseId) return visual;
   const ctx = courseContext(courseId);
   const u = ctx.unit(ctx.unitOf(topicId));
-  return { bench: benchNames(u), caseStudy: !!u?.case_study, ...visual };
+  return { bench: benchNames(u), caseStudy: !!u?.case_study, noTest: u?.test === false, ...visual };
 }
 
 // The course a topic is placed in (the first listed in courses/index.json), or null.

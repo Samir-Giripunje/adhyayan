@@ -10,6 +10,7 @@ import { besideIssues } from './desk-layout.js';
 import { isScreens, screenShaped, SCREEN_TOPIC, sittingRecaps, FORMATS, FORMAT_IDS, SCREEN_CAPS, SCREEN_BLOCKS, SCREEN_LAYOUTS, SYSTEMS, LEARNER_SYSTEMS, covers, screenSlug, sittingsOf, sittingAt, formatAdvice, SCREEN_SANITY, screenParts, screenWords, revealIssues, carriedTurns, screenBlocks, screensText } from './screens.js';
 import { isWorkScreen, hasProgram, sendsLines } from './work.js';
 import { checkVisual } from './vstate.js';
+import { roundIssues, reviewIssues, roundsIn, roundText } from './round.js';
 
 // exit: the exit ticket's size as a range [fewest, most], so a design's exit ticket is neither padded nor cut to fit.
 export const QUOTA = {
@@ -128,7 +129,8 @@ function unitTestChecks(topic, items, sealed) {
   return out;
 }
 
-export function stockReport(topic, items, sealed, profiles) {
+// noTest: the topic's unit has no test ("test": false), so nothing is asked of the two forms of one.
+export function stockReport(topic, items, sealed, profiles, { noTest = false } = {}) {
   const q = QUOTA[sizeKey(topic)];
   const mode = topic.mode || topic.mode_hint;
   // what Practice serves (app/core/assemble.js): set items, code tasks and written answers too
@@ -155,11 +157,13 @@ export function stockReport(topic, items, sealed, profiles) {
     counted('practice', practice.length > 0, byLevel.some((n, i) => n < q.practice[i]), `L1/L2/L3 ${byLevel.join('/')} (usual ${q.practice.join('/')})`),
     counted('kinds', true, kinds.size < 4, `${kinds.size} kinds in practice: ${[...kinds].sort().join(', ')}`),
     counted('exit', exitIds.length > 0 && exits.every((x) => x && x.use === 'exit'), exitIds.length < q.exit[0] || exitIds.length > q.exit[1] || exits.some((x) => x?.level > exitTop), `${exitIds.length} exit items (usual ${exitSpan(q.exit)}, L1–L${exitTop}, use exit)`),
-    contractCheck('form-A', A, topic, need, mode === 'code' ? {} : {}),
-    contractCheck('form-B', B, topic, need),
-    ...unitTestChecks(topic, items, sealed),
-    check('forms-disjoint', !shared.length, shared.length ? `shared: ${shared.join(', ')}` : 'A ∩ B = ∅'),
-    ...(mode === 'code' ? [check('lab-check', labA.length >= 1 && labB.length >= 1 && [...labA, ...labB].every((x) => x.class === 'code'), `${labA.length} + ${labB.length} held-out code items`)] : []),
+    ...(noTest ? [] : [
+      contractCheck('form-A', A, topic, need, mode === 'code' ? {} : {}),
+      contractCheck('form-B', B, topic, need),
+      ...unitTestChecks(topic, items, sealed),
+      check('forms-disjoint', !shared.length, shared.length ? `shared: ${shared.join(', ')}` : 'A ∩ B = ∅'),
+    ]),
+    ...(mode === 'code' && !noTest ? [check('lab-check', labA.length >= 1 && labB.length >= 1 && [...labA, ...labB].every((x) => x.class === 'code'), `${labA.length} + ${labB.length} held-out code items`)] : []),
     transfer.length ? contractCheck('transfer', transfer.filter((x) => x.use === 'transfer'), topic, retained, mode === 'code' ? { code: 1 } : {}) : check('transfer', true, 'transfer pool queued (P2: stocked when the topic is first proven, §11.3)'),
     check('families', !formFamilyClash.length, formFamilyClash.length ? `sealed items share a practice family: ${formFamilyClash.join(', ')}` : 'sealed families unseen in practice'),
     check('ids', new Set(ids).size === ids.length && all.every((x) => x.topic === topic.id), new Set(ids).size === ids.length ? 'unique, topic-bound' : 'duplicate ids'),
@@ -220,6 +224,7 @@ function flowBlockText(b) {
   if (b.type === 'code') return mdText(b.caption_md);
   if (b.type === 'systems') return (b.variants || []).flatMap((v) => [mdText(v.md), ...(v.blocks || []).map(flowBlockText)]).join(' ');
   if (b.type === 'carried') return mdText(b.title);
+  if (b.type === 'round' || b.type === 'round-review') return roundText(b);
   if (b.type === 'steps') return (b.items || []).map((x) => mdText(x.md)).join(' ');
   if (b.type === 'code_cell') return [b.goal_md, b.caption_md, ...(b.hints || []), b.success_md, ...givenOf(b).map((g) => g.note_md)].map(mdText).join(' ');
   return [b.title, b.md, b.caption_md, b.alt, b.goal_md].map(mdText).join(' ');
@@ -746,6 +751,11 @@ export function screenChecks(topic, { bench = [], caseStudy = false } = {}) {
       if (b.type === 'code_cell') screenIssues.push(...cellIssues(b, { once: onceIds(bs) }).map((m) => `${bw}: ${m}`));
       if (b.type === 'callout' && words(`${b.title || ''} ${mdText(b.md)}`) > C.md) screenIssues.push(`${bw}: the callout is over ${C.md} words`);
       if (b.type === 'systems') screenIssues.push(...systemsIssues(b).map((m) => `${bw}: ${m}`));
+      if (b.type === 'round') {
+        screenIssues.push(...roundIssues(b).map((m) => `${bw}: ${m}`));
+        if (b.id && roundsIn(topic).filter((r) => r.id === b.id).length > 1) screenIssues.push(`${bw}: two rounds have the id ${b.id}`);
+      }
+      if (b.type === 'round-review') screenIssues.push(...reviewIssues(b, roundsIn({ screens: screens.slice(0, i + 1) })).map((m) => `${bw}: ${m}`));
       if (b.type === 'carried') {
         const want = Array.isArray(b.turns) ? b.turns : [];
         if (!within(want.length, C.carried_turns)) screenIssues.push(`${bw}: a carried block lists ${want.length} turns (${span(C.carried_turns)})`);

@@ -24,7 +24,7 @@ export function courseReport(courseId, phases = ['S', 'U', 'T'], { local = true 
   const stocked = phases.includes('T') ? Object.values(bundle.topics).filter((t) => t.status === 'stocked') : [];
   const lessons = phases.includes('T') ? Object.values(bundle.topics).filter((t) => t.status === 'stocked' || (t.status === 'drafted' && (isFlow(t) || isScreens(t)))) : [];
   const unitOf = (t) => bundle.units[bundle.course.placements[t.id]?.unit];
-  const g1 = lessons.map((t) => ({ topic: t.id, checks: [...(t.status === 'stocked' ? stockReport(t, bundle.items[t.id] || [], bundle.sealed[t.id] || {}, bundle.profiles) : []), ...lessonReport(t, { ...lessonCtx(t.id, courseId), bench: benchNames(unitOf(t)), caseStudy: !!unitOf(t)?.case_study })] }));
+  const g1 = lessons.map((t) => ({ topic: t.id, checks: [...(t.status === 'stocked' ? stockReport(t, bundle.items[t.id] || [], bundle.sealed[t.id] || {}, bundle.profiles, { noTest: unitOf(t)?.test === false }) : []), ...lessonReport(t, { ...lessonCtx(t.id, courseId), bench: benchNames(unitOf(t)), caseStudy: !!unitOf(t)?.case_study })] }));
   const g1Failures = g1.flatMap((g) => g.checks.filter((c) => !c.ok).map((c) => `${g.topic} ${c.id}: ${c.detail}`));
   // Every picture a placed lesson shows (any status) is in atlas/assets/, within the size cap and what its name says:
   // it travels in the course file (bridge/pack.mjs), and pack export refuses the course otherwise.

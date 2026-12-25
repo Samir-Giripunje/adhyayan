@@ -1,0 +1,28 @@
+/* A round in Code: a quiet terminal late at night. A faint grid, a prompt's cursor. When the interviewer speaks, a lime
+   line runs down the left edge and round the window, and the cursor wakes up. */
+@layer looks {
+  :root[data-look="code"] .rd-room { background: var(--ground); }
+  :root[data-look="code"] .rd-ground { background-image: radial-gradient(var(--line) 1px, transparent 1.4px); background-size: 28px 28px; -webkit-mask-image: radial-gradient(120% 100% at 50% 40%, transparent 30%, #000); mask-image: radial-gradient(120% 100% at 50% 40%, transparent 30%, #000); }
+  :root[data-look="code"] .rd-lamp { display: none; }
+  :root[data-look="code"] .rd-window { right: 4vw; top: 14vh; width: 14px; height: 28px; background: var(--key-2); opacity: .35; }
+  :root[data-look="code"] .rd-room[data-fresh] .rd-window { opacity: 1; animation: code-blink 1s steps(1) 8; }
+
+  :root[data-look="code"] .rd-card { background: var(--panel); border: 1px solid var(--line); border-left: 4px solid var(--line-2); border-radius: var(--r-panel); }
+  :root[data-look="code"] .rd-room[data-fresh] .rd-card { border-left-color: var(--key); animation: code-arrive var(--fly) steps(6); }
+  :root[data-look="code"] .rd-when { font-family: var(--mono); }
+  :root[data-look="code"] .rd-card .rd-when::before { content: '> '; }
+  :root[data-look="code"] .rd-clock { color: var(--text-3); }
+  :root[data-look="code"] .rd-stepline li { font-family: var(--mono); text-align: left; }
+  :root[data-look="code"] .rd-stepline li[data-is="here"] { font-size: var(--fs-ui); }
+  :root[data-look="code"] .rd-stepline li[data-is="here"]::before { content: '▸ '; color: var(--mark); }
+  :root[data-look="code"] .rd-big { font-family: var(--mono); }
+  :root[data-look="code"] .rd-signal { border: 2px solid var(--key-2); opacity: 0; animation: code-frame 2.4s ease-in-out 2; }
+  :root[data-look="code"] .rd-signal::before { content: ''; position: absolute; left: 0; top: 0; width: 12px; height: 34vh; background: linear-gradient(transparent, var(--key)); animation: code-run 1.6s cubic-bezier(.4, 0, .6, 1) 2 both; }
+
+  :root[data-look="code"] .rd-reading li { border-left-color: var(--line-2); }
+  :root[data-look="code"] .rd-reading .rd-when::before { content: '> '; }
+}
+@keyframes code-frame { 0% { opacity: 0; } 30% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes code-run { from { transform: translateY(-34vh); } to { transform: translateY(100vh); } }
+@keyframes code-blink { 0% { opacity: 1; } 50% { opacity: 0; } }
+@keyframes code-arrive { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }

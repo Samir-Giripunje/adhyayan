@@ -53,6 +53,9 @@
     --fs-3xl: clamp(1.75rem, 1.5rem + 1vw, 2rem);
     --fs-4xl: clamp(2rem, 1.6rem + 1.6vw, 2.5rem);
     --tr-caps: .08em; --tr-tight: -.02em;
+    /* the interviewer's words in a round, to be read from an arm's length and more: by how much there is to read */
+    --fs-roomshort: clamp(1.75rem, min(2.5vw, 4.4vh), 2.5rem); --fs-roommid: clamp(1.625rem, min(2.1vw, 3.7vh), 2.125rem);
+    --fs-roomlong: clamp(1.375rem, min(1.75vw, 3vh), 1.75rem); --fs-roomtable: clamp(1rem, min(1.3vw, 2.1vh), 1.3125rem);
     --fw-regular: 400; --fw-medium: 500; --fw-semibold: 600; --fw-bold: 700;
 
     /* ── space: a 4 px base (half steps below 12) ─────────────────────────────────────────────── */

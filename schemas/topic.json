@@ -535,6 +535,12 @@
                 },
                 {
                   "$ref": "https://strata.local/schemas/topic-schema.json#/$defs/block_steps"
+                },
+                {
+                  "$ref": "https://strata.local/schemas/topic-schema.json#/$defs/block_round"
+                },
+                {
+                  "$ref": "https://strata.local/schemas/topic-schema.json#/$defs/block_round_review"
                 }
               ]
             }

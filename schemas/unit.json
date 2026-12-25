@@ -230,6 +230,10 @@
         "$ref": "https://strata.local/schemas/topic-schema.json#/$defs/caseStudy"
       }
     },
+    "test": {
+      "type": "boolean",
+      "description": "false: this unit has no test (its mock interviews are the test). No test is planned, promised or asked for by the gates; everything else holds."
+    },
     "tests": {
       "type": "object",
       "properties": {

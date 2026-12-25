@@ -146,6 +146,7 @@ export function unitTestEntries(model, E, uid) {
 }
 
 export function unitObligation(model, E, uid, due) {
+  if (model.units[uid].test === false) return null;
   const ob = `unit:${uid}`;
   const entries = unitTestEntries(model, E, uid);
   if (!entries.some((e) => e.qualification === 'concept')) return null;
@@ -156,7 +157,7 @@ export function lastUnitTestDay(model, E) {
   let last = null;
   for (const uid of model.unitOrder) {
     const u = model.units[uid];
-    if (!u.route.length) continue;
+    if (!u.route.length || u.test === false) continue;
     const allClaimed = u.route.every((id) => claimedOrKept(E.topics[id]));
     if (allClaimed) continue;
     const ps = papersFor(E, `unit:${uid}`).filter(handedIn);
@@ -323,7 +324,7 @@ function recallClass(model, E, d, slotWd, study, busy, notes) {
     if (!s.exam || s.last) continue;
     const ob = `stage:${s.id}`;
     if (busy.has(ob) || papersFor(E, ob).length) continue;
-    const tested = s.units.every((u) => !model.units[u].route.length || model.units[u].route.every((id) => claimedOrKept(E.topics[id])) || unitHasTest(model, E, u));
+    const tested = s.units.every((u) => !model.units[u].route.length || model.units[u].route.every((id) => claimedOrKept(E.topics[id])) || (model.units[u].test === false && model.units[u].route.every((id) => E.topics[id]?.practicedDay != null)) || unitHasTest(model, E, u));
     if (!tested) continue;
     const tests = s.units.flatMap((u) => papersFor(E, `unit:${u}`).filter(handedIn).map((p) => p.doneDay));
     if (!tests.length) continue;

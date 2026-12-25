@@ -62,7 +62,7 @@ export function courseStory({ model, E, path, next = null, review = null, title 
     const half = lessons.filter((l) => l.lamp === 0.5).length;
     const hasProject = !!projectName;
     const pstate = hasProject ? project(u) : null;
-    const tstate = has ? test(u) : 'todo';
+    const tstate = model.units[u].test === false ? 'none' : has ? test(u) : 'todo';
     return {
       id: u,
       n: i + 1,
@@ -80,7 +80,7 @@ export function courseStory({ model, E, path, next = null, review = null, title 
   });
   const byId = Object.fromEntries(units.map((u) => [u.id, u]));
   const stages = model.stages.map((s, i) => ({ id: s.id, n: i + 1, title: names[s.id] || s.title || '', units: s.units.map((u) => byId[u]).filter(Boolean) }))
-    .map((s) => ({ ...s, passed: s.units.length > 0 && s.units.every((u) => u.test === 'passed') }));
+    .map((s) => ({ ...s, passed: s.units.length > 0 && s.units.every((u) => u.test === 'passed' || (u.test === 'none' && u.done)) }));
   const current = at && byId[at.unit] ? at : null;
   const here = current ? byId[current.unit] : units.find((u) => !u.done && u.lessons.length) || units[units.length - 1] || null;
   // Where the lamp stands among the rooms: at what is next, or else at the first lesson of this unit still to be lit.
@@ -98,7 +98,7 @@ export function roomLamps(unit, count) {
   if (!unit || count <= 0) return [];
   const n = unit.lessons.length;
   // a unit with no project has no lamp that only a project could light: its room fills as the unit goes on
-  if (count === n + 2 && unit.project) return [...unit.lessons.map((l) => l.lamp), unit.project.state === 'done' ? 1 : 0, unit.test === 'passed' ? 1 : 0];
+  if (count === n + 2 && unit.project) return [...unit.lessons.map((l) => l.lamp), unit.project.state === 'done' ? 1 : 0, unit.test === 'passed' || (unit.test === 'none' && unit.done) ? 1 : 0];
   const share = n ? (unit.lit + unit.half / 2) / n : 0;
   return Array.from({ length: count }, (_, i) => {
     const got = share * count - i;
