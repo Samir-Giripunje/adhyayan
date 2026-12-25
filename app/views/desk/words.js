@@ -7,13 +7,15 @@ import { codeHtml, pyLines, esc, breakable } from '../../core/codehtml.js';
 import { kindOf, blockKind, joinsAbove, kindLabel, copyText } from '../../core/codekind.js';
 import { folds, foldSummary } from '../../core/cell.js';
 import { SYSTEMS, LEARNER_SYSTEMS, covers, variantFor, mySystem } from '../../core/screens.js';
+import { speakers } from '../../core/speakers.js';
+import { Paper } from './paper-block.js';
 import { Item } from './item.js';
 import { Small } from './small.js';
 import { Round } from './round.js';
 import { RoundReview } from './round-review.js';
 import { Opens } from '../../opens.js';
 
-const Prose = ({ block }) => html`<${Md} class="d-block d-prose" src=${block.md} />`;
+const Prose = ({ block }) => html`<${Md} class="d-block d-prose" src=${speakers(block.md)} />`;
 
 function Copy({ text }) {
   const [done, setDone] = useState(false);
@@ -134,7 +136,7 @@ const Maths = ({ block }) => html`<div class="d-block d-maths"><${Md} src=${`$$$
 const textOf = (x) => (typeof x === 'string' ? [x] : Array.isArray(x) ? x.flatMap(textOf) : x && typeof x === 'object' ? Object.entries(x).filter(([k]) => /^(md|title|text|label|code|items|rows|head|.*_md)$/.test(k)).flatMap(([, v]) => textOf(v)) : []);
 const Unknown = ({ block }) => html`<div class="d-block d-unknown" data-kind=${block.type}>${textOf(block).map((t) => html`<${Md} src=${t} />`)}</div>`;
 
-export const BLOCKS = { prose: Prose, code: Code, steps: Steps, table: Table, compare: Compare, callout: Callout, systems: Systems, worked_example: Worked, carried: Carried, math: Maths, diagram: Small, round: Round, 'round-review': RoundReview };
+export const BLOCKS = { prose: Prose, code: Code, steps: Steps, table: Table, compare: Compare, callout: Callout, systems: Systems, worked_example: Worked, carried: Carried, math: Maths, diagram: Small, round: Round, 'round-review': RoundReview, paper: Paper };
 // A block that waits for the screen's question shows its name until then. (A round waits at its buttons: round.js.)
 export const Block = (props) => {
   const Shape = BLOCKS[props.block.type] || Unknown;

@@ -4,6 +4,7 @@
 // lessons, practice and tests and for every look. Pure; tests/core/board.test.js.
 import { blockKind, joinsAbove } from './codekind.js';
 import { paragraphs, mdBlocks } from './project-steps.js';
+import { PAPER_NAMES } from './paper.js';
 
 const mdOf = (b) => (Array.isArray(b?.md) ? b.md.join('\n') : String(b?.md || ''));
 const TABLE = /^\|.*\|[ \t]*\n\|[ :|-]+\|[ \t]*(\n|$)/;
@@ -30,15 +31,15 @@ function parts(entry) {
 }
 
 const holdsCode = (b) => (b.variants || []).some((v) => (v.blocks || []).some((x) => x.type === 'code') || /^`{3}/m.test(mdOf(v)));
-export const isToLookAt = (b) => ['code', 'table', 'compare', 'worked_example', 'round', 'round-review'].includes(b?.type) || (b?.type === 'systems' && holdsCode(b));
+export const isToLookAt = (b) => ['code', 'table', 'compare', 'worked_example', 'round', 'round-review', 'paper'].includes(b?.type) || (b?.type === 'systems' && holdsCode(b));
 
 const NAMES = { python: 'The code', printed: 'What it prints', error: 'The error', session: 'The terminal', shell: 'The commands' };
 // a text in a box, by what it is
 const FILES = { sql: 'The query', http: 'The request', text: 'The text', csv: 'The file' };
-const nameOf = (x) => ({ round: 'The round', 'round-review': 'Your minutes', table: 'The table', compare: 'The table', worked_example: 'The example', systems: 'The commands' })[x.block.type] || x.role?.name || (x.block.lang === 'text' && !x.block.kind ? 'The text' : null) || (x.role?.kind === 'file' ? FILES[x.role.format] || 'The code' : NAMES[x.role?.kind]) || 'The text';
+const nameOf = (x) => (x.block.type === 'paper' ? PAPER_NAMES[x.block.form] : null) || ({ round: 'The round', 'round-review': 'Your minutes', table: 'The table', compare: 'The table', worked_example: 'The example', systems: 'The commands' })[x.block.type] || x.role?.name || (x.block.lang === 'text' && !x.block.kind ? 'The text' : null) || (x.role?.kind === 'file' ? FILES[x.role.format] || 'The code' : NAMES[x.role?.kind]) || 'The text';
 
 // what a look may draw its ground by: 'python' (a program), 'words' (another text), 'table' or 'steps'
-const kindIn = (x) => ({ round: 'words', 'round-review': 'table', table: 'table', compare: 'table', worked_example: 'steps', systems: 'words' })[x.block.type] || (x.role?.kind === 'python' ? 'python' : 'words');
+const kindIn = (x) => ({ paper: 'paper', round: 'words', 'round-review': 'table', table: 'table', compare: 'table', worked_example: 'steps', systems: 'words' })[x.block.type] || (x.role?.kind === 'python' ? 'python' : 'words');
 
 // "It prints:" and "mypy says:" between a piece of code and what came of it: a label, not an explanation. It goes along.
 const label = (b) => b?.type === 'prose' && /^[^\n]{1,40}:$/.test(mdOf(b).trim()) && mdOf(b).trim().split(/\s+/).length <= 4;

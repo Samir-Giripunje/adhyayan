@@ -1,6 +1,7 @@
 import { nearWords } from './near.js';
 import { shardWords } from './shards.js';
 import { quorumWords } from './quorum.js';
+import { paperText } from './paper.js';
 import { queueWords } from './queue.js';
 import { ringWords } from './ring.js';
 import { diagramSummary } from './diagram.js';
@@ -235,6 +236,7 @@ function stepBlockText(b) {
   if (b.type === 'code') return `\`\`\`${b.lang || ''}\n${b.code}\n\`\`\`${b.caption_md ? `\n${mdText(b.caption_md)}` : ''}`;
   if (b.type === 'callout') return `**${b.title || b.kind || 'Note'}** ${mdText(b.md)}`;
   if (b.type === 'code_cell') return cellText(b);
+  if (b.type === 'paper') return paperText(b);
   return visualText(b);
 }
 // A screen's block for the critic: as a flow step's, plus systems variants, carried answers and a picture's pauses.
@@ -279,6 +281,7 @@ export function lessonText(topic, { answers = false } = {}) {
           case 'code': lines.push(`\`\`\`${x.lang}\n${x.code}\n\`\`\``); break;
           case 'visual': lines.push(`[visual: ${x.widget}] ${x.goal_md} (${x.alt})${toolWords(x)}`); break;
           case 'diagram': lines.push(diagramSummary(x)); break;
+          case 'paper': lines.push(paperText(x)); break;
           case 'compare': lines.push(`**${x.title}** | ${(x.columns || []).join(' | ')}\n${(x.rows || []).map((r) => (Array.isArray(r) ? r.join(' | ') : JSON.stringify(r))).join('\n')}`); break;
           default: break;
         }
