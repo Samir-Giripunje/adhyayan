@@ -19,7 +19,7 @@ export function courseCounts(content, courseId, route, course) {
   const items = content.courses.atlas.items;
   const practice = route.reduce((a, t) => a + (items[t] || []).filter((x) => x.kind !== 'code').length, 0);
   const handsOn = handsOnCount(c);
-  const tests = new Set(route.map((t) => course.placements[t]?.unit).filter(Boolean)).size;
+  const tests = new Set(route.map((t) => course.placements[t]?.unit).filter((u) => u && c?.units?.[u]?.test !== false)).size;
   const projects = [...new Set(route.map((t) => course.placements[t]?.unit).filter(Boolean))].filter((u) => c?.units?.[u]?.capstone?.prompt_md).length;
   return { lessons: route.length, practice, projects, handsOn, tests };
 }

@@ -6,6 +6,7 @@ import { isV2, isFlow, v2Parts, flowParts, mdText, V2_FIELDS, FLOW_FIELDS, V2_BE
 import { turnText, answerOfTurn } from './turn.js';
 import { cellText } from './cell.js';
 import { isScreens, screenParts, screensText, systemsText, carriedBlockText, stepsText, SCREEN_FIELDS } from './screens.js';
+import { roundText } from './round.js';
 
 const KEY_FIELDS = ['answer', 'solution_md', 'hints', 'derivation', 'common_wrong', 'rubric', 'mutants'];
 export const PREFIX = { set: 'set', exit: 'exit', transfer: 'transfer', placement: 'placement', forge: 'forge', check: 'check' };
@@ -239,6 +240,7 @@ function screenBlockText(b) {
   if (b?.type === 'systems') return systemsText(b);
   if (b?.type === 'carried') return carriedBlockText(b);
   if (b?.type === 'steps') return stepsText(b);
+  if (b?.type === 'round' || b?.type === 'round-review') return roundText(b);
   const pauses = b?.type === 'diagram' ? (b.pauses || []).filter((p) => p?.turn).map((p) => `(The picture stops before its step ${p.before}.) ${turnBlock(p.turn, false, { guess: p.guess === true })}`) : [];
   return [stepBlockText(b), ...pauses].filter(Boolean).join('\n');
 }

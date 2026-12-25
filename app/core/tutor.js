@@ -5,6 +5,7 @@ import { turnText } from './turn.js';
 import { cellText } from './cell.js';
 import { systemsText, carriedBlockText, stepsText } from './screens.js';
 import { slug } from './util.js';
+import { roundText } from './round.js';
 
 export const PROVIDERS = {
   claude: { id: 'claude', label: 'Claude', product: 'Claude Code', hint: 'run `claude`, then `/login`', connect: 'Run `claude` in a terminal, then `/login` with your Claude subscription.' },
@@ -68,6 +69,7 @@ export function blockText(b) {
     case 'systems': return systemsText(b);
     case 'carried': return carriedBlockText(b);
     case 'steps': return stepsText(b);
+    case 'round': case 'round-review': return roundText(b);
     case 'remember': return [b.ask && `Before the recap: ${b.ask}`, 'To remember:', ...(b.points || []).map((p) => `- ${p}`), b.pitfall && `Pitfall: ${b.pitfall}`, b.formula && `Formula: ${b.formula}`].filter(Boolean).join('\n');
     default: return '';
   }

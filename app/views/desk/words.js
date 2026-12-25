@@ -9,6 +9,8 @@ import { folds, foldSummary } from '../../core/cell.js';
 import { SYSTEMS, LEARNER_SYSTEMS, covers, variantFor, mySystem } from '../../core/screens.js';
 import { Item } from './item.js';
 import { Small } from './small.js';
+import { Round } from './round.js';
+import { RoundReview } from './round-review.js';
 
 const Prose = ({ block }) => html`<${Md} class="d-block d-prose" src=${block.md} />`;
 
@@ -131,7 +133,7 @@ const Maths = ({ block }) => html`<div class="d-block d-maths"><${Md} src=${`$$$
 const textOf = (x) => (typeof x === 'string' ? [x] : Array.isArray(x) ? x.flatMap(textOf) : x && typeof x === 'object' ? Object.entries(x).filter(([k]) => /^(md|title|text|label|code|items|rows|head|.*_md)$/.test(k)).flatMap(([, v]) => textOf(v)) : []);
 const Unknown = ({ block }) => html`<div class="d-block d-unknown" data-kind=${block.type}>${textOf(block).map((t) => html`<${Md} src=${t} />`)}</div>`;
 
-export const BLOCKS = { prose: Prose, code: Code, steps: Steps, table: Table, compare: Compare, callout: Callout, systems: Systems, worked_example: Worked, carried: Carried, math: Maths, diagram: Small };
+export const BLOCKS = { prose: Prose, code: Code, steps: Steps, table: Table, compare: Compare, callout: Callout, systems: Systems, worked_example: Worked, carried: Carried, math: Maths, diagram: Small, round: Round, 'round-review': RoundReview };
 export const Block = (props) => { const Shape = BLOCKS[props.block.type] || Unknown; return html`<${Shape} ...${props} />`; };
 
 // Blocks one after another. A code block has to know its neighbours: a print hangs on the program that printed it.

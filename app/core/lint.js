@@ -316,7 +316,7 @@ const phaseU = {
     return row('L26', units.flatMap((u) => [...projectIssues(b.units[u].capstone), ...unitIssues(b.units[u])].map((message) => ({ target: u, message }))));
   },
   L16(m, b, units) {
-    const stocked = units.filter((u) => b.units[u].status === 'stocked');
+    const stocked = units.filter((u) => b.units[u].status === 'stocked' && b.units[u].test !== false);
     if (!stocked.length) return pending('L16', 'once stocked');
     const f = [];
     for (const u of stocked) {
@@ -339,7 +339,7 @@ const phaseU = {
   },
   L22(m, b, units) {
     const archetype = m.course.archetype;
-    const papers = units.map((u) => ({ u, papers: unitPapers(unitContractTopics(m, u), archetype) }));
+    const papers = units.filter((u) => b.units[u]?.test !== false).map((u) => ({ u, papers: unitPapers(unitContractTopics(m, u), archetype) }));
     const f = papers.flatMap(({ u, papers: ps }) => ps.filter((p) => p.minutes > 60).map((p) => ({ target: u, message: `${p.part} paper ${p.minutes} min > 60` })));
     return row('L22', f, papers.flatMap((x) => x.papers.map((p) => p.minutes)).join(', '));
   },
@@ -356,13 +356,15 @@ const phaseT = {
       const t = b.topics[id];
       const practice = practicePool(b.items, id, { includeCode: true });
       const sealed = [...(b.sealed?.[id]?.A || []), ...(b.sealed?.[id]?.B || [])];
+      // a unit may say it has no test ("test": false): then there is no contract pool to fill. The rest still holds.
+      const noTest = b.units?.[m.course.placements[id]?.unit]?.test === false;
       for (const k of t.kcs) {
         // a flow lesson's one beat holds every KC; it needs a concrete case (an example or worked step) to count
         const worked = isFlow(t) ? (t.flow || []).some((s) => ['example', 'worked'].includes(s.kind)) && blocksOf(t).some((x) => x.beat.kcs.includes(k.id))
           : isV2(t) || isScreens(t) ? blocksOf(t).some((x) => x.beat.kcs.includes(k.id)) : blocksOf(t).some((x) => x.block.type === 'worked_example' && x.beat.kcs.includes(k.id));
         if (!worked) f.push({ target: `${id}:${k.id}`, message: 'no worked example' });
         if (!practice.some((x) => x.kcs.includes(k.id))) f.push({ target: `${id}:${k.id}`, message: 'no practice item' });
-        if (!sealed.some((x) => x.kcs.includes(k.id))) f.push({ target: `${id}:${k.id}`, message: 'no sealed contract item' });
+        if (!noTest && !sealed.some((x) => x.kcs.includes(k.id))) f.push({ target: `${id}:${k.id}`, message: 'no sealed contract item' });
       }
     }
     return row('L7', f, `${topics.length} stocked topic(s)`);

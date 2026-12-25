@@ -46,7 +46,7 @@ export function planModel({ course, units = {}, topics, budget = {}, sealed = {}
     const r = ids.filter((id) => route.has(id));
     const u = units[uid];
     const half = u?.halfway_after ?? (r.length >= 3 ? Math.ceil(r.length / 2) : null);
-    U[uid] = { id: uid, title: u?.title || uid, stage: stage.id, index, topics: ids, route: r, halfwayAfter: r.length >= 3 ? half : null, lab: u?.lab || null, interview: u?.interview || [], cases: u?.cases || [], project: u?.capstone?.prompt_md ? projectText(u.capstone).title : null };
+    U[uid] = { id: uid, title: u?.title || uid, stage: stage.id, index, topics: ids, route: r, halfwayAfter: r.length >= 3 ? half : null, lab: u?.lab || null, test: u?.test !== false, interview: u?.interview || [], cases: u?.cases || [], project: u?.capstone?.prompt_md ? projectText(u.capstone).title : null };
   });
   const stages = course.stages.map((s, i) => ({ id: s.id, title: s.title, units: s.units, exam: s.exam, last: i === course.stages.length - 1, interview: s.interview_round || null }));
   return {
