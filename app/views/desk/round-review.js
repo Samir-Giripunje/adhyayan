@@ -18,7 +18,8 @@ function Bar({ who, parts, scale, names, note, mine }) {
 
 const marks = (box, deep) => [box != null && `first box at minute ${box}`, deep != null && `deep part from minute ${deep}`].filter(Boolean).join(' · ');
 
-export function RoundReview({ block, round, at = null, keep = true }) {
+// asks: false where an earlier review of the lesson has asked its question (core asksAgain)
+export function RoundReview({ block, round, at = null, keep = true, asks = true }) {
   const [kept] = useKept(at, keep);
   const runs = kept.runs || [];
   const show = block.show || SHOW;
@@ -49,8 +50,8 @@ export function RoundReview({ block, round, at = null, keep = true }) {
         ${r.box != null && html`<div data-testid="round-fact-box"><dt>Your first box</dt><dd>minute ${r.box}</dd></div>`}
         ${r.deep != null && html`<div data-testid="round-fact-deep"><dt>Your deep part began</dt><dd>minute ${r.deep}</dd></div>`}
       </dl>`}
-      ${show.includes('steps') && r.asked && html`<p class="rd-asked" data-testid="round-asked">At minute ${r.asked.at} you were in <b>${names[r.asked.step]}</b>. What were you deciding there?</p>`}
-      ${show.includes('cards') && html`<ul class="rd-cards" data-testid="round-cards">${r.cards.map((c) => html`<li key=${c.at}>The interviewer spoke at minute ${c.at}${c.step == null ? '' : html`: you were in <b>${names[c.step]}</b>`}.${c.recorded != null && html` In a recording left running it is at <b>${clockText(c.recorded)}</b>.`}</li>`)}</ul>`}
+      ${show.includes('steps') && asks && r.asked && html`<p class="rd-asked" data-testid="round-asked">At minute ${r.asked.at} you were in <b>${names[r.asked.step]}</b>. What were you deciding there?</p>`}
+      ${show.includes('cards') && html`<ul class="rd-cards" data-testid="round-cards">${r.cards.map((c) => html`<li key=${c.at}>${c.who} spoke at minute ${c.at}${c.step == null ? '' : html`: you were in <b>${names[c.step]}</b>`}.${c.recorded != null && html` In a recording left running it is at <b>${clockText(c.recorded)}</b>.`}</li>`)}</ul>`}
       ${r.pauses.length > 0 && html`<p class="rd-paused-at" data-testid="round-pauses">The clock stood still at minute ${r.pauses.join(', ')}.</p>`}
     </div>`)}
     ${bars && html`<details class="d-in-words" data-testid="round-words"><summary>In words</summary><table class="rd-table" data-testid="round-table">

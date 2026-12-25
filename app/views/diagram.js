@@ -3,7 +3,7 @@
 // its questions are the desk's (app/views/desk/picture.js).
 import { pyLines } from '../core/codehtml.js';
 import { html, useState, useEffect, useMemo, cx, iconPaths } from '../lib.js';
-import { layoutDiagram, TALL, bigOf, approxMeasure } from '../core/diagram-layout.js';
+import { layoutDiagram, TALL, bigOf, BIG, approxMeasure } from '../core/diagram-layout.js';
 import { playSteps, stepTargets, stepOfKey, veiledKeys } from '../core/diagram.js';
 import { parseTraceback, sourceOf, sourceLines, baseName, labelKey } from '../core/traceback.js';
 
@@ -194,11 +194,23 @@ function MemorySvg({ L, ctx, snap }) {
 // What a screen reader is told of a picture that is holding its later steps back (its own description tells the whole story).
 const veiledAlt = (block) => `${block.title}. A picture in steps: what comes after the question is hidden until you answer it.`;
 
+// The height of a chart that has `h` of a pane, drawn `at` wide and shown `width` wide: what is left under its legend,
+// never so low that it cannot be read, and never so tall that the lines stand on end.
+const LEGEND = 40, LOWEST = 200;
+function chartHeight(spec, at, width, h) {
+  const scale = Math.min(BIG, width / at);
+  const free = Math.floor((h - ((spec?.series?.length || 0) > 1 ? LEGEND : 0)) / scale);
+  return Math.max(LOWEST, Math.min(free, Math.round(at * 0.75)));
+}
+
 // room { w, h }: the drawing fills it (up to bigOf times its size; what is too tall for it scrolls), as on the lesson desk.
 function DiagramSvg({ block, width, room, play, hotKeys, onHover, zoom, svgRef, fault = null, onFault = null, cut = null }) {
   const fonts = useFonts();
   const L = useMemo(() => {
-    try { return layoutDiagram(block, { width: Math.max(260, room ? Math.min(680, width) : width), measure: fonts ? measure : approxMeasure, room }); } catch (e) { return { error: e.message }; }
+    const at = Math.max(260, room ? Math.min(680, width) : width);
+    // a chart with a pane to itself takes its height, not one that follows the width alone
+    const height = room && block.kind === 'chart' ? chartHeight(block.spec, at, width, room.h) : 0;
+    try { return layoutDiagram(block, { width: at, height, measure: fonts ? measure : approxMeasure, room }); } catch (e) { return { error: e.message }; }
   }, [block, Math.round(width / 4), room && Math.round(room.h / 8), fonts]);
   const frames = useMemo(() => playSteps(block), [block]);
   const targets = useMemo(() => stepTargets(block), [block]);

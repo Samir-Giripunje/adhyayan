@@ -2,8 +2,9 @@
 // round runs, what the review makes of it, the gate's words and the text version. Nothing here reads the time: every
 // function is handed `t`, in milliseconds. The page is app/views/desk/round.js; tests/core/round.test.js.
 //
-// round:        { type: 'round', id: 'rd-…', title?, minutes, steps?: [[name, minutes]], deep?: <step name>,
-//                 cards: [{ at, md, blocks?: [{ type: 'table', title?, head?, rows }] }] }
+// round:        { type: 'round', id: 'rd-…', title?, minutes, steps?: [[name, minutes]], deep?: <step name>, from?,
+//                 cards: [{ at, md, from?, blocks?: [{ type: 'table', title?, head?, rows }] }] }
+// from: who speaks, where it is not "the interviewer" (a card's own word counts before the round's).
 // round-review: { type: 'round-review', id?, of: 'rd-…', title?, show?: ['steps', 'first-box', 'cards'], ask?,
 //                 others?: [[name, [minutes, one per step], { box?, deep? }?]] }
 // A round without steps (a short prompt) has only its cards: no "next step", and no bar afterwards.
@@ -21,6 +22,10 @@ export const total = (round) => round.minutes * MIN;
 export const stepsOf = (round) => (round?.steps || []).map(([name, minutes]) => ({ name, minutes }));
 export const othersOf = (b) => (b?.others || []).map(([name, minutes, more]) => ({ name, minutes, box: more?.box, deep: more?.deep }));
 export const SHOW = ['steps', 'first-box', 'cards'];
+export const INTERVIEWER = 'The interviewer';
+export const speaker = (round, card) => card?.from || round?.from || INTERVIEWER;
+// somebody other than the interviewer speaks somewhere in this round
+export const named = (round) => !!(round.from || round.cards?.some((c) => c.from));
 export const hasTable = (card) => !!card.blocks?.length || /^\|/m.test(Array.isArray(card.md) ? card.md.join('\n') : String(card.md));
 export const running = (r) => !!r && r.since != null;
 export const elapsed = (r, t, round) => Math.min(total(round), r.ms + (r.since != null ? Math.max(0, t - r.since) : 0));
@@ -101,7 +106,7 @@ export function review(round, run, ask = ASK) {
     box: run.box == null ? null : minuteOf(run.box),
     deep: deep ? minuteOf(deep.at) : null,
     // recorded: only where a pause has moved the card in a recording
-    cards: round.cards.filter((c) => c.at * MIN < run.ms).map((c) => ({ at: c.at, step: stepAt(run, c.at), recorded: recordedAt(run, c.at) - c.at * MIN >= 1000 ? recordedAt(run, c.at) : null })),
+    cards: round.cards.filter((c) => c.at * MIN < run.ms).map((c) => ({ at: c.at, who: speaker(round, c), step: stepAt(run, c.at), recorded: recordedAt(run, c.at) - c.at * MIN >= 1000 ? recordedAt(run, c.at) : null })),
     asked: stepAt(run, ask) == null ? null : { at: ask, step: stepAt(run, ask) },
     pauses: run.pauses.map((p) => minuteOf(p.at)),
   };
@@ -110,8 +115,18 @@ export function review(round, run, ask = ASK) {
 // The rounds of a lesson by the block's id: a review names the one it looks back on.
 export const roundsIn = (topic) => (topic?.screens || []).flatMap((s) => s?.blocks || []).filter((b) => b?.type === 'round');
 
+// Does this review ask "what were you deciding there?". One earlier in the lesson has then asked it of the same round:
+// a later one asks only if it says "ask" itself.
+export function asksAgain(topic, block) {
+  if (block.ask != null) return true;
+  const all = (topic?.screens || []).flatMap((s) => s?.blocks || []).filter((b) => b?.type === 'round-review');
+  const at = all.findIndex((b) => b === block || (!!block.id && b.id === block.id));
+  return !all.slice(0, Math.max(0, at)).some((b) => b.of === block.of && (b.show || SHOW).includes('steps'));
+}
+
 // ── the gate, in plain words ──
 const whole = (x, lo = 0) => Number.isInteger(x) && x >= lo;
+const badFrom = (x) => x != null && !(typeof x === 'string' && x.trim() && x.length <= 60);
 const tableIssues = (t) => t?.type === 'table' && Array.isArray(t.rows) && t.rows.length > 0 && t.rows.every((r) => Array.isArray(r) && r.length);
 export function roundIssues(b) {
   const out = [];
@@ -126,6 +141,7 @@ export function roundIssues(b) {
   }
   if (b.deep != null && !steps.some((s) => s?.[0] === b.deep)) out.push('"deep" names the step that is the deep part, as it is written in "steps"');
   const cards = Array.isArray(b.cards) ? b.cards : [];
+  if (badFrom(b.from) || cards.some((c) => badFrom(c?.from))) out.push('"from" says who speaks, in up to 60 letters, like "Kaya"');
   if (!cards.length || cards.length > 12) out.push('a round has 1 to 12 cards');
   if (cards.some((c) => !String(c?.md || '').trim() || !whole(c?.at))) out.push('every card needs its minute ("at") and the interviewer\'s words ("md")');
   else if (cards.length) {
@@ -161,7 +177,7 @@ export function roundText(b) {
   if (b.type === 'round') {
     const steps = stepsOf(b);
     return [b.title || 'A practice interview', `${b.minutes} minutes, spoken aloud.${steps.length ? ` Steps: ${steps.map((s) => `${s.name} ${s.minutes} min`).join(', ')}.` : ''}`,
-      ...(b.cards || []).map((c) => [`Minute ${c.at}, the interviewer:\n${mdOf(c.md)}`, ...(c.blocks || []).map(tableText)].join('\n'))].join('\n\n');
+      ...(b.cards || []).map((c) => [`Minute ${c.at}, ${c.from || b.from || 'the interviewer'}:\n${mdOf(c.md)}`, ...(c.blocks || []).map(tableText)].join('\n'))].join('\n\n');
   }
   const others = othersOf(b);
   return [b.title || 'After the round', `What the learner's own round was, beside the plan${others.length ? ' and these people' : ''}.`,

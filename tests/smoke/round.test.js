@@ -4,6 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { useApp } from './harness.js';
+import { tmp } from '../tmp.js';
 import { openDesk, LOOKS } from './desk-open.js';
 
 const app = useApp();
@@ -145,6 +146,7 @@ test('stopping early, the whole 45 minutes, and the review of both', async () =>
   assert.equal(await page.getByTestId('round-table').isVisible(), true);
   await got.go(3);
   assert.match(await page.getByTestId('round-table').textContent(), /Numbers\s*592125/);
+  assert.equal(await page.getByTestId('round-asked').count(), 0, 'the second review of the same round does not ask again');
 
   await got.go(1);
   await page.getByTestId('round-start').click();
@@ -201,6 +203,43 @@ test('a drawer of short rounds: no steps, no next step, only the cards', async (
   assert.match(await page.getByTestId('round-none').innerText(), /haven't run/, 'the other round of the drawer is not this one');
   assert.equal(await page.getByTestId('round-bar').count(), 0);
   await got.end();
+});
+
+const LETTERS = { type: 'round', id: 'rd-chairs', title: 'Forty chairs', minutes: 20, from: 'Dr Moll', cards: [{ at: 0, md: 'Can the phones call them back?' }, { at: 6, from: 'Kaya', md: 'Number 23 does not come.' }] };
+const DRAWER = { ...TOPIC, screens: [{ id: 's-chairs', title: 'Forty chairs', md: ['Hello,', 'We have forty chairs in the waiting room, and often fifty people. All day long they come to the desk and ask: how long still?', 'I would like to send them out for a coffee, and have their phones call them back. I do not need anything clever. I need chairs.', 'Dr Beatriz Moll, Quayhouse Clinic'].join('\n\n'),
+  turn: { type: 'turn', id: 'tn-chairs', form: 'open', prompt_md: 'It is five past ten. Somebody comes in and has 23 people before them. Write the text message that they get. Word for word.', spec: { lines: 8, rubric: [{ id: 'r1', md: 'It says when.' }], model_md: 'You will be seen at about eleven.' } }, blocks: [LETTERS] },
+  { id: 's-after', title: 'Afterwards', blocks: [{ type: 'round-review', id: 'rr-chairs', of: 'rd-chairs' }] }] };
+
+test('a letter, a round and an answer to write: the letter left, the answer right and in sight, the round one line over it', async () => {
+  for (const look of LOOKS) {
+    const got = await openDesk({ app, topic: DRAWER, look, theme: 'light', size: { width: 1280, height: 800 } });
+    const { page } = got;
+    await page.clock.install();
+    await got.go(1);
+    assert.match(await page.locator('.d-read').innerText(), /forty chairs/);
+    const asks = page.getByTestId('desk-asks');
+    const box = await asks.locator('textarea').boundingBox();
+    assert.ok(box.y + box.height <= 800, `${look}: the answer box ends at ${box.y + box.height}px`);
+    assert.ok(box.x > 500, `${look}: the answer is on the right`);
+    const line = await asks.getByTestId('round').boundingBox();
+    assert.ok(line.y < box.y && line.height < 120, `${look}: the round is ${line.height}px tall`);
+    await got.check(`letter, ${look}`);
+    await page.screenshot({ path: `${process.env.SHOTS || tmp('adhy-round-')}/letter-${look}.png` });
+    await page.getByTestId('round-read').click();
+    assert.match(await page.getByTestId('round-reading').innerText(), /minute 0, dr moll[\s\S]*minute 6, kaya/i);
+    await page.getByTestId('round-unread').click();
+    await page.getByTestId('round-start').click();
+    assert.match(await page.locator('.rd-when').last().innerText(), /^dr moll$/i);
+    await minutes(page, 6.1);
+    assert.match(await page.getByTestId('round-card').locator('.rd-when').innerText(), /^kaya$/i);
+    await page.getByTestId('round-chip').first().click();
+    assert.match(await page.getByTestId('round-card').locator('.rd-when').innerText(), /^dr moll, at minute 0$/i);
+    await minutes(page, 15);
+    await page.getByTestId('round-close').click();
+    await got.go(2);
+    assert.match(await page.getByTestId('round-cards').innerText(), /Kaya spoke at minute 6/);
+    await got.end();
+  }
 });
 
 test('a pause that moved a card: the review says where it is in a recording', async () => {

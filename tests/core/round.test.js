@@ -2,7 +2,7 @@
 // Every time here is a number handed in: nobody waits 45 minutes.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { MIN, startRound, elapsed, pause, resume, nextStep, backStep, markBox, unmarkBox, stepOf, restore, slept, cardAt, finish, review, wholes, stepAt, roundIssues, reviewIssues, clockText } from '../../app/core/round.js';
+import { MIN, startRound, elapsed, pause, resume, nextStep, backStep, markBox, unmarkBox, stepOf, restore, slept, cardAt, finish, review, wholes, stepAt, roundIssues, reviewIssues, clockText, asksAgain, speaker, roundText } from '../../app/core/round.js';
 import { screenChecks } from '../../app/core/stock.js';
 import { validator } from '../../tools/node.mjs';
 import { readFileSync } from 'node:fs';
@@ -149,4 +149,23 @@ test('a pause moves where a card falls in a recording that ran on', () => {
   r = resume(r, at(33));                                // … and opened two minutes later
   const x = review(round, finish(r, at(50), round));
   assert.deepEqual(x.cards.map((c) => [c.at, c.recorded && clockText(c.recorded)]), [[0, null], [4, null], [20, '26:00'], [29, '37:00'], [36, '44:00']]);
+});
+
+test('a later review of the same round does not ask again, unless it says "ask" itself', () => {
+  const rv = (id, of, more = {}) => ({ type: 'round-review', id, of, ...more });
+  const list = [rv('rr-1', 'rd-a'), rv('rr-2', 'rd-a'), rv('rr-3', 'rd-a', { ask: 20 }), rv('rr-4', 'rd-b'), rv('rr-5', 'rd-c', { show: ['cards'] }), rv('rr-6', 'rd-c')];
+  const lesson = { screens: list.map((b) => ({ blocks: [b] })) };
+  assert.deepEqual(list.map((b) => asksAgain(lesson, b)), [true, false, true, true, true, true], 'a review without the minutes never asked');
+});
+
+test('who speaks: the card, else the round, else the interviewer', () => {
+  const r = { type: 'round', id: 'rd-a', minutes: 10, cards: [{ at: 0, md: 'One.' }, { at: 5, md: 'Two.', from: 'Kaya' }] };
+  assert.equal(speaker(r, r.cards[0]), 'The interviewer');
+  assert.equal(speaker({ ...r, from: 'Dr Moll' }, r.cards[0]), 'Dr Moll');
+  assert.equal(speaker({ ...r, from: 'Dr Moll' }, r.cards[1]), 'Kaya');
+  assert.match(roundText(r), /Minute 0, the interviewer:/);
+  assert.match(roundText(r), /Minute 5, Kaya:/);
+  assert.deepEqual(review(r, { date: 0, ms: 10 * MIN, visits: [], box: null, pauses: [] }).cards.map((c) => c.who), ['The interviewer', 'Kaya']);
+  assert.deepEqual(roundIssues(r), []);
+  assert.match(roundIssues({ ...r, from: ' ' }).join(), /who speaks/);
 });

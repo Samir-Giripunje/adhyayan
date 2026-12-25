@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { MEM_DEFAULT, MEM_GRID, FAULTS } from '../../app/core/demo-pictures.js';
-import { layoutGraph, layoutSequence, layoutChart, layoutMemory, layoutDiagram, layoutBoxes, boxesOverlap, wrapText, approxMeasure, niceTicks, resolveAnnotation } from '../../app/core/diagram-layout.js';
+import { layoutGraph, layoutSequence, layoutChart, layoutMemory, layoutDiagram, layoutBoxes, boxesOverlap, wrapText, approxMeasure, niceTicks, resolveAnnotation, endsApart } from '../../app/core/diagram-layout.js';
 
 const chain = (n, label = (i) => `Step ${i}`) => ({ nodes: Array.from({ length: n }, (_, i) => ({ id: `n${i}`, label: label(i) })), edges: Array.from({ length: n - 1 }, (_, i) => ({ from: `n${i}`, to: `n${i + 1}`, label: 'next' })) });
 const noOverlap = (L) => { const b = layoutBoxes(L); for (let i = 0; i < b.length; i++) for (let j = i + 1; j < b.length; j++) assert.ok(!boxesOverlap(b[i], b[j], -1), `${b[i].name} overlaps ${b[j].name}`); };
@@ -227,4 +227,19 @@ test('a bar\'s note stands over its own bar, clear of every bar and note; long c
     assert.ok(!boxes.some((o, j) => j !== i && boxesOverlap(b, o)), `note ${i} is over a note`);
   });
   assert.ok(L.xTicks.some((t) => t.lines.length > 1), 'a long name takes two lines');
+});
+
+test('names at the ends of lines stand beside their own line, or the legend names the lines', () => {
+  assert.deepEqual(endsApart([50, 100], 0, 200), [50, 100], 'apart already: each at its line');
+  assert.deepEqual(endsApart([100, 104], 0, 200), [94, 110], 'close: spread about their middle');
+  assert.equal(endsApart([100, 100, 100, 100], 0, 200), null, 'four that end together cannot');
+  assert.equal(endsApart([200, 200], 0, 200), null, 'nor two on the floor of the drawing');
+  const series = (ends) => ({ type: 'line', x: { label: 'm' }, y: { label: 'n' }, series: ends.map((e, i) => ({ label: `s${i}`, points: [[0, 100], [60, e]] })) });
+  const named = layoutChart(series([80, 20]), { width: 640 });
+  assert.equal(named.named, true);
+  assert.ok(named.series.every((s) => Math.abs(s.end.y - s.last.y) <= 10));
+  const piled = layoutChart(series([0, 0, 0, 0]), { width: 640 });
+  assert.equal(piled.named, false);
+  assert.ok(piled.series.every((s) => !s.end), 'no name at any end');
+  assert.ok(piled.plot.w > named.plot.w, 'and the drawing has their room');
 });
