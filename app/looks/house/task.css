@@ -254,6 +254,35 @@
 
   @media (max-width: 1340px) { .d-cases { grid-template-columns: minmax(196px, .46fr) minmax(0, 1fr); gap: 14px; } .d-case-card { padding-inline: 16px; } .d-case-facts > div { grid-template-columns: 104px minmax(0, 1fr); gap: 8px; } }
   @media (max-height: 799px) { .d-page .d-case { min-height: 40px; margin-bottom: 2px; } .d-case-card { padding-block: 11px 12px; } .d-page .d-case-say { margin-top: 9px; padding-top: 9px; } .d-case-say::before { top: 9px; } }
+
+  /* a project, step by step: the way is a row of little lamps. Written is lit; compared has its ring and tick. */
+  .d-route { border-bottom: 1px solid var(--line); }
+  .d-page .d-route button { padding: 0; border-radius: 99px; color: var(--ink-2); font: 500 var(--fs-small) var(--font-text); }
+  .d-page .d-route .d-route-end { gap: 8px; height: 30px; padding: 0 11px; border-radius: 9px; }
+  .d-page .d-route button:hover { background: var(--raise); color: var(--ink); }
+  .d-page .d-route [aria-current] { color: var(--ink); }
+  .d-route-end[aria-current] { background: var(--raise); box-shadow: inset 0 -2.5px 0 var(--mark-line); }
+  .d-route b { width: 27px; height: 27px; border-radius: 50%; box-shadow: var(--ring-line); font: 600 13px var(--font-text); transition: background .2s, box-shadow .2s; }
+  .d-route [data-written] b { background: var(--warm); color: var(--key-ink); box-shadow: 0 0 12px -2px var(--key); }
+  .d-route [data-compared] { position: relative; }
+  .d-route [data-compared] b { box-shadow: 0 0 0 2px var(--panel), 0 0 0 3.5px var(--mark-line); }
+  .d-route [data-compared]::after { content: ""; position: absolute; right: -2px; bottom: -1px; width: 8px; height: 4.5px; border-left: 2px solid var(--mark); border-bottom: 2px solid var(--mark); rotate: -45deg; }
+  .d-page .d-route [aria-current] b { outline: 2px solid var(--ink); outline-offset: 2px; }
+  /* a long project: the row stays one line at 1280 */
+  .d-page .d-route[data-many] { gap: 4px; padding-inline: 8px; }
+  .d-route[data-many] ol { gap: 1px; }
+  .d-page .d-route[data-many] b { width: 23px; height: 23px; font-size: 12px; }
+  .d-page .d-route[data-many] .d-route-end { gap: 0; padding-inline: 8px; }
+  .d-route[data-many] .d-route-end .d-ic { display: none; }
+  .d-page .d-route + .d-read { mask: linear-gradient(transparent, #000 14px calc(100% - 22px), transparent); }
+  .d-page [data-walk] .d-foot .d-quiet .d-ic { margin-left: 4px; }
+  .d-good { padding: 14px 18px 10px; border-radius: 12px; background: var(--panel); box-shadow: var(--ring-mark); font-size: var(--fs-text); line-height: var(--lh-text); animation: house-rise .35s var(--ease); }
+  .d-page .d-good h3 { margin: 0; font: 600 var(--fs-h2) var(--font-title); }
+  .d-page .d-good > .d-soft { margin: 2px 0 12px; font-size: var(--fs-small); }
+  .d-pages > .d-fold-row .d-quiet, .d-whole > .d-quiet { gap: 8px; }
+  .d-whole > .d-quiet { margin-top: 6px; }
+  .d-whole .d-good { margin-top: 10px; }
+  .d-page .d-answers-name :is(.d-earlier, .d-copy-all) { padding: 4px 10px; font-size: var(--fs-small); }
 }
 @keyframes house-kindle { from { background: var(--raise); box-shadow: 0 0 0 7px var(--trace-wash); } }
 }

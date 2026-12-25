@@ -797,6 +797,15 @@ A visual earns its place only if manipulating it produces an insight that readin
   - `answer_md` is 2–4 sentences, the answer a strong candidate would actually say.
 - **Wrong answers** are the plausible-sounding ones a confident candidate gives. Each `why_md` says why an interviewer marks it down.
 
+**A project of words goes step by step** when both texts are cut at the same headings. In `prompt_md` each step begins a paragraph with `**Step N. Title**` or `**Part N. Title**`, numbers rising; `answer_md` has a paragraph beginning with the same word and number (`**Step 1. Title**` or `**Step 1: …**`) for **every** step, in the same order. The learner then writes under one step and compares with that step's answer only, so:
+- each step's answer must make sense to somebody who has seen none of the later steps, and give nothing of them away;
+- what stands before the first answer heading is shown only at the end, with the whole answer (never put a needed fact or drawing there);
+- what stands before the first step in `prompt_md` is "What you know", one press away from every step;
+- a paragraph after the last step that begins `**If you …` is an extra: it is shown at the end;
+- `checklist` comes at the end.
+
+Where one step has no answer of its own (`**Steps 1 to 3**` does not count) the project stays one page with one answer, and `validate` says which steps as a note.
+
 **The last page** (`closing_md` on a unit's `capstone`, optional): a few words for the end of a course. It opens as a page of its own once the learner has finished the project **and** seen its good answer (pressing Finish with the answer open turns to it), and the finished project page keeps a link to it. No question, nothing to press but the way back. Begin with one bold line, which becomes the page's heading; write it warm and short. Put it here and not at the end of `answer_md`, which people open halfway through.
 
 ```json

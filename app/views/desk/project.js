@@ -8,7 +8,7 @@ import { Ic, Scene } from '../../looks/kit.js';
 import { useCourseStory } from '../../looks/data.js';
 import { unitTestState, testLine, needWords } from '../../core/unittest.js';
 import { projectKey, projectState, projectText, isCodeProject, answerSeen, closingHref, closingText } from '../../core/project.js';
-import { projectSteps, isWordProject, paragraphs, projectFiles, mdBlocks, stepsDone, stepNow, projectMove, asksWords, partsOf } from '../../core/project-steps.js';
+import { projectSteps, wordSteps, isWordProject, paragraphs, projectFiles, mdBlocks, stepsDone, stepNow, projectMove, asksWords, partsOf } from '../../core/project-steps.js';
 import { litKey } from '../../core/move.js';
 import { workLines, terminalsOf, tabFor, tabNames } from '../../core/work.js';
 import { readFile, watchFile } from '../../files.js';
@@ -27,6 +27,7 @@ import { Ending } from './ending.js';
 import { Stages, bringStep } from './stages.js';
 import { Shell } from './shell.js';
 import { ProjectPaper } from './project-paper.js';
+import { ProjectWalk } from './project-walk.js';
 import { usePlace, useLines, thisSystem, mayHold } from './use-lines.js';
 
 const PROUD = 'That is a program of your own. Nobody gave you the numbers, and nobody gave you the lines.';
@@ -54,7 +55,11 @@ export function DeskProject(props) {
   const [over, setOver] = useState(false); // finished just now: the end page
   const place = usePlace(props.courseId, !props.c.units[props.unitId].capstone.terminal);
   const { capstone } = props.c.units[props.unitId];
-  if (!over && isWordProject(capstone, codeCourse(capstone, props.model))) return html`<${ProjectPaper} ...${props} onOver=${() => setOver(true)} />`;
+  if (!over && isWordProject(capstone, codeCourse(capstone, props.model))) {
+    const walk = wordSteps(capstone);
+    const Page = walk?.steps ? ProjectWalk : ProjectPaper;
+    return html`<${Page} ...${props} walk=${walk} onOver=${() => setOver(true)} />`;
+  }
   return over ? html`<${ProjectEnd} ...${props} />` : place && html`<${Work} key=${String(place.shell)} ...${props} inApp=${place.shell} onOver=${() => setOver(true)} />`;
 }
 
@@ -207,7 +212,7 @@ function ProjectEnd({ courseId, unitId, c, model, E }) {
   const { capstone } = c.units[unitId];
   const { title, task } = projectText(capstone, c.units[unitId].title);
   const words = isWordProject(capstone, codeCourse(capstone, model));
-  const steps = words ? partsOf(task).filter((p) => p.head).map((p) => ({ title: p.head.replace(/^Part \d+[.:]\s*/, '') })) : projectSteps(task).steps;
+  const steps = words ? wordSteps(capstone)?.steps || partsOf(task).filter((p) => p.head).map((p) => ({ title: p.head.replace(/^Part \d+[.:]\s*/, '') })) : projectSteps(task).steps;
   const own = projectFiles({ ...capstone, prompt_md: task }, codeCourse(capstone, model)).find((f) => !f.look);
   const nx = courseNext(courseId, model.units[unitId].route);
   const test = testHrefFor(nx.n, E, courseId, unitId);
