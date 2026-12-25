@@ -60,10 +60,11 @@ export function Earlier({ where, onFull, entries, from, topic, sample }) {
     };
     const sized = new ResizeObserver(judge);
     sized.observe(el.current);
+    sized.observe(holder); // (a lower window leaves the thing its height and takes the box's)
     judge();
     return () => { sized.disconnect(); clearTimeout(next); };
   }, [where]);
-  useEffect(() => { if (open) shut.current.focus({ preventScroll: true }); }, [open]);
+  useLayoutEffect(() => { if (open) shut.current.focus({ preventScroll: true }); }, [open]); // at once: Esc must close it from the first moment
   const what = entries.map((x) => x.block.title).find(Boolean) || from.title;
   const all = html`<div class="d-pieces-again">${entries.map((x) => html`<${Thing} key=${x.id} x=${x} narrow=${where === 'words'} topic=${topic} sample=${sample} />`)}</div>`;
   return html`<${AllOpen}><div class="d-earlier" ref=${el} data-testid="desk-earlier" data-at=${where} data-small=${where === 'link' ? '' : undefined}>
