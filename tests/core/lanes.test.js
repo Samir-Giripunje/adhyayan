@@ -33,7 +33,6 @@ test('a wrong block is told in a sentence what is wrong', () => {
   bad({ lanes: [lane('A', [{ from: '09:42', to: '09:43', colour: 'x' }])] }, /not a setting/);
   bad({ probe: undefined, lanes: [lane('A', [{ from: '09:42', to: 'probe' }])] }, /there is no probe/);
   bad({ probe: { start: '09:44', says: [{ from: '09:41', to: '09:45', md: 'x' }] } }, /cover every time/);
-  bad({ sets: [{ label: 'one', lanes: [lane('Other')] }, { label: 'two' }] }, /same lanes/);
   bad({ sets: [{ label: 'one' }] }, /at least two/);
 });
 
@@ -90,4 +89,14 @@ test('the gate: a picture needs no task, and a task must be reachable and not me
   assert.match(checkVisual(block(t('at', '==', readClock('09:44'))))[0], /must start false/);
   assert.match(checkVisual(block(t('at', '>', readClock('09:50'))))[0], /not reachable/);
   assert.match(checkVisual({ ...block([]), params: { from: 1 } })[0], /params do not evaluate/);
+});
+
+test('versions may have lanes of their own, and the clock may count something that is not a time', () => {
+  const P = lanesParams({ from: 0, to: 80, unit: 'ms', sets: [{ label: 'six', lanes: [lane('1', [{ from: 0, to: 40 }]), lane('2')] }, { label: 'one', lanes: [lane('One', [{ from: 0, to: 40 }])] }] });
+  assert.deepEqual(viewOf(P, 0).lanes.map((l) => l.label), ['1', '2']);
+  assert.deepEqual(viewOf(P, 1).lanes.map((l) => l.label), ['One']);
+  const T = lanesParams({ from: 1, to: 4, unit: 'term', lanes: [lane('Leader', [{ from: 1, to: 2 }])] });
+  assert.deepEqual(ticks(T, 500).map((t) => [t.say, t.v, t.line]), [['term 1', 1.5, 1], ['term 2', 2.5, 2], ['term 3', 3.5, 3]]);
+  assert.equal(timeText(T, 2), 'term 2');
+  assert.equal(lengthText(T, 2), '2 terms');
 });

@@ -35,14 +35,16 @@ export function readClock(s) {
 }
 const two = (n) => String(Math.floor(n)).padStart(2, '0');
 const num = (n) => { const [i, f] = String(Math.round(n * 1000) / 1000).split('.'); return i.replace(/\B(?=(\d{3})+(?!\d))/g, ',') + (f ? `.${f}` : ''); };
+// A unit that is no unit of time ("term") counts things: "term 4", and a length of 2 terms.
+export const counts = (P) => !P.clock && !UNITS.includes(P.unit);
 export function timeText(P, t, secs = P.secs) {
-  if (!P.clock) return `${num(t)} ${P.unit}`;
+  if (!P.clock) return counts(P) ? `${P.unit} ${num(t)}` : `${num(t)} ${P.unit}`;
   const h = Math.floor(t / 3600) % 24, m = Math.floor((t % 3600) / 60), s = t % 60;
   return secs || s ? `${two(h)}:${two(m)}:${s % 1 ? s.toFixed(1).padStart(4, '0') : two(s)}` : `${two(h)}:${two(m)}`;
 }
 // A length, said the way a person would: 37 s, 11 min, 1 min 30 s.
 export function lengthText(P, d) {
-  if (!P.clock) return `${num(d)} ${P.unit}`;
+  if (!P.clock) return `${num(d)} ${P.unit}${counts(P) && d !== 1 ? 's' : ''}`;
   if (d < 90) return `${num(d)} s`;
   const h = Math.floor(d / 3600), m = Math.floor((d % 3600) / 60), s = Math.round(d % 60);
   return [h && `${h} h`, m && `${m} min`, s && `${s} s`].filter(Boolean).join(' ') || '0 s';
@@ -54,7 +56,7 @@ export function lanesParams(params = {}) {
   const clock = params.clock === true;
   if (params.clock != null && params.clock !== true) throw new Error('clock is true (times are then "09:42" or "09:42:30") or left out');
   if (clock && params.unit != null) throw new Error('give unit (for numbers) or clock (for times of day), not both');
-  if (!clock && !UNITS.includes(params.unit)) throw new Error(`give unit (${UNITS.join(', ')}) for numbers, or clock: true for times such as "09:42"`);
+  if (!clock && !(typeof params.unit === 'string' && /^[\p{L}µ][\p{L} ]{0,11}$/u.test(params.unit))) throw new Error(`give unit (${UNITS.join(', ')}, or a word the clock counts such as "term") for numbers, or clock: true for times such as "09:42"`);
   const time = (v, what, opts = {}) => {
     if (opts.probe && v === PROBE_AT) return PROBE_AT;
     if (clock) {
@@ -120,15 +122,18 @@ export function lanesParams(params = {}) {
   const spans = (v, what, names) => list(v, what).map((b, i) => {
     const w = `${what === 'spans' ? '' : `${what}: `}span ${i + 1}`;
     const out = ranged(b, SPAN, w);
-    if (b.lane != null) { if (!names.includes(b.lane)) throw new Error(`${w}: lane “${b.lane}” is not one of ${names.join(', ')}`); out.lane = names.indexOf(b.lane); }
+    if (b.lane != null) { if (!names.includes(b.lane)) throw new Error(`${w}: lane “${b.lane}” is not one of ${names.join(', ')}`); out.lane = b.lane; }
     return out;
   });
 
-  const base = lanes(params.lanes, 'lanes');
-  const names = base.map((l) => l.label);
+  // every version may have lanes of its own (six connections against one); then none are needed outside them
+  const own_ = Array.isArray(params.sets) && params.sets.length > 0 && params.sets.every((s) => s?.lanes != null);
+  const base = params.lanes == null && own_ ? null : lanes(params.lanes, 'lanes');
+  const labels = (l) => l.map((x) => x.label);
+  const names = [...new Set([...labels(base || []), ...(Array.isArray(params.sets) ? params.sets.flatMap((s) => (Array.isArray(s?.lanes) ? s.lanes.map((l) => text(l?.label)) : [])) : [])])];
   const P = {
     clock, unit: clock ? 'clock' : params.unit, from, to, axis: params.axis_label == null ? '' : label(params.axis_label, 'axis_label', 50),
-    lanes: base, lines: lines(params.lines, 'lines'), bands: bands(params.bands, 'bands'), spans: spans(params.spans, 'spans', names),
+    lanes: base || [], lines: lines(params.lines, 'lines'), bands: bands(params.bands, 'bands'), spans: spans(params.spans, 'spans', names),
     steps: list(params.steps, 'steps').map((s, i) => { const t = text(s); if (!t || t.length > 300) throw new Error(`steps: sentence ${i + 1} is 1 to 300 characters`); return t; }),
   };
 
@@ -136,12 +141,12 @@ export function lanesParams(params = {}) {
     const w = `set ${i + 1}`;
     only(s, SET, w);
     const own = s.lanes == null ? base : lanes(s.lanes, w);
-    if (own.map((l) => l.label).join('|') !== names.join('|')) throw new Error(`${w}: its lanes must be the same lanes in the same order (${names.join(', ')}), so that the eye can compare them`);
     return {
       label: label(s.label, w, 40, true), lanes: own, says: s.says == null ? '' : label(s.says, `${w} says`, 300),
       lines: lines(s.lines, w), bands: bands(s.bands, w), spans: spans(s.spans, w, names), ...extras(s, w),
     };
   });
+  if (!base) P.lanes = P.sets[0].lanes;
   if (params.sets != null && P.sets.length < 2) throw new Error('sets is a switch: give at least two, or leave it out');
   if (P.sets.length > 4) throw new Error('at most 4 sets');
 
@@ -168,11 +173,11 @@ export function lanesParams(params = {}) {
     if (!says.length) throw new Error('probe says: give a sentence for each stretch of the clock the learner can reach');
     for (let i = 1; i < says.length; i++) if (says[i].from < says[i - 1].to) throw new Error('probe says: two stretches overlap');
     if (says[0].from > a || says.at(-1).to < b || says.some((s, i) => i && s.from > says[i - 1].to)) throw new Error('probe says must cover every time the probe can reach, without gaps');
-    P.probe = { label: p.label == null ? 'now' : label(p.label, 'probe', 30), lane: p.lane == null ? null : names.indexOf(p.lane), start, from: a, to: b, every, says };
+    P.probe = { label: p.label == null ? 'now' : label(p.label, 'probe', 30), lane: p.lane == null ? null : p.lane, start, from: a, to: b, every, says };
   }
 
   const all = [P, ...P.sets].flatMap((s) => [...s.lanes.flatMap((l) => [...l.bars, ...l.moments]), ...s.lines, ...s.bands, ...s.spans]);
-  const count = base.reduce((n, l) => n + l.bars.length + l.moments.length, 0);
+  const count = P.lanes.reduce((n, l) => n + l.bars.length + l.moments.length, 0);
   for (const s of [P, ...P.sets]) if (s.lanes.reduce((n, l) => n + l.bars.length + l.moments.length, 0) > ITEMS_MAX) throw new Error(`at most ${ITEMS_MAX} bars and moments on one set of lanes`);
   if (!count && !P.sets.length) throw new Error('nothing to draw: give a lane some bars or moments');
   P.stepsMax = Math.max(0, ...all.map((x) => x.step || 0));
@@ -193,6 +198,12 @@ export function niceStep(range, want, clock) {
   return Math.round(m * p * 1e9) / 1e9;
 }
 export function ticks(P, width, labelW = 64) {
+  if (counts(P)) {
+    const each = Math.max(1, Math.ceil((P.to - P.from) / Math.max(1, Math.floor(width / labelW))));
+    const out = [];
+    for (let v = P.from; v < P.to - 1e-9; v += each) out.push({ v: v + Math.min(each, P.to - v) / 2, line: v, say: timeText(P, v) });
+    return out;
+  }
   const want = Math.max(2, Math.floor(width / labelW));
   const step = niceStep(P.to - P.from, want, P.clock);
   const out = [];
@@ -212,7 +223,7 @@ export function viewOf(P, set = 0, at = P.probe?.start ?? null) {
     lanes,
     lines: [...P.lines, ...(s?.lines || [])].map((l) => ({ ...l, at: fix(l.at) })),
     bands: [...P.bands, ...(s?.bands || [])].map(ends),
-    spans: [...P.spans, ...(s?.spans || [])].map(ends).filter((x) => x.to > x.from),
+    spans: [...P.spans, ...(s?.spans || [])].map(ends).filter((x) => x.to > x.from).map((x) => (x.lane == null ? x : { ...x, lane: lanes.findIndex((l) => l.label === x.lane) })).filter((x) => x.lane !== -1),
     says: s?.says || '',
   };
 }
@@ -331,7 +342,7 @@ export function layoutLane(P, lane, spans, width, measure, m = METRICS, cuts = [
     }
     close();
   }
-  const moments = lane.moments.map((mo, i) => ({ ...mo, i, x: x(mo.at) })).sort((a, b) => a.x - b.x);
+  const moments = lane.moments.map((mo, i) => ({ ...mo, i, x: x(mo.at), label: mo.label === P.probe?.label ? '' : mo.label })).sort((a, b) => a.x - b.x);
   const floating = [...[...bars, ...clusters].filter((b) => b.at_ === 'above').map((b) => ({ of: b, cx: b.x + Math.min(b.w / 2, (b.tw || 0) / 2), left: b.x, label: b.label })), ...moments.filter((mo) => mo.label).map((mo) => ({ of: mo, cx: mo.x, label: mo.label }))].sort((a, b) => b.cx - a.cx); // from the right, so that a leader to a higher name crosses no lower one
   for (const f of floating) {
     const lines = wrap(f.label, Math.min(f.of.at_ === 'above' && f.label.includes(' · ') ? m.labelMax * 1.5 : m.labelMax, width), measure);
@@ -354,7 +365,7 @@ export function layoutLane(P, lane, spans, width, measure, m = METRICS, cuts = [
     const long = lengthText(P, s.to - s.from);
     const say = s.label ? s.label.replaceAll('{length}', long) : long;
     const tw = measure(say) + 12;
-    const la = clampAt((a + b - tw) / 2, tw, width);
+    const la = clampAt(dodge(clampAt((a + b - tw) / 2, tw, width), tw, width, (a + b) / 2, cuts), tw, width);
     const tier = place(spanTiers, Math.min(a, la), Math.max(b, la + tw));
     return { ...s, x: a, w: Math.max(2, b - a), say, lx: la, lw: tw, y: spanTop + tier * m.spanH };
   });

@@ -19,6 +19,7 @@ const PROBE = lanes('probe', {
   probe: { label: 'crash at', lane: 'Instance', start: 107, from: 100, to: 110, every: 1, says: [{ from: 100, to: 105, md: 'Early.' }, { from: 105, to: 110, md: 'Late.' }] },
 });
 const WAITS = lanes('waits', { from: 0, to: 10, unit: 's', lanes: [lane('A', [{ from: 0, to: 6, label: 'kept' }, { from: 6, to: 10, label: 'the answer', opens: 'answered' }], [{ at: 3, label: 'reload', opens: 'answered' }])] });
+const OWN = lanes('own', { from: 0, to: 80, unit: 'ms', sets: [{ label: 'six', lanes: [1, 2, 3, 4, 5, 6].map((n) => lane(`Connection ${n}`, [{ from: 0, to: 40, label: `${n}` }])) }, { label: 'one', lanes: [lane('One connection', [{ from: 0, to: 40, label: 'all' }])] }], lines: [{ at: 40, label: 'all in' }] }, [], { opens: 'answered' });
 const TOPIC = {
   id: 'py-running-python', title: 'Lanes', status: 'drafted', size: 'small',
   screens: [
@@ -26,6 +27,7 @@ const TOPIC = {
     { id: 's-probe', title: 'Moved', md: 'Move the crash.', blocks: [PROBE] },
     { id: 's-beside', title: 'Beside', md: 'The same picture stands on.', beside: 's-probe', blocks: [] },
     { id: 's-waits', title: 'Waiting', blocks: [WAITS], guess: true, turn: { type: 'turn', id: 'tn-w', form: 'pick', prompt_md: 'Which?', spec: { options: [{ id: 'a', md: 'This', correct: true }, { id: 'b', md: 'That' }] } } },
+    { id: 's-own', title: 'Own lanes', blocks: [OWN], guess: true, turn: { type: 'turn', id: 'tn-o', form: 'pick', prompt_md: 'Which?', spec: { options: [{ id: 'a', md: 'This', correct: true }, { id: 'b', md: 'That' }] } } },
   ],
 };
 
@@ -108,5 +110,23 @@ test('what waits for the answer stays back until the guess is made', { timeout: 
   assert.equal(await bars(page), 2);
   assert.match(await page.getByTestId('lanes').innerText(), /reload/);
   await clean(page, 'opened');
+  await d.end();
+});
+
+test('a picture that waited fills its room, and versions may have lanes of their own', { timeout: 90000 }, async () => {
+  const d = await openDesk({ app, topic: TOPIC, look: 'code', theme: 'dark', size: SIZES[0] });
+  const { page } = d;
+  await d.go(5);
+  assert.equal(await page.getByTestId('lanes').count(), 0);
+  await page.getByText('This', { exact: true }).click();
+  await page.getByTestId('guess-lock').click();
+  await page.getByTestId('lanes').waitFor();
+  const tall = () => page.locator('.ln-stage').evaluate((e) => e.scrollHeight - e.clientHeight);
+  assert.equal(await bars(page), 6);
+  assert.equal(await tall(), 0);
+  await page.getByTestId('ln-set').nth(1).click();
+  assert.deepEqual(await page.locator('.ln-name').allInnerTexts(), ['One connection']);
+  assert.equal(await tall(), 0);
+  await clean(page, 'one lane');
   await d.end();
 });
