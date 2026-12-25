@@ -4,6 +4,7 @@
 import { html } from '../../lib.js';
 import { deskOf } from '../../core/stops.js';
 import { Ic, Surface } from '../../looks/kit.js';
+import { AllOpen } from '../../opens.js';
 import { Block } from './words.js';
 import { Board, useBoard } from './board.js';
 import { Picture } from './picture.js';
@@ -11,7 +12,9 @@ import { Tool, useTried } from './tool.js';
 
 export const From = ({ from }) => html`<p class="d-from" data-testid="desk-from"><${Ic} n="left" /><span>${from.back === 1 ? 'From the last screen' : `From ${from.back} screens back`}: <a class="d-link" href=${from.href}>${from.title}</a></span></p>`;
 
-export function Showing({ entries, from, les, topic, ctx, sample, scene }) {
+export const Showing = (props) => html`<${AllOpen}><${Again} ...${props} /></${AllOpen}>`;
+
+function Again({ entries, from, les, topic, ctx, sample, scene }) {
   const thing = deskOf({ blocks: entries.map((x) => x.block) }).find((x) => x.kind === 'picture' || x.kind === 'tool');
   const board = useBoard(thing ? [] : entries, [entries]);
   const tried = useTried(topic, sample);
