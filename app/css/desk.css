@@ -20,7 +20,12 @@
   /* what a screen without a program is about (app/views/desk/board.js): code there has its lines numbered, as a program has */
   .d-board { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
   .d-pieces { flex: 1 1 auto; }
-  .d-pieces .d-carried h3 { display: none; } /* the pane has its name over it already */
+  .d-asked-more { margin: 0 0 12px; }
+  .d-asked-more :is(p, ul, ol) { margin: 0 0 8px; }
+  .d-asked-more :is(ul, ol) { padding-left: 1.4em; }
+  .d-asked-more ul { list-style: disc; }
+  .d-asked-more ol { list-style: decimal; }
+  .d-pieces .d-piece > div:first-of-type .d-carried h3 { display: none; } /* the pane has its name over it already */
   .d-piece { position: relative; }
   .d-piece-name { display: block; margin-bottom: 8px; font-weight: 700; font-size: var(--fs-ui); } /* a piece the words call by a name */
   .d-board .d-code[data-kind="python"] code { counter-reset: line; }

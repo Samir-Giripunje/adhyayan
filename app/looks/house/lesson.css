@@ -678,6 +678,15 @@
   .d-sum div[data-last] dt { color: var(--ink); font-weight: 600; }
   .d-sum div[data-last] dd { color: var(--mark); font-size: 2.25rem; }
   .d-sum-in { grid-template-columns: 1fr; gap: 14px; padding-top: 4px; }
+  /* a short sum in a tall panel takes its room (tools.js) */
+  .d-page .d-tool[data-roomy] .d-sum-in { gap: 30px; padding-block: 16px 22px; }
+  .d-page .d-tool[data-roomy] .d-tool-goal { font-size: var(--fs-text); }
+  .d-page .d-tool[data-roomy] .d-handle-name { font-size: var(--fs-text); }
+  .d-page .d-tool[data-roomy] .d-handle output { font-size: 2.25rem; }
+  .d-page .d-tool[data-roomy] .d-sum div { padding-block: 24px; }
+  .d-page .d-tool[data-roomy] .d-sum dt { font-size: var(--fs-text); }
+  .d-page .d-tool[data-roomy] .d-sum dd { font-size: 2.5rem; }
+  .d-page .d-tool[data-roomy] .d-sum div[data-last] dd { font-size: 3.75rem; }
 
   /* ── a question that has the desk ── it hangs in the room like a program, and the room is under it */
   .d-desk[data-shows="asks"] { grid-template-rows: minmax(0, 1fr); }

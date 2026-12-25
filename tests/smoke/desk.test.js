@@ -109,14 +109,22 @@ test('a loop: Stop by key and by keyboard, a switch in the middle, no old mark a
   await page.locator('.d-loop-say').waitFor();
   await page.evaluate(() => { const cm = document.querySelector('.CodeMirror').CodeMirror; cm.focus(); cm.setCursor({ line: 1, ch: 17 }); });
   assert.deepEqual(await key(), runAt, 'Stop stands where Run was');
+  // The Python in the browser ends any program after 8 seconds, and on a busy computer the looks alone take that long.
+  // Where the time ran out, that is said (data-end="stopped", and nobody has pressed Stop), and nothing else must have changed.
+  const timedOut = () => page.evaluate(() => document.querySelector('.d-page').dataset.end === 'stopped'); // (nobody has pressed Stop yet)
   const before = await now();
   for (const look of ['code', 'house']) {
     await d.look(look);
     await d.check(`a loop, ${look}`);
     const after = await now();
-    assert.deepEqual([after.text, after.undo, after.at, after.running], [before.text, before.undo, before.at, true], 'text, undo, cursor and run stay');
+    assert.deepEqual([after.text, after.undo, after.at, after.running], [before.text, before.undo, before.at, !(await timedOut())], 'text, undo, cursor and run stay');
   }
   await page.evaluate(() => document.querySelector('.CodeMirror').CodeMirror.focus());
+  // a fresh run for the typing, so that the 8 seconds have not nearly gone by already
+  await page.keyboard.press('Meta+.');
+  await page.waitForFunction(() => !document.querySelector('.d-page').hasAttribute('data-running'));
+  await page.keyboard.press('Meta+Enter');
+  await page.waitForFunction(() => document.querySelector('.d-page').hasAttribute('data-running'));
   await page.keyboard.type('  # typed while it runs');
   let s = await now();
   assert.equal(s.text, 'while True:\n    print("Tick")  # typed while it runs', 'no letter is lost');

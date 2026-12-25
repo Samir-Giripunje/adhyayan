@@ -185,6 +185,14 @@ export function Told({ block, rec, came = 'The answer' }) {
   </dl>`;
 }
 
+// What is asked, as it was written: the first paragraph is the heading, and paragraphs and lists that follow stay
+// paragraphs and lists. (A question with a piece of code in it is drawn whole, by Md.)
+const MORE = /\n[ \t]*\n|\n(?=[ \t]*(?:[-*+]|\d+[.)])[ \t])/;
+function Asked({ src, place, children }) {
+  const at = String(src).includes('```') ? null : MORE.exec(src);
+  return html`<h2 data-place=${place}>${children}<${Md} inline src=${at ? src.slice(0, at.index) : src} /></h2>${at && html`<div class="d-asked-more"><${Md} src=${src.slice(at.index).replace(/^\n+/, '')} /></div>`}`;
+}
+
 // block, rec, onChange: as app/views/turns.js. guess: it is a guess. byRun: a program beside it gives the answer.
 // closed: that run has happened. asked: it is his next move. lit: its key is the lit one. next: the words after a guess.
 export function Question({ block, rec: saved, onChange, guess = false, byRun = false, closed = false, asked = false, lit = false, next = '', tutor = null, name, children }) {
@@ -193,7 +201,7 @@ export function Question({ block, rec: saved, onChange, guess = false, byRun = f
   const g = gradeTurn(block, rec.v);
   const { s } = rec;
   const over = guess ? s !== 'idle' || closed : s === 'right' || s === 'shown';
-  const head = (extra) => html`<h2 data-place=${over ? undefined : 'guess'}>${extra}<${Md} inline src=${block.prompt_md} /></h2>`;
+  const head = (extra) => html`<${Asked} src=${block.prompt_md} place=${over ? undefined : 'guess'}>${extra}</${Asked}>`;
   if (guess && over) {
     return html`<div class="d-block d-question" data-is="guess" data-closed data-form=${block.form} data-turn=${block.id} data-state=${s} data-testid="desk-guess">${head()}${children}
       ${byRun ? html`<p>${s === 'locked' || (s === 'idle' && g.complete) ? html`<span class="d-soft">You guessed:</span> <${Md} inline src=${guessWords(block, rec.v)} />` : 'You ran it without a guess.'}</p>` : html`<${Told} block=${block} rec=${rec} />`}
@@ -235,7 +243,7 @@ function Written({ block, rec: saved, onChange, asked, lit, tutor }) {
   const box = (key, label, rows) => html`<textarea class="d-blank d-lines" rows=${rows} aria-label=${label} data-testid=${`open-${key}`} value=${rec.v[key]} onInput=${(e) => set({ [key]: e.target.value })}></textarea>`;
   const met = (s.rubric || []).filter((r) => rec.v.ticks[r.id]).length;
   return html`<div class="d-block d-question" data-is="turn" data-form="open" data-turn=${block.id} data-state=${rec.s} data-asked=${on(asked)} data-closed=${on(done)} data-testid="desk-turn">
-    <h2 data-place=${done ? undefined : 'guess'}><${Md} inline src=${block.prompt_md} /></h2>
+    <${Asked} src=${block.prompt_md} place=${done ? undefined : 'guess'} />
     ${rec.s === 'idle' ? box('text', 'Your answer', s.lines || 4) : html`<div class="d-own"><h3>Your answer</h3><p>${rec.v.text}</p></div>`}
     ${rec.s === 'pushback' && html`<div class="d-pushback"><${Md} src=${s.pushback.md} />${box('again', 'Your answer to that', 3)}</div>`}
     ${done && s.pushback && html`<div class="d-own"><h3><${Md} inline src=${s.pushback.md} /></h3><p>${rec.v.again}</p></div>`}

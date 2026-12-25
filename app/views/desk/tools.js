@@ -1,7 +1,7 @@
 // The tools a lesson can put on the desk besides the graph (tool.js): a queue with its workers, a table that comes row by
 // row, and a sum with its numbers to change. Each tells the page how it stands (onState), so that what there is to try is
 // ticked by itself. lit: his next move is in the tool. place: where the guide stands.
-import { html, Md, useRef, useState, useMemo } from '../../lib.js';
+import { html, Md, useRef, useState, useMemo, useLayoutEffect } from '../../lib.js';
 import { Key, on } from '../../looks/kit.js';
 import { evalOutputs } from '../../core/expr.js';
 import { queueParams, queueControls, queueVars, queueChart, fmtQ, fmtFine, sayRate } from '../../core/queue.js';
@@ -63,18 +63,39 @@ export function Queue({ block, onState, place }) {
         ${answered > 0 && html`<span class="d-soft">Your answer: ${fmtQ(answered)} worker${answered === 1 ? '' : 's'}</span>`}</div>`}</div>`;
 }
 
-// ── a table that comes row by row ── he says what the next row will be, then looks
+// ── a table that comes row by row ── he says what the next row will be, then looks. The first row is filled in from
+// the start, so it shows what a row is before anything is asked of him.
 export function Rows({ block, onState, again, lit, place }) {
   const { columns = [], rows = [], caption } = block.params;
-  const [n, setN] = useState(again ? rows.length : 0);
+  const first = Math.min(1, rows.length);
+  const [n, setN] = useState(again ? rows.length : first);
   const box = useRef();
   const go = (k) => { setN(k); onState({ revealed: k }); if (k) requestAnimationFrame(() => box.current?.querySelector(`tbody tr:nth-child(${Math.min(k + 1, rows.length)})`)?.scrollIntoView({ block: 'nearest' })); };
   const cell = (c) => html`<${Md} inline src=${String(c)} />`;
   return html`<div class="d-tool-rows d-table" ref=${box} tabindex="0" data-testid="desk-rows"><table><thead><tr>${columns.map((c) => html`<th scope="col">${cell(c)}</th>`)}</tr></thead>
       <tbody>${rows.map((r, i) => html`<tr key=${i} data-is=${i >= n ? (i === n ? 'next' : 'later') : undefined} data-now=${on(i === n - 1)}>${r.map((c, k) => html`<td>${i < n ? cell(c) : html`<i aria-hidden="true">${i === n && !k ? '?' : ''}</i>`}</td>`)}</tr>`)}</tbody></table></div>
-    <footer class="d-picture-foot"><button type="button" class="d-quiet d-step-back" disabled=${!n} data-testid="desk-rows-again" onClick=${() => go(0)}>Start again</button>
-      <p class="d-picture-says" aria-live="polite"><span class="d-picture-count">${n ? `Row ${n} of ${rows.length}` : `${rows.length} rows`}</span> ${caption && html`<${Md} inline src=${caption} />`}</p>
+    <footer class="d-picture-foot"><button type="button" class="d-quiet d-step-back" disabled=${n <= first} data-testid="desk-rows-again" onClick=${() => go(first)}>Start again</button>
+      <p class="d-picture-says" aria-live="polite"><span class="d-picture-count">Row ${n} of ${rows.length}</span> ${caption && html`<${Md} inline src=${caption} />`}</p>
       <${Key} name="step" after="down" lit=${lit} place=${place} disabled=${n >= rows.length} data-testid="desk-row" onClick=${() => go(n + 1)}>Next row</${Key}></footer>`;
+}
+
+// A short tool in a tall panel: when what it says fills less than two thirds of the room, it takes more of it (data-roomy:
+// each look draws its figures larger, with more air). Measured as it stands small, so the two do not take turns.
+function useRoomy(ref) {
+  useLayoutEffect(() => {
+    const el = ref.current?.closest('.d-tool');
+    if (!el) return undefined;
+    const look = () => {
+      el.removeAttribute('data-roomy');
+      const tall = [...el.children].filter((c) => !c.hidden && getComputedStyle(c).position !== 'absolute')
+        .reduce((n, c) => n + (c.matches('.d-sum') ? [...c.children].reduce((a, x) => a + x.offsetHeight, 0) : c.offsetHeight), 0);
+      el.toggleAttribute('data-roomy', el.clientHeight > 0 && tall < (el.clientHeight * 2) / 3);
+    };
+    look();
+    const sized = new ResizeObserver(look);
+    sized.observe(el);
+    return () => sized.disconnect();
+  }, []);
 }
 
 // ── a sum ── the numbers that go in, and what comes out, line under line. The last line is what it is all for.
@@ -83,6 +104,8 @@ export function Sum({ block, onState, place }) {
   const [vals, setVals] = useState(() => Object.fromEntries(inputs.map((i) => [i.name, i.value ?? 0])));
   const out = useMemo(() => evalOutputs(outputs, vals), [outputs, vals]);
   const set = (k, x) => { const next = { ...vals, [k]: x }; setVals(next); onState(evalOutputs(outputs, next)); };
+  const sum = useRef();
+  useRoomy(sum);
   return html`<div class="d-handles d-sum-in">${inputs.map((s, i) => html`<${Handle} key=${s.name} name=${s.label || s.name} says=${sayNumber(+vals[s.name], 6)} s=${s} value=${vals[s.name]} onValue=${(x) => set(s.name, x)} by place=${i ? undefined : place} />`)}</div>
-    <dl class="d-sum" data-testid="desk-sum" aria-live="polite">${outputs.map((o, i) => html`<div key=${o.name} data-last=${on(i === outputs.length - 1)}><dt>${o.label || o.name}</dt><dd>${sayNumber(out[o.name], o.digits ?? 3)}</dd></div>`)}</dl>`;
+    <dl class="d-sum" ref=${sum} data-testid="desk-sum" aria-live="polite">${outputs.map((o, i) => html`<div key=${o.name} data-last=${on(i === outputs.length - 1)}><dt>${o.label || o.name}</dt><dd>${sayNumber(out[o.name], o.digits ?? 3)}</dd></div>`)}</dl>`;
 }
