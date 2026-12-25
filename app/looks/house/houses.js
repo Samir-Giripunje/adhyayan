@@ -1,24 +1,51 @@
 // The houses: a room for each unit, a floor for each stage, a stair that is lit when the tests of a stage are passed. Python has its
 // own (art.js), System Design is the post office (post-1.js, post-2.js), and any other course gets a house of furnished
 // rooms (rooms.js), built from its story alone, so that a course can never be without one.
+// A drawn room belongs to its unit by the unit's id, never by where it stands: when a unit comes, goes or moves, the others
+// keep their rooms, and a unit without a drawing gets a furnished one in the same house.
 import { ROOMS, scene, pal, plant, FH, SL, B, O, S_, D, N, T, n1 } from './art.js';
 import { POST_1 } from './post-1.js';
 import { POST_2 } from './post-2.js';
 import { furnished } from './rooms.js';
 import { roomLamps } from '../../core/house.js';
 
-const POST = [null, ...POST_1, ...POST_2];
-const PYTHON = '3,4,5,3,2,4';
-const OFFICE = '3,3,3,3,5,4,4,5';
-const PER_FLOOR = 5; // more rooms than this on one floor are too small to tell apart
+// The units of the two drawn houses, stage by stage. Python's rooms are art.js ROOMS 1 to 21, in this order; a room of the post
+// office names its unit itself. A house nobody has opened yet is guessed from this (plot.js).
+export const PLANS = {
+  python: [
+    ['py-u1-first-steps', 'py-u2-working-with-text', 'py-u3-control-flow'],
+    ['py-u4-functions', 'py-u5-lists-tuples', 'py-u6-dicts-sets', 'py-u7-function-tools'],
+    ['py-u8-errors', 'py-u9-modules', 'py-u10-files', 'py-u11-environments', 'py-u11b-outside-data'],
+    ['py-u12-classes', 'py-u13-design', 'py-u14-class-tools'],
+    ['py-u15-iteration', 'py-u16-functions-as-tools'],
+    ['py-u17-types-and-style', 'py-u18-testing', 'py-u19-standard-library', 'py-u20-ecosystem'],
+  ],
+  'system-design': [
+    ['sd-u0a-find-the-server', 'sd-u0b-talk-to-the-server', 'sd-u1-speed-and-apis'],
+    ['sd-u2-framework', 'sd-u3-estimation', 'sd-u4-design-flow'],
+    ['sd-u5-scale-out', 'sd-u6-edge-gateway', 'sd-u7-protect-assemble'],
+    ['sd-u8-cache-fundamentals', 'sd-u9-write-strategies', 'sd-u10-scaling-caches'],
+    ['sd-u11-relational', 'sd-u12-nosql', 'sd-u13-replication', 'sd-u14-consistency', 'sd-u15-partitioning'],
+    ['sd-u16-messaging', 'sd-u17-delivery', 'sd-u18-realtime', 'sd-u19-data-flow'],
+    ['sd-u20-availability', 'sd-u21-resilience', 'sd-u22-coordination', 'sd-u23-operations'],
+    ['sd-u24-core-cases', 'sd-u25-social-realtime', 'sd-u27-reliable-money', 'sd-u28-mocks'],
+  ],
+};
+const DRAWN = {
+  python: { shape: 'terraces', rooms: Object.fromEntries(PLANS.python.flat().map((id, i) => [id, ROOMS[i + 1]])) },
+  'system-design': { shape: 'office', rooms: Object.fromEntries([...POST_1, ...POST_2].map((R) => [R.unit, R])) },
+};
+// the units of a course that the drawn house has no room for of its own
+export const undrawn = (courseId, story) => story.units.filter((u) => !DRAWN[courseId]?.rooms[u.id]).map((u) => u.id);
 
 // A house: { key, rooms: [null, room of unit 1, …], floors: [{ units, stage (its index; null where the floor goes on), stairs, x, w }],
 //   place: { n: { x, y, w } }, W: how wide the floors are, top: where the roof begins, box: { x, y, w, h } of the whole drawing, shape: whose roof it has }
 function build(key, shape, floors, rooms, W, over) {
   const place = {};
   const list = floors.map((f, i) => {
-    const x = f.x || 0, w = (W - x) / f.units.length, y = floorTop(i);
-    f.units.forEach((n, j) => { place[n] = { x: x + j * w, y, w }; });
+    const x = f.x || 0, y = floorTop(i);
+    let at = x;
+    f.units.forEach((n, j) => { const w = f.widths?.[j] ?? (W - x) / f.units.length; place[n] = { x: at, y, w }; at += w; });
     return { stage: null, stairs: null, x, ...f, y };
   });
   const top = floorTop(list.length - 1) - SL;
@@ -27,8 +54,17 @@ function build(key, shape, floors, rooms, W, over) {
 }
 const floorTop = (i) => -(i + 1) * (FH + SL) + SL;
 
-const count = (n, from) => Array.from({ length: n }, (_, i) => from + i);
-const fixed = (sizes, x = () => 0) => { let n = 1; return sizes.split(',').map((s, i) => { const units = count(+s, n); n += +s; return { units, stage: i, stairs: i, x: x(i) }; }); };
+const PER_FLOOR = 5; // more rooms than this on one floor are too small to tell apart
+// The floors of a story: one for each stage, two or more where a stage has too many units for one.
+function floorsOf(story, x = () => 0) {
+  const floors = [];
+  story.stages.forEach((s, i) => {
+    // as even as can be: six units make three and three, never five and one
+    const parts = Math.ceil(s.units.length / PER_FLOOR), each = Math.ceil(s.units.length / parts);
+    for (let k = 0; k < s.units.length; k += each) floors.push({ units: s.units.slice(k, k + each).map((u) => u.n), stage: k ? null : i, stairs: k + each >= s.units.length ? i : null, x: x(floors.length) });
+  });
+  return floors;
+}
 
 // What finishing a unit's project is called in each house, and what the page of a unit says of it.
 const WORDS = {
@@ -39,10 +75,7 @@ export const wordsOf = (courseId) => WORDS[courseId] || { finish: 'Finish the pr
 
 const made = new Map();
 function general(courseId, story) {
-  const floors = [];
-  story.stages.forEach((s, i) => {
-    for (let k = 0; k < s.units.length; k += PER_FLOOR) floors.push({ units: s.units.slice(k, k + PER_FLOOR).map((u) => u.n), stage: k ? null : i, stairs: k + PER_FLOOR >= s.units.length ? i : null });
-  });
+  const floors = floorsOf(story);
   if (!floors.length) return null;
   const W = Math.max(2, Math.min(3, Math.max(...floors.map((f) => f.units.length)))) * 250;
   const rooms = [null];
@@ -50,13 +83,28 @@ function general(courseId, story) {
   return build(`own|${courseId}|${floors.map((f) => f.units.length).join()}`, 'home', floors, rooms, W, 104);
 }
 
-export function houseOf(courseId, story) {
-  const sizes = story.stages.map((s) => s.units.length).join();
-  const key = `${courseId}|${sizes}`;
-  if (!made.has(key)) {
-    made.set(key, courseId === 'python' && sizes === PYTHON ? build('python', 'terraces', fixed(sizes, (i) => (i >= 4 ? 150 : 0)), ROOMS, 750, 116)
-      : courseId === 'system-design' && sizes === OFFICE ? build('post', 'office', fixed(sizes), POST, 750, 116) : general(courseId, story));
+// A drawn house. A floor gives its drawn rooms their own widths, shared out over the floor; a large room of Python (1000 wide)
+// and a furnished one take the middle width of the others.
+function drawn(courseId, { shape, rooms: own }, story) {
+  const W = 750, byN = Object.fromEntries(story.units.map((u) => [u.n, u]));
+  const floors = floorsOf(story, (i) => (shape === 'terraces' && i >= 4 ? 150 : 0));
+  if (!floors.length) return null;
+  const rooms = [null];
+  for (const f of floors) {
+    const sizes = f.units.map((n) => own[byN[n].id]?.w), known = sizes.filter((w) => w && w < 1000);
+    const usual = known.length ? known.reduce((a, b) => a + b, 0) / known.length : 1;
+    const weight = sizes.map((w) => (w && w < 1000 ? w : usual)), sum = weight.reduce((a, b) => a + b, 0);
+    f.widths = weight.map((w) => ((W - f.x) * w) / sum);
+    f.units.forEach((n, j) => { rooms[n] = own[byN[n].id] || furnished(n - 1, Math.round(f.widths[j])); });
   }
+  // the terrace is on the fourth floor's roof, so a shorter house has the plain one
+  const roof = shape === 'terraces' && floors.length < 5 ? 'home' : shape;
+  return build(`${courseId}|${story.units.map((u) => u.id).join()}|${floors.map((f) => f.units.length).join()}`, roof, floors, rooms, W, 116);
+}
+
+export function houseOf(courseId, story) {
+  const key = `${courseId}|${story.stages.map((s) => s.units.map((u) => u.id).join()).join('/')}`;
+  if (!made.has(key)) made.set(key, DRAWN[courseId] ? drawn(courseId, DRAWN[courseId], story) : general(courseId, story));
   return made.get(key);
 }
 
@@ -67,7 +115,7 @@ export function unfinished() {
   let n = 0;
   const stages = [3, 2].map((k) => ({ passed: false, units: Array.from({ length: k }, () => ({ n: ++n, lessons: [], lit: 0, half: 0 })) }));
   const rooms = [null, ...[0, 1, 2].map((i) => furnished(i, 250)), ...[3, 4].map((i) => furnished(i, 375))];
-  half = build('making', 'scaffold', fixed('3,2'), rooms, 750, 190);
+  half = build('making', 'scaffold', floorsOf({ stages }), rooms, 750, 190);
   return Object.assign(half, { story: { stages, units: stages.flatMap((s) => s.units) } });
 }
 
@@ -91,7 +139,8 @@ export function drawHouse(H, th, st, { asleep } = {}) {
   };
   const room = (n) => {
     const p = H.place[n], R = H.rooms[n], id = `rc${++ids}`, inside = scene(R, th, st.lamps[n]);
-    return `<g class="room" data-u="${n}" transform="translate(${n1(p.x)} ${p.y})"><clipPath id="${id}"><rect width="${n1(p.w)}" height="${FH}"/></clipPath><g clip-path="url(#${id})">${R.w === 1000 ? `<svg width="${n1(p.w)}" height="${FH}" viewBox="0 284 1000 416" preserveAspectRatio="xMidYMax slice">${inside}</svg>` : `<g transform="translate(${n1((p.w - R.w) / 2)} 0)">${inside}</g>`}</g>${B(p.w - 2.5, 0, 5, FH, wall)}</g>`;
+    const k = R.w === 1000 ? 1 : Math.min(1, p.w / R.w);
+    return `<g class="room" data-u="${n}" transform="translate(${n1(p.x)} ${p.y})"><clipPath id="${id}"><rect width="${n1(p.w)}" height="${FH}"/></clipPath><g clip-path="url(#${id})">${R.w === 1000 ? `<svg width="${n1(p.w)}" height="${FH}" viewBox="0 284 1000 416" preserveAspectRatio="xMidYMax slice">${inside}</svg>` : `<g transform="translate(${n1((p.w - R.w * k) / 2)} ${n1(FH * (1 - k))})${k < 0.999 ? ` scale(${k.toFixed(4)})` : ''}">${inside}</g>`}</g>${B(p.w - 2.5, 0, 5, FH, wall)}</g>`;
   };
   // the walls behind the floors, and the tower of the stairs
   let s = floors.map((f) => B(f.x - 9, f.y - SL, W + 18 - f.x, FH + SL, wall)).join('') + D(`M${tx} 0V${top - 40}q0 -30 43 -30t43 30V0z`, cream2) + B(tx + tw - 5, top - 40, 5, 40 - top, edge, 0, ' opacity=".3"');

@@ -9,9 +9,12 @@ import { houseOf } from './houses.js';
 import { Picture, useSize, picture } from './pictures.js';
 import { Defs } from './common.js';
 
+// How much of a window the list beside a room takes: its own width (pages.css .pg-side) and the margin at its left.
+export const sideOf = (W) => Math.max(480, Math.min(600, W * 0.38)) + 18;
+
 // The part of a large or small room that fills the window, to the right of the list.
 export function sceneBox(R, W, H) {
-  const side = Math.max(430, Math.min(520, W * 0.315)) + 18, k = (W - side) / R.w, floor = R.w === 1000 ? 700 : 104;
+  const side = sideOf(W), k = (W - side) / R.w, floor = R.w === 1000 ? 700 : 104;
   return { side, k, x: -side / k, y: floor + 44 / k - H / k, box: `${-side / k} ${floor + 44 / k - H / k} ${W / k} ${H / k}` };
 }
 const toPx = (b, x, y) => [(x - b.x) * b.k, (y - b.y) * b.k];
