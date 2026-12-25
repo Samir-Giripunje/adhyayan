@@ -4,6 +4,8 @@
   .d-page .d-tool[data-kind="lanes"] > .d-tool-stage { display: flex; flex-direction: column; flex: 1 1 0; min-height: 0; }
   /* a whole picture that waited for the answer stands in a wrapper: it passes the room on */
   .d-page .d-tool[data-kind="lanes"] > .d-tool-stage > [data-woke] { display: flex; flex: 1; flex-direction: column; min-height: 0; }
+  /* shown again beside a question: the box gives no height, so the lanes take their own */
+  .d-page .d-again-tool .d-tool[data-kind="lanes"] > .d-tool-stage, .d-page .d-again-tool .ln-stage { flex: none; }
   .ln { --ln-bar: var(--series-1); display: flex; flex: 1; flex-direction: column; gap: var(--sp-2); min-width: 0; min-height: 0; color: var(--ink); font-size: var(--fs-sm); font-variant-numeric: tabular-nums; }
   .ln[data-lone] .ln-stage { font-size: var(--fs-base); }
   .ln[data-lone] :is(.ln-label, .ln-bar span, .ln-headname, .ln-span span) { line-height: 21px; }

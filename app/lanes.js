@@ -7,10 +7,11 @@ import { lanesParams, viewOf, saysAt, lanesVars, laneWords, layout, ticks, timeT
 import { useOpens } from './opens.js';
 import { useFonts } from './views/diagram.js';
 
-export function Lanes({ params = {}, onState, again }) {
+// flat: it is shown again in a box that gives it no height (beside a question), so it takes its own: the close drawing
+export function Lanes({ params = {}, onState, again, flat }) {
   const [P, wrong] = useMemo(() => { try { return [lanesParams(params), null]; } catch (e) { return [null, e.message]; } }, [params]);
   if (!P) return html`<p class="small warn-text">These lanes cannot be drawn (${wrong}).</p>`;
-  return html`<${LanesBody} P=${P} onState=${onState} again=${again} />`;
+  return html`<${LanesBody} P=${P} onState=${onState} again=${again} flat=${flat} />`;
 }
 
 // The room the widget has: its own width and height, which its parent decides.
@@ -39,7 +40,7 @@ const HEAD_TICKS = 28, GRIP = 32, SIDE = 14;
 // One lane alone has the panel to itself: larger letters and a taller bar.
 const LONE = { ...METRICS, size: 16, line: 21, railH: 20, barH: 44, spanH: 32, padY: 12, labelMax: 210 };
 
-function LanesBody({ P, onState, again }) {
+function LanesBody({ P, onState, again, flat }) {
   const [set, setSet] = useState(0);
   const [seen, setSeen] = useState(() => new Set([0]));
   const [at, setAt] = useState(P.probe?.start ?? null);
@@ -89,10 +90,11 @@ function LanesBody({ P, onState, again }) {
     // the bars take some of a large room, the air between the lanes the rest
     const lanesN = Math.max(...views.map((v) => v.lanes.length));
     const rows = Math.max(1, ...got.map((L) => sum(L.lanes.map((l) => l.rows))));
-    if (spare() > rows * 8) { m = { ...base, barH: Math.min(lone ? 120 : lanesN < 3 ? 52 : 40, base.barH + Math.floor((spare() * (lone ? 0.4 : 0.55)) / rows)) }; got = make(m); }
+    if (flat) { m = { ...base, barH: 26, padY: 6, gap: 4 }; got = make(m); }
+    else if (spare() > rows * 8) { m = { ...base, barH: Math.min(lone ? 120 : lanesN < 3 ? 52 : 40, base.barH + Math.floor((spare() * (lone ? 0.4 : 0.55)) / rows)) }; got = make(m); }
     // a full set is drawn closer before it is made to scroll
-    for (const tight of [{ barH: 26, padY: 6, gap: 4 }, { barH: 22, padY: 3, gap: 3 }]) if (spare() < 0) { m = { ...m, ...tight }; got = make(m); }
-    const total = tall() + Math.min(Math.max(0, spare()), lone ? 180 : lanesN * (lanesN === 2 ? 90 : 56));
+    else for (const tight of [{ barH: 26, padY: 6, gap: 4 }, { barH: 22, padY: 3, gap: 3 }]) if (spare() < 0) { m = { ...m, ...tight }; got = make(m); }
+    const total = tall() + (flat ? 0 : Math.min(Math.max(0, spare()), lone ? 180 : lanesN * (lanesN === 2 ? 90 : 56)));
     const heights = needs().map((n) => n.map((h) => h + (total - sum(n)) / n.length));
     const head = headOf() + HEAD_TICKS;
     const foot = footOf();

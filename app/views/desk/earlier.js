@@ -42,7 +42,7 @@ function unreadable(el) {
 
 function Thing({ x, narrow, topic, sample }) {
   const tried = useTried(topic, sample);
-  return x.block.type === 'visual' ? html`<div class="d-again-tool"><${Tool} block=${x.block} tried=${tried} again narrow=${narrow} /></div>`
+  return x.block.type === 'visual' ? html`<div class="d-again-tool"><${Tool} block=${x.block} tried=${tried} again narrow=${narrow} flat /></div>`
     : html`<${Block} block=${x.block} narrow=${narrow} again />`;
 }
 
