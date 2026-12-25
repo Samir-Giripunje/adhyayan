@@ -47,5 +47,8 @@ export function courseReport(courseId, phases = ['S', 'U', 'T'], { local = true 
     const missing = capstone && isWordProject(capstone, isCodeProject(capstone, modes)) ? wordSteps(capstone)?.missing : null;
     return missing?.length ? [`${id}: the project is one page, not step by step: no answer of its own for step ${missing.join(', ')}`] : [];
   });
+  // A screen's `layout` was for the page before the desk. The desk lays every screen out itself, so it changes nothing.
+  const laid = Object.keys(bundle.course.placements || {}).sort().filter((t) => (bundle.topics[t]?.screens || []).some((x) => x.layout != null));
+  if (laid.length) notes.push(`"layout": "wide" or "columns" on a screen changes nothing on the lesson desk (${laid.length} lessons have it, such as ${laid.slice(0, 3).join(', ')}): leave it out`);
   return { bundle, schema, notes, results, schemaErrors, blockers, kept, stocked, g1, g1Failures, assetFailures, diagramFailures, kinds, ok: !blockers.length && !schemaErrors.length && !g1Failures.length && !assetFailures.length && !diagramFailures.length };
 }
