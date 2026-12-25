@@ -295,9 +295,12 @@
         "outcome",
         "bench",
         "concept_map",
-        "capstone",
         "halfway_after",
         "confusables"
+      ],
+      "anyOf": [
+        { "required": ["capstone"] },
+        { "properties": { "case_study": { "const": true } }, "required": ["case_study"] }
       ]
     },
     {
@@ -315,7 +318,6 @@
         "outcome",
         "bench",
         "concept_map",
-        "capstone",
         "halfway_after",
         "confusables",
         "lab",
@@ -323,6 +325,10 @@
         "cases",
         "tests",
         "est_min"
+      ],
+      "anyOf": [
+        { "required": ["capstone"] },
+        { "properties": { "case_study": { "const": true } }, "required": ["case_study"] }
       ]
     }
   ]
