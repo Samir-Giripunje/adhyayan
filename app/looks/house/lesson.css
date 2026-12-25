@@ -422,7 +422,7 @@
   .d-listing li[data-now] { background: linear-gradient(90deg, var(--now-wash), var(--trace-wash) 45%, transparent 90%); }
   .d-listing li:is([data-ran], [data-now])::after { background: var(--trace); opacity: 1; }
   .d-listing li:is([data-ran], [data-now])::before { color: var(--mark); }
-  .d-drawing { padding: 18px 22px; }
+  .d-drawing { --drawing-pad: 18px; padding: var(--drawing-pad) 22px; }
   .d-mem text { font-family: var(--font-code); font-size: 13px; fill: var(--ink); }
   .d-page .d-mem :is(.d-mem-head, .d-mem-note, .d-mem-type) { font-family: var(--font-text); font-size: 13px; fill: var(--ink-2); }
   .d-mem-title { font-weight: 600; }
@@ -589,6 +589,17 @@
   .d-tool .d-picture-more { padding-top: 8px; border-top: 1px solid var(--line); }
   .d-tool-stage { padding: 6px 22px 16px; }
   .d-by-row { gap: 6px; }
+  /* shard boxes: each box a window of the house, lit when it is asked; the chips stand in it */
+  .d-tool .gv-shards { --sb-ask: var(--mark); --sb-over: var(--bad); }
+  .d-tool .sb-rule, .d-tool .sb-q { border-radius: var(--r-key); background: var(--raise); color: var(--ink-2); }
+  .d-tool .sb-rule[aria-pressed="true"] { background: var(--warm); border-color: var(--key-2); color: var(--key-ink); box-shadow: var(--key-edge); }
+  .d-tool .sb-q[aria-pressed="true"] { border-color: var(--mark-line); background: var(--trace-wash); color: var(--ink); }
+  @media (hover: hover) { .d-tool .sb-rule:hover, .d-tool .sb-q:hover { filter: brightness(1.08); } }
+  .d-tool .sb-box > rect { fill: var(--well); }
+  .d-tool .sb-box[data-asked] > rect { fill: color-mix(in oklab, var(--mark-line) 16%, var(--well)); stroke: var(--mark-line); }
+  .d-tool .sb-box[data-off] > rect { fill: none; }
+  .d-tool .sb-program rect { fill: var(--well); }
+
   /* copies: a box that got the save is a lit window; asking one puts a ring round it */
   .d-tool .gv-quorum { --qb-got: var(--mark); --qb-ask: var(--syn-call); --qb-miss: var(--bad); }
   .d-tool .qb-copy { background: var(--well); }
@@ -702,7 +713,7 @@
     .d-listing { padding: 7px 0; line-height: 28px; }
     .d-listing li { min-height: 28px; }
     .d-page .d-picture-name { padding: 11px 20px 8px; }
-    .d-drawing { padding: 10px 20px; }
+    .d-drawing { --drawing-pad: 10px; padding: var(--drawing-pad) 20px; }
     .d-question { padding: 11px 16px 13px; }
     .d-tool-goal { padding-bottom: 6px; font-size: 15px; }
     .d-worth div { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }

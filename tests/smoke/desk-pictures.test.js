@@ -52,6 +52,23 @@ test('text and picture light each other; a fault is placed, guessed and kept', a
   // a long one: its names stay at the top while he reads down
   const names = await page.evaluate(() => { const box = document.querySelector('.d-drawing'); box.scrollTop = 1e5; const n = document.querySelector('.dg-heads .dg-label').getBoundingClientRect(); return { scrolled: box.scrollTop, off: n.top - box.getBoundingClientRect().top }; });
   assert.ok(names.off >= -1 && names.off < 60, JSON.stringify(names));
+  // …and however far he has got, the drawing's own row of names never shows beside the one that stays: one row
+  for (const look of ['code', 'house']) {
+    await d.look(look);
+    const twice = await page.evaluate(() => {
+      const box = document.querySelector('.d-drawing'), own = box.querySelector('svg.dg-svg .dg-part .dg-box'), kept = box.querySelector('.dg-heads .dg-box');
+      const out = [];
+      for (let s = 0; s <= box.scrollHeight - box.clientHeight; s += 3) {
+        box.scrollTop = s;
+        const b = box.getBoundingClientRect(), o = own.getBoundingClientRect(), k = kept.getBoundingClientRect();
+        const seen = o.bottom > b.top + 3, under = Math.max(o.top, b.top) >= k.top - 2 && o.bottom <= k.bottom + 2; // what is in sight of it lies under the one that stays
+        if (seen && !under) out.push(`${s}: ${Math.round(o.top - b.top)} beside ${Math.round(k.top - b.top)}`);
+      }
+      box.scrollTop = 0;
+      return out;
+    });
+    assert.deepEqual(twice, [], `two rows of names, ${look}`);
+  }
 
   await page.getByTestId('desk-next').click();
   const box = page.getByTestId('desk-faults');

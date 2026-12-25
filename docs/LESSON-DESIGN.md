@@ -423,7 +423,7 @@ collapsed Go deeper sections), `glossary`, `misconceptions`, `anticipated_doubts
   outcome, then sees it play.
 - **Widgets** (`visual`): the generic set (`calc`, `plot`, `flow`, `trace-table`, `array`, `tree`, `compare`,
   `graph`, `matrix`, `timeline`) plus `queue-sim` (arrivals, workers, backlog over time, with an optional bound on the queue and on what the next step takes), `hash-ring` (keys on a ring; several points a server, shares of the ring, copies), `quorum-boxes` (which copies got a
-  save and which a read asks) and `near-cells` (a map where a search by squares finds or misses places). Each has
+  save and which a read asks) `shard-boxes` (accounts on shards under named rules, which slide between them, with the shards each question asks) and `near-cells` (a map where a search by squares finds or misses places). Each has
   tasks that start false and can be reached.
 - `compare` (a table of at most 4 columns and 8 rows), `callout` (tip, note, warning), `worked_example` (steps the
   learner finishes), `systems` (tabs per operating system: Mac, Linux, Command Prompt, PowerShell; opens on the

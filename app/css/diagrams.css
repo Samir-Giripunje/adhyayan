@@ -44,7 +44,7 @@
   .dg-part .dg-box, .dg-hpart .dg-box { fill: var(--bg-2); }
   .dg-seq { max-width: 100%; }
   .dg-heads { display: block; position: sticky; top: var(--topbar-h); z-index: var(--z-raised); max-width: 100%; height: auto; overflow: visible; font-family: var(--sans); pointer-events: none; }
-  .dg-zoom-body .dg-heads { top: 0; }
+  .dg-zoom-body .dg-heads { top: calc(-1 * (var(--sp-6) + var(--dg-lift, 0px))); }
   .dg-hpart.is-lit .dg-box { stroke: var(--dg-hot); stroke-width: 2; fill: color-mix(in oklab, var(--accent) 9%, var(--bg-2)); }
   /* who takes part is readable from the first message, whoever is speaking */
   .dg-dim .dg-item.dg-part:not(.is-lit) { opacity: 1; }
