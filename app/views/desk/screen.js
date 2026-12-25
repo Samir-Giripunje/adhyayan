@@ -35,6 +35,9 @@ import { Other } from './other.js';
 import { Showing } from './showing.js';
 import { Tabs } from './tabs.js';
 import { Skip } from './skip.js';
+import { roundKey, useKept } from './round-kept.js';
+import { roundWaits } from './round.js';
+import { roundsIn } from '../../core/round.js';
 
 const LOOK_MS = 4000;  // so long the broken line comes before Next
 const bare = (code) => String(code).replace(/\s+/g, '').replace(/'/g, '"');
@@ -54,6 +57,10 @@ export function LessonScreen({ s, les, L, topic, ctx, trial, prompt, stage, root
   const tools = desk.filter((x) => x.kind === 'tool');
   const tried_ = useTried(topic, sample);
   const mine = !!cell?.mine && !sample;
+  const rounds = blocks.filter((b) => b.type === 'round');
+  const round_ = rounds.length === 1 ? rounds[0] : null;
+  const [roundKept] = useKept(round_ && roundKey(les.courseId, topic.id, round_.id), !sample && !trial);
+  const roundAhead = !!round_ && !sample && !trial && roundWaits(roundKept);
   const onDesk = (b) => ['code_cell', 'diagram', 'visual'].includes(b.type);
   const bare_ = !desk.length && !trial; // no program and no picture: what the screen is about stands there instead
   const board = useBoard(bare_ ? [s.text && { id: s.text.id, block: { type: 'prose', md: s.text.md } }, ...s.blocks] : [], [s, bare_]);
@@ -270,7 +277,9 @@ export function LessonScreen({ s, les, L, topic, ctx, trial, prompt, stage, root
     const from = c && L.steps[c.screen];
     return c && { id, label: c.label, text: carriedText(c.turn, les.turn(from, c.then)), where: from.title };
   }).filter(Boolean);
-  const more = (x) => (x.block.type === 'steps' ? { ticks: marks, now: nowAt } : x.block.type === 'carried' ? { rows: carried(x.block) } : x.block.type === 'code' ? { opened: les.opened(x), onOpen: (v) => les.setOpened(x, v) } : {});
+  // a round and its review are kept under the round's own id
+  const roundOf = (id) => ({ at: roundKey(les.courseId, topic.id, id), keep: !sample && !trial });
+  const more = (x) => (x.block.type === 'round' ? { ...roundOf(x.block.id), solo: !!round_ } : x.block.type === 'round-review' ? { ...roundOf(x.block.of), round: roundsIn(topic).find((r) => r.id === x.block.of) } : x.block.type === 'steps' ? { ticks: marks, now: nowAt } : x.block.type === 'carried' ? { rows: carried(x.block) } : x.block.type === 'code' ? { opened: les.opened(x), onOpen: (v) => les.setOpened(x, v) } : {});
   const ask = (b, record, set, isGuess, extra = {}) => html`<${Question} block=${b} rec=${record} guess=${isGuess} onChange=${set} asked=${move === 'guess'} lit=${lit === 'answer'} tutor=${tutor && { packet: { ...tutor.packet, section: s.title } }} ...${extra} />`;
 
   // (beside words only: his own file when this screen or the one before it works in it, and otherwise not)
@@ -286,7 +295,7 @@ export function LessonScreen({ s, les, L, topic, ctx, trial, prompt, stage, root
       ${then && answered && html`<${Item} id=${s.then.id} ...${ctx}>${ask(then, les.turn(s, true), (r) => les.setTurn(s, true, r), !!s.then.guess)}</${Item}>`}
       ${thenAfter && html`<${Item} id=${s.then.after.id} ...${ctx}><div class="d-block d-after"><${Md} src=${s.then.after.md} /></div></${Item}>`}`;
 
-  return html`<${Words} title=${s.title} back=${back} onward=${onward} lit=${lit === 'next'} box=${box} askable=${!sample} beat=${ctx.beat}>
+  return html`<${Words} title=${s.title} back=${back} onward=${onward} lit=${lit === 'next' && !roundAhead} box=${box} askable=${!sample} beat=${ctx.beat}>
       ${lead}
       ${s.skip && !trial && html`<${Skip} s=${s} L=${L} les=${les} ctx=${ctx} hrefOf=${hrefOf} />`}
       ${bare_ ? html`<${Told} board=${kept.length ? { ...board, words: board.words.filter((x) => x.block?.type !== 'carried') } : board} ctx=${ctx} more=${more} />` : html`${s.text && html`<${Item} id=${s.text.id} ...${ctx}><${Block} block=${{ type: 'prose', md: s.text.md }} /></${Item}>`}

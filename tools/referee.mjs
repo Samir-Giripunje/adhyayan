@@ -661,7 +661,7 @@ export function finalizeTopic(t, courseId) {
   if (!items.some((x) => x.use === 'set') || !(sealed.A || []).length) return null;
   if (!v.novice?.ok || v.novice.lesson !== lessonSha(topic)) return null;
   if (!v.review?.ok || v.review.content !== contentSha(t)) return null;
-  if ([...stockReport(topic, items, sealed, profiles()), ...lessonReport(topic, lessonCtx(t, courseId))].some((c) => !c.ok)) return null;
+  if ([...stockReport(topic, items, sealed, profiles(), { noTest: lessonCtx(t, courseId).noTest }), ...lessonReport(topic, lessonCtx(t, courseId))].some((c) => !c.ok)) return null;
   writeJson(join(tdir(t), 'topic.json'), { ...topic, status: 'stocked' });
   const u = courseContext(courseId).course.placements[t]?.unit;
   const fu = u ? finalizeUnit(courseId, u) : null;

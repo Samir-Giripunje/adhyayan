@@ -30,7 +30,7 @@ export function unitTestState(model, E, uid, day) {
   const open = papers.find((p) => p.status === 'open');
   // a long test is sat in parts: with no part begun and not handed in, the next one comes in the plan
   if (open) return { status: open.parts.some((x) => x.startedDay != null && x.submittedDay == null) || !open.parts.length ? 'started' : 'later', attempt: open.attempt };
-  if (!u?.route.length) return { status: 'none' };
+  if (!u?.route.length || u.test === false) return { status: 'none' };
   if (noQuestions(E, `unit:${uid}`, day)) return { status: 'unwritten' };
   const needs = u.route.map((id) => ({ id, need: topicNeed(model, E, id) })).filter((x) => x.need);
   const missing = needs.filter((x) => x.need !== 'shaky');

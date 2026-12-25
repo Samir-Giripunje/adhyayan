@@ -30,13 +30,13 @@ function parts(entry) {
 }
 
 const holdsCode = (b) => (b.variants || []).some((v) => (v.blocks || []).some((x) => x.type === 'code') || /^`{3}/m.test(mdOf(v)));
-export const isToLookAt = (b) => ['code', 'table', 'compare', 'worked_example'].includes(b?.type) || (b?.type === 'systems' && holdsCode(b));
+export const isToLookAt = (b) => ['code', 'table', 'compare', 'worked_example', 'round', 'round-review'].includes(b?.type) || (b?.type === 'systems' && holdsCode(b));
 
 const NAMES = { python: 'The code', printed: 'The printed lines', error: 'The error', session: 'The terminal', shell: 'The commands', file: 'The file' };
-const nameOf = (x) => ({ table: 'The table', compare: 'The table', worked_example: 'The example', systems: 'The commands' })[x.block.type] || x.role?.name || (x.role?.kind === 'file' && x.role.format === 'text' ? 'The text' : NAMES[x.role?.kind]) || 'The text';
+const nameOf = (x) => ({ round: 'The round', 'round-review': 'Your minutes', table: 'The table', compare: 'The table', worked_example: 'The example', systems: 'The commands' })[x.block.type] || x.role?.name || (x.role?.kind === 'file' && x.role.format === 'text' ? 'The text' : NAMES[x.role?.kind]) || 'The text';
 
 // what a look may draw its ground by: 'python' (a program), 'words' (another text), 'table' or 'steps'
-const kindIn = (x) => ({ table: 'table', compare: 'table', worked_example: 'steps', systems: 'words' })[x.block.type] || (x.role?.kind === 'python' ? 'python' : 'words');
+const kindIn = (x) => ({ round: 'words', 'round-review': 'table', table: 'table', compare: 'table', worked_example: 'steps', systems: 'words' })[x.block.type] || (x.role?.kind === 'python' ? 'python' : 'words');
 
 // "It prints:" and "mypy says:" between a piece of code and what came of it: a label, not an explanation. It goes along.
 const label = (b) => b?.type === 'prose' && /^[^\n]{1,40}:$/.test(mdOf(b).trim()) && mdOf(b).trim().split(/\s+/).length <= 4;

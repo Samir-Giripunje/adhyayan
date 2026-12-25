@@ -154,7 +154,7 @@ The learner sees the quick recall first, if there is one, then **one screen at a
     "title": "Hit ratio: hits out of all reads",   // ≤ 10 words
     "md": "…",                                     // ≤ 300 words: what the idea needs, never a target
     "introduces": ["cache hit ratio"],             // ≤ 2 new terms per screen, each with a glossary entry
-    "blocks": [ block ],                           // prose, plus ≤ 4 of: code, code_cell, diagram, compare, callout, visual, systems, carried, worked_example
+    "blocks": [ block ],                           // prose, plus ≤ 4 of: code, code_cell, diagram, compare, callout, visual, systems, carried, worked_example, steps, round, round-review
     "layout": "wide",                              // or "columns": two or more blocks side by side
     "turn": turn, "guess": true,                   // guess: a pick or slider turn, never marked
     "after_md": "…",                               // ≤ 250 words: the reveal, shown once the turn is answered
@@ -525,6 +525,80 @@ The control counts what the picture steps through: **Step** n of N for a memory 
 Any lesson can be seen in the app at `?dev=1#/dev/desk/<topic>/<screen>`; `app/core/demo-pictures.js` and `app/core/demo-lesson.js` hold complete, gate-passing examples.
 
 ---
+
+**A practice interview with a clock** (`round`, screen lessons only). The learner speaks aloud at a table with paper; the app is the interviewer. It takes the whole window. Each card arrives at its minute with a movement and a soft sound, the learner says when a step begins (space) and when the first box stands (B), and the app keeps the minutes. The same block can be read as a conversation instead: every card, no clock. The sample is the news feed:
+
+```json
+{ "type": "round", "id": "rd-news-feed", "title": "News feed", "minutes": 45,
+  "steps": [["Questions", 5], ["Numbers", 5], ["Calls and records", 5], ["The drawing", 10], ["The deep part", 15], ["The end", 5]],
+  "deep": "The deep part",
+  "cards": [
+    { "at": 0, "md": "Perch is an app in which people follow one another and post a few lines, often with a photo. When you open it, you see the newest posts of the people you follow. That page is called the feed. Design it.\n\nYou have 45 minutes. What do you want to know?" },
+    { "at": 4, "md": "Here is what I can tell you. What isn't there, decide yourself, and say it aloud.",
+      "blocks": [
+        { "type": "table", "head": ["", "What I know"],
+          "rows": [
+            ["People", "50 million accounts. 10 million open the app on a day, about 8 times each"],
+            ["Follows", "everybody follows 200 others on average, and has 200 followers on average"],
+            ["Posts", "5 million a day, up to 1 KB of text, every second one with a photo"],
+            ["Evenings", "three times as busy as the average"],
+            ["Order", "newest first, nothing clever"],
+            ["On opening", "the first 20 posts, within half a second"],
+            ["How fresh?", "a few seconds late is fine"],
+            ["Not today", "comments, likes, messages, search, advertising"] ] },
+        { "type": "table", "head": ["One machine", "What we plan for it"],
+          "rows": [
+            ["Database", "3,500 queries a second, 1.4 TB"],
+            ["Keeps everything in memory", "100,000 small reads or writes a second at its limit; we plan for 70,000"] ] } ] },
+    { "at": 20, "md": "Somebody who sat here before you said: \"Keep nothing ready. When a person opens the app, ask the database for the newest posts of everybody they follow.\" Would you do that here? And how do you know?" },
+    { "at": 29, "md": "One of our authors has 30 million followers. She has just posted a photo of her breakfast. What happens in your design?" },
+    { "at": 36, "md": "Somebody posts a photo of their child's birthday. On the table lies an invitation, and one can read their address on it. After a minute they see it and delete the post. An hour later a friend rings: \"I can still see it.\" Where could it be coming from? And what do you change?" } ] }
+```
+
+| Field of `round` | | |
+|---|---|---|
+| `type` | required | `"round"` |
+| `id` | required | `rd-…`, unique in the lesson. The learner's rounds are kept under it, so never change it |
+| `title` | optional | a short name, shown on the block and in the room. Give one when the lesson holds several rounds |
+| `minutes` | required | a whole number from 5 to 120 (15, 20, 30, 45) |
+| `steps` | optional | 2 to 8 of `[name, planned minutes]`, different names (up to 40 characters), adding up to `minutes`. Leave it out for a short prompt: then there is no *next step* button and no step bar afterwards |
+| `deep` | optional | the name of the step that is the deep part, spelled as in `steps` |
+| `cards` | required | 1 to 12, in order of their minutes |
+| `cards[].at` | required | a whole minute. The first card is at 0, each later one is later, the last is before `minutes` |
+| `cards[].md` | required | only what the interviewer says, in Markdown (a string or a list of paragraphs) |
+| `cards[].blocks` | optional | up to 3 tables: `{ "type": "table", "title"?: "…", "head"?: ["…"], "rows": [["…"]] }`, every cell a string |
+
+The first card that has a table counts as the facts card. Once it has arrived, the learner gets it back with one key (F) for the rest of the round. A card is read from an arm's length while talking, so keep it short. The news feed's two tables fill a laptop window; a longer card scrolls. Don't write "Interviewer:", "go to the next screen" or "set an alarm": the page and the app do that. Nothing on the page says how many cards there are or when they come, so the screen's own words shouldn't either. A lesson can hold several rounds, on one screen or on several; each is kept by its own `id`.
+
+**What came of it** (`round-review`), on the round's screen or a later one. First the learner alone against the plan:
+
+```json
+{"type": "round-review", "id": "rr-feed-own", "of": "rd-news-feed", "show": ["steps", "first-box", "cards"], "ask": 12}
+```
+
+Then, on a later screen, the same beside other people:
+
+```json
+{ "type": "round-review", "id": "rr-feed-others", "of": "rd-news-feed", "show": ["steps", "first-box"],
+  "others": [
+    ["Dov", [3, 2, 13, 14, 13, 0], {"box": 1, "deep": 32}],
+    ["Lotte", [4, 12, 5, 10, 14, 0], {"box": 21, "deep": 31}],
+    ["Noor", [4, 5, 5, 11, 16, 4], {"box": 14, "deep": 25}] ] }
+```
+
+| Field of `round-review` | | |
+|---|---|---|
+| `type` | required | `"round-review"` |
+| `of` | required | the `id` of a round on this screen or an earlier one of the same lesson |
+| `id` | optional | `rr-…` |
+| `title` | optional | a short heading over the review |
+| `show` | optional | any of `"steps"` (bars, table of minutes, *what were you in at minute 12?*), `"first-box"` (minute of the first box and of the deep part), `"cards"` (which step each card fell into). All three without it |
+| `ask` | optional | the minute the review asks about, from 1 to `minutes` − 1; 12 without it |
+| `others` | optional | up to 4 of `[name, [minutes, one per step], {"box"?: minute, "deep"?: minute}]`. 0 for a step never reached. Only for a round with steps |
+
+Other people appear only in a block that names them. A second run of the same round stands beside the first, each with its date. A *first box* never marked is left out. Where a pause has moved a card, the review says where it falls in a recording left running. No step is ever called long or late. Without a run the block says so and shows the plan and the others.
+
+**A unit with no test.** When the mock interviews are the test, the unit file says `"test": false`. No test is planned, shown or promised, and lint L7 (a sealed pool for each idea), L16 (two forms) and the Referee's form rows ask nothing of it. Everything else still holds: a worked example and practice for every idea.
 
 ## 0c. The end of a unit: the last session with the teacher
 

@@ -7,7 +7,8 @@
 // topic: { format, screens: [screen], recall?: [turn] (1–3, no marks, before screen 1, skippable), recap?, deeper?,
 //          visual_fit, … }
 // screen: { id: "s-<slug>", title, md?, blocks?: [prose · code · code_cell · diagram · compare · callout · visual · systems ·
-//           carried · worked_example · steps (lesson desk: what to do, ticked by itself)] (`prose`, { type, md }: body text placed between or after the other blocks), turn?, guess?: true (the turn is a guess: never marked), after_md? (shown once the
+//           carried · worked_example · steps (lesson desk: what to do, ticked by itself) · round · round-review (a practice
+//           interview with a clock, and what came of it: core/round.js)] (`prose`, { type, md }: body text placed between or after the other blocks), turn?, guess?: true (the turn is a guess: never marked), after_md? (shown once the
 //           turn is answered: the reveal), then?: { turn, guess?: true, after_md? } (a second turn that opens once the
 //           first is answered, with its own reveal), introduces?: [term] (at most two), sitting?: { title, recap_md?,
 //           recap?: { ask, points: [1–6], pitfall } } (this screen starts a sitting; its recap is shown at the
@@ -87,7 +88,7 @@ export const SCREEN_CAPS = {
 export const SITTING_MINUTES = 25;
 // What a screen lesson may hold that a flow lesson may not (the topic schema and lint L10 read the same numbers).
 export const SCREEN_TOPIC = { kcs_max: 6, big_kcs: [4, 6], deeper_sections: 8, exit_level_max: 3 };
-export const SCREEN_BLOCKS = ['prose', 'code', 'code_cell', 'diagram', 'compare', 'callout', 'visual', 'systems', 'carried', 'worked_example', 'steps'];
+export const SCREEN_BLOCKS = ['prose', 'code', 'code_cell', 'diagram', 'compare', 'callout', 'visual', 'systems', 'carried', 'worked_example', 'steps', 'round', 'round-review'];
 export const SCREEN_LAYOUTS = ['wide', 'columns'];
 // Systems a `systems` block's variants are labelled with. The learner picks theirs (mac, linux, windows-cmd or
 // windows-ps); `mac-linux` and `windows` serve both of theirs.
@@ -231,7 +232,8 @@ export function screensMinutes(t) {
   const cells = blocks.filter((b) => b?.type === 'code_cell').length;
   const turns = screens.flatMap((s) => [s?.turn, s?.then?.turn]).filter(Boolean);
   const open = turns.filter((x) => x.form === 'open').length;
-  return Math.ceil(read / 200 + pictures + cells * 1.5 + 0.5 * (turns.length - open) + 3 * open + 0.5 * (t.recall || []).length);
+  const rounds = blocks.filter((b) => b?.type === 'round').reduce((a, b) => a + (b.minutes || 0), 0);
+  return Math.ceil(rounds + read / 200 + pictures + cells * 1.5 + 0.5 * (turns.length - open) + 3 * open + 0.5 * (t.recall || []).length);
 }
 
 // Each sitting's minutes, read the way screensMinutes reads the whole lesson (the recall opens sitting 1).

@@ -1,0 +1,35 @@
+/* A round in the House: an evening (or a morning) at the table. A window in the corner, a lamp on the left. When the
+   interviewer speaks, the lamp comes up and its light runs round the edges of the room. */
+@layer looks {
+  :root[data-look="house"] .rd-room { background: radial-gradient(120% 90% at 12% 8%, var(--pool), transparent 55%), linear-gradient(var(--ground-2), var(--ground)); }
+  :root[data-look="house"] .rd-window { right: 3.5vw; top: 9vh; width: 9vw; height: 26vh; border: 6px solid var(--line-2); border-radius: 50% 50% 6px 6px / 28% 28% 6px 6px; overflow: hidden; background: linear-gradient(#10233b, #27466a 70%, #6a5a63); box-shadow: 0 10px 0 -2px var(--line-2); }
+  :root[data-look="house"] .rd-window::before { content: ''; position: absolute; inset: 0; background: radial-gradient(circle at 22% 24%, #fff 0 1.3px, transparent 2px), radial-gradient(circle at 70% 16%, #fff 0 1px, transparent 1.8px), radial-gradient(circle at 81% 46%, #fff 0 1.2px, transparent 2px), radial-gradient(circle at 36% 52%, #fff 0 .8px, transparent 1.5px), radial-gradient(circle at 64% 33%, #f6edd2 0 7px, transparent 8px); }
+  :root[data-look="house"] .rd-window::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, transparent calc(50% - 3px), var(--line-2) 0 calc(50% + 3px), transparent 0), linear-gradient(transparent calc(58% - 3px), var(--line-2) 0 calc(58% + 3px), transparent 0); }
+  :root[data-look="house"] .rd-window i { left: 0; right: 0; bottom: 0; height: 18%; background: radial-gradient(60% 100% at 25% 100%, #16261f 60%, transparent 62%), radial-gradient(70% 90% at 78% 100%, #122019 60%, transparent 62%); }
+  :root[data-look="house"] .rd-room[data-sky="day"] .rd-window { background: linear-gradient(#9fcbe8, #dceef2 65%, #fbeecb); }
+  :root[data-look="house"] .rd-room[data-sky="day"] .rd-window::before { background: radial-gradient(circle at 70% 30%, #fff6c9 0 12px, rgb(255 236 160 / .55) 13px 22px, transparent 30px); }
+  :root[data-look="house"] .rd-room[data-sky="day"] .rd-window i { background: radial-gradient(60% 100% at 25% 100%, #7fa37c 60%, transparent 62%), radial-gradient(70% 90% at 78% 100%, #5f8a66 60%, transparent 62%); }
+
+  /* the lamp: a shade, a stem, a foot, and its light */
+  :root[data-look="house"] .rd-lamp { left: 3vw; bottom: 27vh; width: 6vw; height: 20vh; }
+  :root[data-look="house"] .rd-lamp::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 36%; background: linear-gradient(var(--key-2), var(--key)); clip-path: polygon(24% 0, 76% 0, 100% 100%, 0 100%); }
+  :root[data-look="house"] .rd-lamp::after { content: ''; position: absolute; left: calc(50% - 2px); top: 36%; bottom: 0; width: 4px; background: var(--line-2); box-shadow: 0 0 0 0 transparent; border-bottom: 8px solid var(--line-2); border-radius: 4px; }
+  :root[data-look="house"] .rd-ground::after { content: ''; position: absolute; left: -14vw; bottom: 2vh; width: 40vw; height: 46vh; background: radial-gradient(closest-side, var(--pool), transparent); opacity: .8; transition: opacity var(--lamp-on); }
+  :root[data-look="house"] .rd-room[data-sky="day"] .rd-ground::after { opacity: .5; }
+  :root[data-look="house"] .rd-room[data-fresh] .rd-ground::after { opacity: 1; animation: house-flare 3s ease-in-out 3; }
+
+  :root[data-look="house"] .rd-card { background: var(--panel); border-radius: var(--r-panel); box-shadow: var(--shadow); border-top: 4px solid transparent; font-family: var(--font-text); }
+  :root[data-look="house"] .rd-card[data-size="short"] .rd-words, :root[data-look="house"] .rd-card[data-size="mid"] .rd-words { font-family: var(--font-title); }
+  :root[data-look="house"] .rd-room[data-fresh] .rd-card { border-top-color: var(--key-2); animation: house-arrive var(--sway) ease-out; }
+  :root[data-look="house"] .rd-room[data-is="paused"] .rd-card { box-shadow: none; }
+  :root[data-look="house"] .rd-big { box-shadow: var(--key-edge), var(--key-shadow); }
+  :root[data-look="house"] .rd-signal { box-shadow: inset 0 0 90px 24px var(--key); opacity: 0; animation: house-edges 2.4s ease-in-out 2; }
+  :root[data-look="house"] .rd-room[data-sky="day"] .rd-signal { box-shadow: inset 0 0 56px 12px var(--key-2); }
+
+  :root[data-look="house"] .rd-block .d-key { align-self: flex-start; }
+  :root[data-look="house"] .rd-reading li { border-left-color: var(--key-2); }
+  :root[data-look="house"] .rd-bar { border-radius: var(--r-small); overflow: hidden; }
+}
+@keyframes house-edges { 0% { opacity: 0; } 35% { opacity: .75; } 100% { opacity: 0; } }
+@keyframes house-flare { 0%, 100% { transform: none; } 40% { transform: scale(1.45); } }
+@keyframes house-arrive { from { opacity: 0; transform: translateY(26px); } to { opacity: 1; transform: none; } }

@@ -234,7 +234,7 @@ export function guardCheck(model, E, day, D_day, topicId, { obls = [], admittedT
   const need = owed + sumE;
   const lhs = round1(need), rhs = round1(budget - booked);
   if (need <= budget - booked + 1e-9) return { ok: true, sumE, owed, budget, booked, check: true, text: `guard ${lhs} ≤ ${rhs}` };
-  const waiting = model.unitOrder.filter((x) => x !== uid && unitOpened(model, E, x, admittedToday) && !unitTestDone(E, x) && model.units[x].route.some((id) => (E.topics[id]?.lessonDay != null || admittedToday.includes(id)) && !(E.topics[id]?.claim && E.topics[id].claim.audit !== 'unclaimed') && E.topics[id]?.firstProofDay == null));
+  const waiting = model.unitOrder.filter((x) => x !== uid && unitOpened(model, E, x, admittedToday) && model.units[x].test !== false && !unitTestDone(E, x) && model.units[x].route.some((id) => (E.topics[id]?.lessonDay != null || admittedToday.includes(id)) && !(E.topics[id]?.claim && E.topics[id].claim.audit !== 'unclaimed') && E.topics[id]?.firstProofDay == null));
   const sh = testShare(E, day, D_day, todayTest);
   if (!waiting.length && sh.share <= model.budget.s + 1e-9) return { ok: true, floor: true, sumE, owed, budget, booked, share: sh.share, text: `opened by the guard floor (evidence ${lhs} > ${rhs}; tests ${Math.round(sh.share * 100)}% ≤ ${Math.round(model.budget.s * 100)}% of the last 14 days)` };
   const text = waiting.length
@@ -253,7 +253,7 @@ export function debtBlocked(model, E, topicId, admittedToday = []) {
     if (!opened) continue;
     const allClaimed = u.route.every((id) => E.topics[id]?.claim && E.topics[id].claim.audit !== 'unclaimed');
     if (allClaimed) continue;
-    const testPending = !unitTestDone(E, uid);
+    const testPending = u.test !== false && !unitTestDone(E, uid);
     const retestPending = u.route.some((id) => (E.topics[id]?.failed.length || 0) > 0 && !E.topics[id].proof.concept);
     if (testPending || retestPending) {
       if (E.overrides.some((o) => o.op === 'study-anyway' && model.info[o.topic]?.unit === model.info[topicId].unit)) return null;

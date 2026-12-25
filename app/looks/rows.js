@@ -34,7 +34,7 @@ export function rowsOf(view, unit, links, voice = {}) {
     while (at && rows[at]?.kind === 'activity') at++;
     rows.splice(at || rows.length, 0, row);
   }
-  if (unit.lessons.length) rows.push({ key: 'test', kind: 'test', mark: 'T', icon: 'door', lamp: unit.test === 'passed' ? 1 : 0, title: 'Unit test', href: links.test, asks: links.test.includes('/path/test:'), cur: at?.spot === 'test', note: unit.test === 'passed' ? 'Done: passed' : unit.test === 'taken' ? 'Taken. Some lessons come back' : voice.testNote || 'Opens the door to the next room', state: unit.test === 'passed', side: unit.test === 'passed' ? null : unit.test === 'taken' ? 'take it again' : lessonsDone ? 'ready' : 'after the lessons' });
+  if (unit.lessons.length && unit.test !== 'none') rows.push({ key: 'test', kind: 'test', mark: 'T', icon: 'door', lamp: unit.test === 'passed' ? 1 : 0, title: 'Unit test', href: links.test, asks: links.test.includes('/path/test:'), cur: at?.spot === 'test', note: unit.test === 'passed' ? 'Done: passed' : unit.test === 'taken' ? 'Taken. Some lessons come back' : voice.testNote || 'Opens the door to the next room', state: unit.test === 'passed', side: unit.test === 'passed' ? null : unit.test === 'taken' ? 'take it again' : lessonsDone ? 'ready' : 'after the lessons' });
   return rows;
 }
 

@@ -242,7 +242,9 @@
         { "$ref": "#/$defs/block_remember" },
         { "$ref": "#/$defs/block_systems" },
         { "$ref": "#/$defs/block_carried" },
-        { "$ref": "#/$defs/block_steps" }
+        { "$ref": "#/$defs/block_steps" },
+        { "$ref": "#/$defs/block_round" },
+        { "$ref": "#/$defs/block_round_review" }
       ]
     },
     "block_prose": {
@@ -1187,6 +1189,43 @@
         "type": { "const": "carried" },
         "title": { "type": "string", "minLength": 1 },
         "turns": { "type": "array", "minItems": 1, "maxItems": 6, "uniqueItems": true, "items": { "type": "string", "pattern": "^tn-[a-z0-9-]+$" } }
+      },
+      "additionalProperties": false
+    },
+    "block_round": {
+      "description": "Screen lesson: a practice interview with a clock. It takes the whole window; the interviewer's cards arrive at their minutes; with steps, the learner says when each begins. It can also be read as a conversation.",
+      "type": "object", "required": ["type", "id", "minutes", "cards"],
+      "properties": {
+        "type": { "const": "round" },
+        "id": { "type": "string", "pattern": "^rd-[a-z0-9-]+$", "description": "The learner's rounds are kept under it: never change it." },
+        "title": { "type": "string", "minLength": 1 },
+        "minutes": { "type": "integer", "minimum": 5, "maximum": 120 },
+        "steps": { "type": "array", "minItems": 2, "maxItems": 8, "description": "[name, planned minutes] each, adding up to minutes. Left out for a short prompt with no steps.", "items": { "type": "array", "minItems": 2, "maxItems": 2, "prefixItems": [{ "type": "string", "minLength": 1, "maxLength": 40 }, { "type": "integer", "minimum": 1 }] } },
+        "deep": { "type": "string", "description": "The name of the step that is the deep part." },
+        "cards": { "type": "array", "minItems": 1, "maxItems": 12, "items": { "type": "object", "required": ["at", "md"], "properties": {
+          "at": { "type": "integer", "minimum": 0, "description": "The minute at which the card arrives; the first is 0." }, "md": { "$ref": "#/$defs/md" },
+          "blocks": { "type": "array", "minItems": 1, "maxItems": 3, "items": { "type": "object", "required": ["type", "rows"], "properties": {
+            "type": { "const": "table" }, "title": { "type": "string" }, "head": { "type": "array", "items": { "type": "string" } },
+            "rows": { "type": "array", "minItems": 1, "items": { "type": "array", "minItems": 1, "items": { "type": "string" } } }
+          }, "additionalProperties": false } }
+        }, "additionalProperties": false } }
+      },
+      "additionalProperties": false
+    },
+    "block_round_review": {
+      "description": "Screen lesson, on the round's screen or a later one: what the learner's own round was. Other people stand beside it only where the block names them.",
+      "type": "object", "required": ["type", "of"],
+      "properties": {
+        "type": { "const": "round-review" },
+        "id": { "type": "string", "pattern": "^rr-[a-z0-9-]+$" },
+        "of": { "type": "string", "pattern": "^rd-[a-z0-9-]+$" },
+        "title": { "type": "string", "minLength": 1 },
+        "show": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "enum": ["steps", "first-box", "cards"] }, "description": "What the review holds; all three without it." },
+        "ask": { "type": "integer", "minimum": 1, "description": "With steps: the review asks what the learner was in at this minute (default 12)." },
+        "others": { "type": "array", "maxItems": 4, "description": "[name, [minutes per step], { box, deep }?] each.", "items": { "type": "array", "minItems": 2, "maxItems": 3, "prefixItems": [
+          { "type": "string", "minLength": 1, "maxLength": 30 }, { "type": "array", "items": { "type": "integer", "minimum": 0 } },
+          { "type": "object", "properties": { "box": { "type": "integer", "minimum": 0 }, "deep": { "type": "integer", "minimum": 0 } }, "additionalProperties": false }
+        ] } }
       },
       "additionalProperties": false
     },

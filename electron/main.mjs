@@ -165,7 +165,7 @@ function menu() {
 function harden() {
   const ses = session.defaultSession;
   // The page needs no permission except writing to the clipboard (Copy path).
-  const allowed = new Set(['clipboard-sanitized-write']);
+  const allowed = new Set(['clipboard-sanitized-write', 'screen-wake-lock']);
   ses.setPermissionRequestHandler((_wc, permission, done) => done(allowed.has(permission)));
   ses.setPermissionCheckHandler((_wc, permission) => allowed.has(permission));
   ses.on('will-download', (_e, item) => item.setSaveDialogOptions({ defaultPath: join(app.getPath('downloads'), item.getFilename()) }));
