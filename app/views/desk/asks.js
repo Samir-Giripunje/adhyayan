@@ -7,6 +7,7 @@ import { padValues, padSay } from '../../core/pad.js';
 import { useShort, Names } from './board.js';
 import { useKeyInView, Block } from './words.js';
 import { From } from './showing.js';
+import { AllOpen } from '../../opens.js';
 
 const ROWS = 3;
 export function Pad({ text, onText, onTake }) {
@@ -46,7 +47,7 @@ function Earlier({ box, entries, from }) {
   }, [small]);
   useEffect(() => { if (open) shut.current.focus({ preventScroll: true }); }, [open]);
   const what = entries.map((x) => x.block.title).find(Boolean) || from.title;
-  const all = html`<div class="d-pieces-again">${entries.map((x) => html`<${Block} key=${x.id} block=${x.block} />`)}</div>`;
+  const all = html`<${AllOpen}><div class="d-pieces-again">${entries.map((x) => html`<${Block} key=${x.id} block=${x.block} />`)}</div></${AllOpen}>`;
   return html`<div class="d-earlier" ref=${el} data-testid="desk-earlier" data-small=${on(small)}>
     ${small ? html`<button type="button" class="d-quiet" data-testid="desk-earlier-open" onClick=${() => setOpen(true)}>Open “${what}”</button>` : html`<${From} from=${from} />${all}`}
     ${open && html`<div class="d-earlier-over" role="dialog" aria-label=${what} data-testid="desk-earlier-over" onKeyDown=${(e) => { if (e.key === 'Escape') { e.stopPropagation(); setOpen(false); } }}>

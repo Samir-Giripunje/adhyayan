@@ -1,0 +1,7 @@
+/* What waits for the question on its screen (app/opens.js): asleep, then once awake the eye is drawn to it. */
+@layer screens {
+  .d-page .d-waits { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--sp-1) var(--sp-4); margin-inline: 0; padding: var(--sp-3) var(--sp-4); border: 1px dashed var(--line-2); border-radius: var(--r-sm); color: var(--ink-3); font-size: var(--fs-small); }
+  .d-page .d-waits b { font-weight: 600; color: var(--ink-2); }
+  .d-page [data-woke] { animation: woke var(--dur-blink) var(--ease-out) 2; border-radius: var(--r-xs); }
+  @keyframes woke { 40% { box-shadow: 0 0 0 3px var(--mark); } }
+}

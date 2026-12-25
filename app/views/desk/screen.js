@@ -21,6 +21,7 @@ import { drawsCharts } from '../../core/run-chart.js';
 import { useCheck, checks, sameStart } from './use-check.js';
 import { typedDone } from './use-prompt.js';
 import { useSpare, seam } from './stage.js';
+import { OpensScope, answeredOf } from '../../opens.js';
 import { Words, ScreenBlocks, Block } from './words.js';
 import { Board, Told, useBoard } from './board.js';
 import { Question } from './question.js';
@@ -358,7 +359,7 @@ export function LessonScreen({ s, les, L, topic, ctx, trial, prompt, stage, root
   const asked = turn || then || pictures.some((p) => faultsOf(p.block) || pictureAt(p.block, les.pic(p.block)).asking || tapping(p.block, les.pic(p.block), () => {}));
   const under = below && asked ? html`${pictureQs}${first}${second}` : null;
 
-  return html`<${Words} title=${s.title} back=${back} onward=${onward} lit=${lit === 'next' && !roundAhead} box=${box} askable=${!sample} beat=${ctx.beat}>
+  return html`<${OpensScope} answered=${answeredOf(turn, guess, saved)} guess=${guess}><${Words} title=${s.title} back=${back} onward=${onward} lit=${lit === 'next' && !roundAhead} box=${box} askable=${!sample} beat=${ctx.beat}>
       ${lead}
       ${s.skip && !trial && html`<${Skip} s=${s} L=${L} les=${les} ctx=${ctx} hrefOf=${hrefOf} />`}
       ${bare_ ? html`<${Told} board=${kept.length ? { ...board, words: board.words.filter((x) => x.block?.type !== 'carried') } : board} ctx=${ctx} more=${more} />` : html`${s.text && html`<${Item} id=${s.text.id} ...${ctx}><${Block} block=${{ type: 'prose', md: s.text.md }} /></${Item}>`}
@@ -392,7 +393,7 @@ export function LessonScreen({ s, les, L, topic, ctx, trial, prompt, stage, root
       ${tables.filter((t) => t.id === shown).map((t) => html`<section class="d-given d-surface" key=${t.id} aria-label=${t.block.title || 'Table'} data-testid="desk-table">${row}
         <div class="d-given-table"><${Item} id=${t.id} ...${ctx}><${Block} block=${t.block} /></${Item}></div></section>`)}
       ${tabs.filter((t) => t.is === 'given' && t.id === shown).map((t) => html`<${Given} key=${t.id} g=${t.g}>${row}</${Given}>`)}
-    </div>`}`;
+    </div>`}</${OpensScope}>`;
 }
 
 // A file that belongs to the program: it is read here, never changed.
