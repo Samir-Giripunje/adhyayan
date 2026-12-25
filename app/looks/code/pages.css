@@ -277,6 +277,9 @@
   .lk-lamps li[data-kind="extra"] .lk-row b { font-weight: 500; color: var(--ink-2); }
   .lk-lamps li[data-kind="extra"] .lk-row .lk-bulb { width: 10px; height: 10px; border: 1.6px dashed var(--ink-3); box-shadow: none; }
   .lk-lamps li[data-kind="extra"][data-is="done"] .lk-row .lk-bulb { border: 1.6px solid var(--mark); background: var(--mark-soft); }
+  /* "Extra, if you like" stands at the side, as "read" does: under the title it would lie on the course's line */
+  .lk-lamps li[data-kind="extra"] .lk-row .lk-note { grid-column: 3; grid-row: 1 / span 2; align-self: center; margin: 0; font: 500 var(--fs-note)/1 var(--font-code); white-space: nowrap; }
+  .lk-lamps li[data-kind="extra"] .lk-row b:has(+ .lk-note:last-child) { grid-row: 1 / span 2; align-self: center; }
   .pg-unit .mixed-line, .pg-unit .more-line { grid-area: more; margin: 0 0 8px; }
   /* the unit's opening, over its lines, before the first lesson */
   .pg-unit .pg-opening { grid-area: open; margin: 0 0 14px; max-height: 30vh; overflow: auto; padding: 14px 18px; border-radius: var(--r-box); background: var(--panel); border: 1px solid var(--line); color: var(--ink); font-size: var(--fs-small); line-height: 1.55; }

@@ -29,7 +29,10 @@ for (const look of LOOKS) {
   test(`${look}: the unit's page offers the lessons beside the way, and says where the unit starts until it is begun`, async () => {
     const UNIT = 'sd-u0-request-path';
     const file = readJson(`courses/system-design/units/${UNIT}.json`);
-    const s = await openScreen(app, 'dark', `#/c/system-design/u/${UNIT}`, { viewport: { width: 1280, height: 800 }, look, setup: asWritten() });
+    // one extra lesson has the course's line, as some units of the full course give theirs
+    const lined = { ...file, topics: file.topics.map((t) => (t.id === 'sd-client-server' ? { ...t, line: 'Who asks, and who answers.' } : t)) };
+    const setup = async (c) => { await asWritten()(c); await c.route(`**/courses/system-design/units/${UNIT}.json`, (r) => r.fulfill({ json: lined })); };
+    const s = await openScreen(app, 'dark', `#/c/system-design/u/${UNIT}`, { viewport: { width: 1280, height: 800 }, look, setup });
     const { page } = s;
     await page.locator('.lk-lamps li[data-kind="extra"]').first().waitFor();
     const rows = await page.locator('.lk-lamps li').evaluateAll((els) => els.map((e) => ({ kind: e.dataset.kind, mark: e.dataset.mark, id: e.querySelector('[data-row]').dataset.row, note: e.querySelector('.lk-note')?.textContent })));
@@ -41,6 +44,12 @@ for (const look of LOOKS) {
     assert.deepEqual(rows.filter((r) => r.kind === 'lesson').map((r) => r.mark).slice(0, 2), ['1', '2'], 'the numbers of the way are as before');
     assert.match(await page.getByTestId('unit-opening').innerText(), new RegExp(file.bench.description.slice(0, 30).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')));
     await assertLayout(page, `unit, ${look}`);
+    // an extra row has a note and the course's line at once: neither may print over the other or over the title
+    const clashes = await page.locator('.lk-lamps li[data-kind="extra"] .lk-row').evaluateAll((els) => els.flatMap((e) => {
+      const parts = [...e.querySelectorAll('.lk-text > *')].map((x) => [x.textContent, x.getBoundingClientRect()]).filter(([, b]) => b.width > 1 && b.height > 1);
+      return parts.flatMap(([a, p], i) => parts.slice(i + 1).filter(([, q]) => p.left < q.right - 1 && q.left < p.right - 1 && p.top < q.bottom - 1 && q.top < p.bottom - 1).map(([b]) => `${a} / ${b}`));
+    }));
+    assert.deepEqual(clashes, []);
     await page.locator('[data-row="extra:sd-client-server"]').click();
     await page.waitForFunction(() => location.hash.includes('/t/sd-client-server'));
     assert.deepEqual(s.errors.filter((e) => !/status of 404/.test(e)), []);
