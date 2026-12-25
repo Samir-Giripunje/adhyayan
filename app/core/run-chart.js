@@ -2,6 +2,7 @@
 // run"): sys.adhy_chart(spec), with the spec of a `chart` diagram plus its title and alt. The app's two Pythons send it
 // with the end of a run that went to its end; this is what the page and tools/stock-check.mjs do with it. Pure.
 import { resolveAnnotation } from './diagram-layout.js';
+import { chartIssues } from './chart-parts.js';
 
 // A given chart holds 24 points a line. A run may hand over far more: it is thinned before it is drawn (thin, below).
 export const RUN_LIMITS = { chars: 200000, series: 4, points: 2000, annotations: 8, title: 60, alt: 400, categories: 12, drawn: 120 };
@@ -24,7 +25,7 @@ function axisProblem(a, name) {
 
 function problemOf(c) {
   if (!isObject(c)) return 'the chart is a dict';
-  const extra = only(c, ['type', 'title', 'alt', 'x', 'y', 'series', 'annotations'], 'the chart');
+  const extra = only(c, ['type', 'title', 'alt', 'x', 'y', 'series', 'annotations', 'markers'], 'the chart');
   if (extra) return extra;
   if (!['line', 'area', 'bar'].includes(c.type)) return 'type is "line", "area" or "bar"';
   if (!isText(c.alt, RUN_LIMITS.alt)) return `alt is one or two sentences that say what the chart shows (at most ${RUN_LIMITS.alt} characters)`;
@@ -60,6 +61,7 @@ function problemOf(c) {
     if (!Number.isFinite(r.x) || !Number.isFinite(r.y)) return `${at} needs x and y, or series and x`;
     if (!r.derived && !a.label) return `${at} marks a spot and needs a label`;
   }
+  if (c.markers != null) { const bad = chartIssues({ ...c, annotations: [] }, { points: RUN_LIMITS.points }).find((m) => m.startsWith('marker')); if (bad) return bad; }
   return null;
 }
 

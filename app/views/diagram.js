@@ -4,6 +4,9 @@
 import { pyLines } from '../core/codehtml.js';
 import { html, useState, useEffect, useMemo, cx, iconPaths } from '../lib.js';
 import { layoutDiagram, TALL, bigOf, BIG, approxMeasure } from '../core/diagram-layout.js';
+import { chartZoom } from '../core/chart-parts.js';
+import { useOpens, Opens } from '../opens.js';
+import { ChartSvg, ChartLegend } from './chart-marks.js';
 import { playSteps, stepTargets, stepOfKey, veiledKeys } from '../core/diagram.js';
 import { parseTraceback, sourceOf, sourceLines, baseName, labelKey } from '../core/traceback.js';
 
@@ -32,14 +35,14 @@ export function useFonts() {
 }
 
 // ── SVG bits ───────────────────────────────────────────────────────────────────────────────────────────────────────
-function Lines({ x, y, lines, lh, cls, anchor = 'middle' }) {
+export function Lines({ x, y, lines, lh, cls, anchor = 'middle' }) {
   return html`<text class=${cls} x=${x} y=${y} text-anchor=${anchor}>${lines.map((l, i) => html`<tspan x=${x} dy=${i ? lh : 0}>${l}</tspan>`)}</text>`;
 }
 const pts = (p) => p.map(([x, y]) => `${x},${y}`).join(' ');
-function Badge({ x, y, n }) {
+export function Badge({ x, y, n }) {
   return html`<g class="dg-badge" aria-hidden="true"><circle cx=${x} cy=${y} r="9" /><text x=${x} y=${y + 4} text-anchor="middle">${n}</text></g>`;
 }
-const itemProps = (key, ctx, i) => ({
+export const itemProps = (key, ctx, i) => ({
   class: cx('dg-item', ctx.lit.has(key) && 'is-lit'),
   'data-key': key,
   'data-step': ctx.stepOf(key) ?? undefined,
@@ -117,48 +120,6 @@ function SequenceSvg({ L, ctx }) {
     ${(L.faults || []).map((f) => html`<${FaultMark} key=${f.key} f=${f} on=${ctx.fault === f.id} onPick=${ctx.onFault} />`)}`;
 }
 
-export function ChartSvg({ L, ctx, spec }) {
-  const [tip, setTip] = useState(null);
-  const p = L.plot;
-  const all = L.series.flatMap((s) => (s.bars ? s.bars.map((b) => ({ x: b.x + b.w / 2, y: b.y, s, v: b.v, xv: spec.x?.categories?.[b.xi] ?? b.xi })) : s.points.map((q, i) => ({ x: q.x, y: q.y, s, v: s.data[i][1], xv: s.data[i][0] }))));
-  const onMove = (e) => {
-    const r = e.currentTarget.ownerSVGElement.getBoundingClientRect();
-    const sc = L.width / r.width;
-    const x = (e.clientX - r.left) * sc;
-    let best = null;
-    for (const q of all) if (!best || Math.abs(q.x - x) < Math.abs(best.x - x)) best = q;
-    const same = all.filter((q) => Math.abs(q.x - best.x) < 0.5);
-    setTip(best ? { x: best.x, items: same } : null);
-  };
-  const u = (a) => (a?.unit ? ` ${a.unit}` : '');
-  return html`
-    ${L.yTicks.map((t) => html`<g class="dg-grid" key=${`y${t.y}`}><line x1=${p.x} x2=${p.x + p.w} y1=${t.y} y2=${t.y} /><text x=${p.x - 8} y=${t.y + 4} text-anchor="end">${t.label}</text></g>`)}
-    ${L.xTicks.map((t) => html`<g class="dg-grid x" key=${`x${t.x}`}><line x1=${t.x} x2=${t.x} y1=${p.y + p.h} y2=${p.y + p.h + 4} />${Lines({ x: t.x, y: p.y + p.h + 18, lines: t.lines, lh: 15 })}</g>`)}
-    <line class="dg-axis" x1=${p.x} x2=${p.x + p.w} y1=${L.baseline} y2=${L.baseline} />
-    <text class="dg-atitle" x=${p.x - 4 < 0 ? 0 : 2} y="16">${L.yTitle}</text>
-    <text class="dg-atitle" x=${p.x + p.w} y=${L.height - 6} text-anchor="end">${L.xTitle}</text>
-    ${(L.ghosts || []).map((g, i) => html`<g class=${cx('dg-series dg-ghost-run', `s-${g.k % 4}`)} key=${`g${i}`} aria-hidden="true">
-      ${g.d && html`<path class="dg-line" d=${g.d} />`}
-      ${g.bars && g.bars.map((b) => html`<rect x=${b.x} y=${b.y} width=${b.w} height=${b.h} rx="3" />`)}
-    </g>`)}
-    ${L.series.map((s, k) => html`<g ...${itemProps(s.key, ctx, k)} class=${cx('dg-item dg-series', `s-${k % 4}`, ctx.lit.has(s.key) && 'is-lit')} key=${s.key}>
-      ${s.area && html`<path class="dg-area" d=${s.area} />`}
-      ${s.d && html`<path class="dg-line" d=${s.d} />`}
-      ${s.bars && s.bars.map((b) => html`<path class="dg-bar" d=${`M${b.x},${b.y + b.h}V${b.y + Math.min(4, b.h)}q0,-4 4,-4h${Math.max(0, b.w - 8)}q4,0 4,4V${b.y + b.h}Z`} />`)}
-      ${s.last && html`<circle class="dg-dot" cx=${s.last.x} cy=${s.last.y} r="4" />`}
-      ${s.end && html`<text class="dg-slabel" x=${s.end.x} y=${s.end.y + 4}>${s.label}</text>`}
-    </g>`)}
-    ${L.annotations.map((a, k) => html`<g ...${itemProps(a.key, ctx, L.series.length + k)} class=${cx('dg-item dg-ann', ctx.lit.has(a.key) && 'is-lit')} key=${a.key}>
-      ${!a.bar && html`<circle class="dg-ann-dot" cx=${a.x} cy=${a.y} r="5" />`}
-      ${a.leader && html`<line class="dg-leader" x1=${a.leader.x} y1=${a.leader.y} x2=${a.leader.x2} y2=${a.leader.y2} />`}
-      ${Lines({ x: a.label.x, y: a.label.y + 12, lines: a.label.lines, lh: 15, cls: 'dg-atext', anchor: a.label.anchor })}
-      ${a.step && html`<${Badge} x=${a.label.bx + 9} y=${a.label.y + 8} n=${a.step} />`}
-    </g>`)}
-    ${tip && html`<g class="dg-tip" aria-hidden="true"><line x1=${tip.x} x2=${tip.x} y1=${p.y} y2=${p.y + p.h} />
-      ${(() => { const w = 150, h = 20 + tip.items.length * 17; const x = tip.x + 10 + w > p.x + p.w ? tip.x - 10 - w : tip.x + 10; return html`<rect x=${x} y=${p.y + 2} width=${w} height=${h} rx="8" /><text x=${x + 10} y=${p.y + 18} class="dg-tip-h">${tip.items[0].xv}${u(spec.x)}</text>${tip.items.map((q, i) => html`<text x=${x + 10} y=${p.y + 35 + i * 17}><tspan class=${`dg-tip-sw s-${q.s.k % 4}`}>●</tspan> ${q.v}${u(spec.y)}</text>`)}`; })()}</g>`}
-    <rect class="dg-hit" x=${p.x} y=${p.y} width=${p.w} height=${p.h} onPointerMove=${onMove} onPointerLeave=${() => setTip(null)} />`;
-}
-
 function MemorySvg({ L, ctx, snap }) {
   const S = L.steps[snap] || L.steps[L.steps.length - 1];
   const lit = (k) => ctx.lit.has(k);
@@ -199,19 +160,24 @@ const veiledAlt = (block) => `${block.title}. A picture in steps: what comes aft
 const LEGEND = 40, LOWEST = 200;
 function chartHeight(spec, at, width, h) {
   const scale = Math.min(BIG, width / at);
-  const free = Math.floor((h - ((spec?.series?.length || 0) > 1 ? LEGEND : 0)) / scale);
+  const free = Math.floor((h - ((spec?.series?.length || 0) > 1 || spec?.rest != null ? LEGEND : 0)) / scale);
   return Math.max(LOWEST, Math.min(free, Math.round(at * 0.75)));
 }
 
 // room { w, h }: the drawing fills it (up to bigOf times its size; what is too tall for it scrolls), as on the lesson desk.
 function DiagramSvg({ block, width, room, play, hotKeys, onHover, zoom, svgRef, fault = null, onFault = null, cut = null }) {
   const fonts = useFonts();
+  const opens = useOpens();
+  // a marked bar that waits for the answer is laid out without its height
+  const awake = !(block.kind === 'chart' && (block.spec.annotations || []).some((a) => opens.shut(a)));
   const L = useMemo(() => {
-    const at = Math.max(260, room ? Math.min(680, width) : width);
+    // few bars are drawn larger, letters and all
+    const zoom_ = room && block.kind === 'chart' ? chartZoom(block.spec) : 1;
+    const at = Math.max(260, room ? Math.min(680, width / zoom_) : width);
     // a chart with a pane to itself takes its height, not one that follows the width alone
     const height = room && block.kind === 'chart' ? chartHeight(block.spec, at, width, room.h) : 0;
-    try { return layoutDiagram(block, { width: at, height, measure: fonts ? measure : approxMeasure, room }); } catch (e) { return { error: e.message }; }
-  }, [block, Math.round(width / 4), room && Math.round(room.h / 8), fonts]);
+    try { return layoutDiagram(block, { width: at, height, measure: fonts ? measure : approxMeasure, room, awake }); } catch (e) { return { error: e.message }; }
+  }, [block, Math.round(width / 4), room && Math.round(room.h / 8), fonts, awake]);
   const frames = useMemo(() => playSteps(block), [block]);
   const targets = useMemo(() => stepTargets(block), [block]);
   if (L.error) return html`<p class="small warn-text">This diagram could not be drawn (${L.error}).</p>`;
@@ -269,7 +235,10 @@ export function Body({ block, at, width, room, hotKeys, onHover, zoom, svgRef, f
   if (block.kind === 'image') return html`<img class="dg-img" src=${s.src} alt=${block.alt} width=${s.width} height=${s.height} decoding="async" />`;
   if (block.kind === 'traceback') return html`<${TracebackView} spec=${s} width=${width} ...${tb || {}} />`;
   const svg = html`<${DiagramSvg} block=${block} width=${width} room=${room} play=${at} hotKeys=${hotKeys} onHover=${onHover} zoom=${zoom} svgRef=${svgRef} fault=${fault} onFault=${onFault} cut=${cut} />`;
-  if (block.kind === 'chart' && (s.series || []).length > 1) return html`<div class="dg-legend" data-type=${s.type || 'line'} aria-hidden="true">${s.series.map((x, k) => html`<span><i class=${`dg-sw s-${k % 4}`}></i>${x.label}</span>`)}</div>${svg}`;
+  if (block.kind === 'chart') {
+    const whole = html`<${ChartLegend} spec=${s} />${svg}`;
+    return block.opens ? html`<${Opens} part=${block}>${whole}</${Opens}>` : whole;
+  }
   if (block.kind !== 'memory') return svg;
   const steps = s.steps || [];
   const snap = at >= 0 ? frames[at].snapshot : steps.length - 1;
@@ -348,3 +317,4 @@ function TracebackView({ spec, width, picked = null, verdict = null, tappable = 
     </div>`}
   </div>`;
 }
+export { ChartSvg };
