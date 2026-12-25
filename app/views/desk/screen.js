@@ -71,14 +71,22 @@ export function LessonScreen({ s, les, L, topic, ctx, trial, prompt, stage, root
   const tables = pictures.length && s.turn ? s.blocks.filter((x) => x.block.type === 'compare') : [];
   const onDesk = (b) => ['code_cell', 'diagram', 'visual'].includes(b.type) || tables.some((x) => x.block === b);
   const bare_ = !desk.length && !trial; // no program and no picture: what the screen is about stands there instead
-  const board = useBoard(bare_ ? [s.text && { id: s.text.id, block: { type: 'prose', md: s.text.md } }, ...(roundBeside ? [] : s.blocks)] : [], [s, bare_], true); // short code may stand in the words
+  // Short code may stand among the words, but only when something else takes the right half: a question, what an earlier
+  // screen showed, or his own answers. Else the code has it, and not the room.
+  const elsewhere = !!s.turn || !!besideOf(L, s) || s.blocks.some((x) => x.block.type === 'carried');
+  const board = useBoard(bare_ ? [s.text && { id: s.text.id, block: { type: 'prose', md: s.text.md } }, ...(roundBeside ? [] : s.blocks)] : [], [s, bare_], elsewhere);
   const turn = s.turn?.block || null;
   const then = s.then?.block || null;
   // nothing to work with but the question: that has the desk. A question that is all there is stays where the words are.
   const asks = bare_ && !board.pieces.length && !!turn && !!(s.text || s.blocks.length);
   const again = bare_ && !board.pieces.length && !roundBeside ? besideOf(L, s) : null; // these words go on from what an earlier screen showed
-  // where the right side would be only scenery, his own earlier answers stand there, to set beside what he reads
-  const kept = bare_ && !board.pieces.length && !asks && !again ? s.blocks.filter((x) => x.block.type === 'carried') : [];
+  // His own earlier answers are something to work with: they stand on the right. With a question or a table there, over
+  // the question or under the table; where the right would be only scenery, in its place. (Beside a picture or an earlier
+  // screen's thing they stay with the words, which is beside it.)
+  const yours = bare_ ? s.blocks.filter((x) => x.block.type === 'carried') : [];
+  const kept = yours.length && !board.pieces.length && !asks && !again ? yours : [];
+  const joined = board.pieces.length || asks ? yours : [];
+  const right = joined.length && board.pieces.length ? { ...board, pieces: board.pieces.map((p, i) => (i ? p : { ...p, parts: [...p.parts, ...joined] })) } : board;
   const shownAgain = useMemo(() => again && [again.text && { id: again.text.id, block: { type: 'prose', md: again.text.md } }, ...again.blocks].filter(Boolean), [again]);
 
   // what a later screen starts his file from: where no solution says what this screen changes, that does
@@ -361,7 +369,7 @@ export function LessonScreen({ s, les, L, topic, ctx, trial, prompt, stage, root
   return html`<${Words} title=${s.title} back=${back} onward=${onward} lit=${lit === 'next' && !roundAhead} box=${box} askable=${!sample} beat=${ctx.beat}>
       ${lead}
       ${s.skip && !trial && html`<${Skip} s=${s} L=${L} les=${les} ctx=${ctx} hrefOf=${hrefOf} />`}
-      ${bare_ ? html`<${Told} board=${kept.length ? { ...board, words: board.words.filter((x) => x.block?.type !== 'carried') } : board} ctx=${ctx} more=${more} />` : html`${s.text && html`<${Item} id=${s.text.id} ...${ctx}><${Block} block=${{ type: 'prose', md: s.text.md }} /></${Item}>`}
+      ${bare_ ? html`<${Told} board=${kept.length || joined.length ? { ...board, words: board.words.filter((x) => x.block?.type !== 'carried') } : board} ctx=${ctx} more=${more} />` : html`${s.text && html`<${Item} id=${s.text.id} ...${ctx}><${Block} block=${{ type: 'prose', md: s.text.md }} /></${Item}>`}
       <${ScreenBlocks} blocks=${s.blocks} beside=${onDesk} ctx=${ctx} more=${more} />`}
       <i ref=${mark} aria-hidden="true"></i>
       ${!under && pictureQs}
@@ -371,9 +379,9 @@ export function LessonScreen({ s, les, L, topic, ctx, trial, prompt, stage, root
       <i ref=${tail} aria-hidden="true"></i>
     </${Words}>
     <div class="d-seam" role="separator" aria-orientation="vertical" aria-label="Width of the words" tabindex="0" ...${seam}></div>
-    ${bare_ && board.pieces.length ? html`<${Board} board=${board} ctx=${ctx} more=${more} askable=${!sample} scene=${scene} />`
+    ${bare_ && board.pieces.length ? html`<${Board} board=${right} ctx=${ctx} more=${more} askable=${!sample} scene=${scene} />`
     : asks ? html`<${Asks} box=${asksBox} ctx=${ctx} askable=${!sample} scene=${scene} form=${turn.form} name=${guess ? 'Your guess' : 'The question'}
-        earlier=${again && { entries: shownAgain.filter((x) => x.block.type !== 'prose'), from: { title: again.title, href: hrefOf(again), back: s.i - again.i } }}>${questions}</${Asks}>`
+        earlier=${again && { entries: shownAgain.filter((x) => x.block.type !== 'prose'), from: { title: again.title, href: hrefOf(again), back: s.i - again.i } }}>${joined.map((x) => html`<${Item} key=${x.id} id=${x.id} ...${ctx}><${Block} block=${x.block} ...${more(x)} /></${Item}>`)}${questions}</${Asks}>`
     : again ? html`<${Showing} entries=${shownAgain} from=${{ title: again.title, href: hrefOf(again), back: s.i - again.i }} les=${les} topic=${topic} ctx=${ctx} sample=${sample} scene=${scene} />`
     : kept.length ? html`<${Board} board=${{ pieces: kept.map((x) => ({ n: null, name: x.block.title || 'What you answered', title: null, is: 'words', parts: [x] })), words: [] }} ctx=${ctx} more=${more} askable=${!sample} scene=${scene} />`
     : bare_ ? html`<${Scene} of="beside" ...${scene} />`

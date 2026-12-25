@@ -55,13 +55,14 @@ function Flow({ params = {}, onState }) {
 
 function TraceTable({ params = {}, onState }) {
   const rows = params.rows || [];
-  const [revealed, setRevealed] = useState(0);
+  const first = Math.min(1, rows.length);
+  const [revealed, setRevealed] = useState(first);
   const touch = useReport(onState, { revealed }, [revealed]);
   return html`<div class="gv gv-trace">
     <div class="tbl-scroll"><table class="trace-tbl"><thead><tr>${(params.columns || []).map((c) => html`<th><${Md} src=${String(c)} inline /></th>`)}</tr></thead>
       <tbody>${rows.map((r, i) => html`<tr class=${cx(i < revealed ? 'shown' : 'hidden', i === revealed - 1 && 'latest')}>${r.map((c) => html`<td>${i < revealed ? html`<${Md} src=${String(c)} inline />` : '·'}</td>`)}</tr>`)}</tbody></table></div>
     ${params.caption && html`<p class="small muted"><${Md} src=${params.caption} inline /></p>`}
-    <div class="btn-row"><${Button} variant="primary" size="sm" disabled=${revealed >= rows.length} onClick=${() => { touch(); setRevealed(revealed + 1); }}>Next row</${Button}><${Button} variant="ghost" size="sm" disabled=${!revealed} onClick=${() => { touch(); setRevealed(0); }}>Reset</${Button}><span class="small muted">${revealed}/${rows.length} rows</span></div>
+    <div class="btn-row"><${Button} variant="primary" size="sm" disabled=${revealed >= rows.length} onClick=${() => { touch(); setRevealed(revealed + 1); }}>Next row</${Button}><${Button} variant="ghost" size="sm" disabled=${revealed <= first} onClick=${() => { touch(); setRevealed(first); }}>Reset</${Button}><span class="small muted">${revealed}/${rows.length} rows</span></div>
   </div>`;
 }
 

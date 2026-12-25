@@ -63,17 +63,19 @@ export function Queue({ block, onState, place }) {
         ${answered > 0 && html`<span class="d-soft">Your answer: ${fmtQ(answered)} worker${answered === 1 ? '' : 's'}</span>`}</div>`}</div>`;
 }
 
-// ── a table that comes row by row ── he says what the next row will be, then looks
+// ── a table that comes row by row ── he says what the next row will be, then looks. The first row is filled in from
+// the start, so it shows what a row is before anything is asked of him.
 export function Rows({ block, onState, again, lit, place }) {
   const { columns = [], rows = [], caption } = block.params;
-  const [n, setN] = useState(again ? rows.length : 0);
+  const first = Math.min(1, rows.length);
+  const [n, setN] = useState(again ? rows.length : first);
   const box = useRef();
   const go = (k) => { setN(k); onState({ revealed: k }); if (k) requestAnimationFrame(() => box.current?.querySelector(`tbody tr:nth-child(${Math.min(k + 1, rows.length)})`)?.scrollIntoView({ block: 'nearest' })); };
   const cell = (c) => html`<${Md} inline src=${String(c)} />`;
   return html`<div class="d-tool-rows d-table" ref=${box} tabindex="0" data-testid="desk-rows"><table><thead><tr>${columns.map((c) => html`<th scope="col">${cell(c)}</th>`)}</tr></thead>
       <tbody>${rows.map((r, i) => html`<tr key=${i} data-is=${i >= n ? (i === n ? 'next' : 'later') : undefined} data-now=${on(i === n - 1)}>${r.map((c, k) => html`<td>${i < n ? cell(c) : html`<i aria-hidden="true">${i === n && !k ? '?' : ''}</i>`}</td>`)}</tr>`)}</tbody></table></div>
-    <footer class="d-picture-foot"><button type="button" class="d-quiet d-step-back" disabled=${!n} data-testid="desk-rows-again" onClick=${() => go(0)}>Start again</button>
-      <p class="d-picture-says" aria-live="polite"><span class="d-picture-count">${n ? `Row ${n} of ${rows.length}` : `${rows.length} rows`}</span> ${caption && html`<${Md} inline src=${caption} />`}</p>
+    <footer class="d-picture-foot"><button type="button" class="d-quiet d-step-back" disabled=${n <= first} data-testid="desk-rows-again" onClick=${() => go(first)}>Start again</button>
+      <p class="d-picture-says" aria-live="polite"><span class="d-picture-count">Row ${n} of ${rows.length}</span> ${caption && html`<${Md} inline src=${caption} />`}</p>
       <${Key} name="step" after="down" lit=${lit} place=${place} disabled=${n >= rows.length} data-testid="desk-row" onClick=${() => go(n + 1)}>Next row</${Key}></footer>`;
 }
 

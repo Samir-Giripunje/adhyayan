@@ -46,7 +46,7 @@ export function visualStates(widget, params = {}) {
       for (let s = 0; s < n; s++) for (let v = 1; v <= n; v++) reach.push({ step: s, visited: v });
       return { initial: { step: -1, visited: 0 }, reachable: reach };
     }
-    case 'trace-table': return { initial: { revealed: 0 }, reachable: range(0, (params.rows || []).length, 1).map((r) => ({ revealed: r })) };
+    case 'trace-table': { const n = (params.rows || []).length, first = Math.min(1, n); return { initial: { revealed: first }, reachable: range(first, n, 1).map((r) => ({ revealed: r })) }; }
     case 'timeline': return { initial: { step: -1 }, reachable: range(-1, (params.events || []).length - 1, 1).map((s) => ({ step: s })) };
     case 'array': {
       const values = params.values || [];
