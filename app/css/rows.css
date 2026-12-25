@@ -2,7 +2,7 @@
    and by night. The edge at a row's start and the chips at its end say the same, the chips in words: amber what is being
    looked at, blue what a named read returned, grey what was passed, red twice or not at all. */
 @layer screens {
-  .gv-rows { --rr-now: var(--is-now); --rr-named: var(--series-1); --rr-wrong: var(--is-wrong); display: grid; gap: var(--sp-2); justify-items: start; text-align: left; container-type: inline-size; width: 100%; }
+  .gv-rows { --rr-now: var(--is-now); --rr-named: var(--series-1); --rr-wrong: var(--is-wrong); --cells: 1; --n: 1; display: grid; gap: var(--sp-2); justify-items: start; text-align: left; container-type: inline-size; width: 100%; }
   .rr-acts { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); }
   .rr-actw { display: inline-flex; align-items: center; gap: var(--sp-1); }
   .rr-why { font-size: var(--fs-xs); color: var(--ink-3); }
@@ -49,7 +49,7 @@
   .rr-strip li { display: grid; justify-items: center; align-content: start; gap: 3px; margin: 0; min-width: 0; }
   .rr-box { display: grid; place-items: center; width: 100%; aspect-ratio: 1; box-sizing: border-box; overflow: hidden; border: 2px dashed var(--line-2); border-radius: var(--r-sm); font-size: var(--fs-sm); font-weight: var(--fw-bold); text-align: center; color: var(--ink); transition: background-color var(--dur-2), border-color var(--dur-2); }
   .rr-strip li[data-full] .rr-box { border: 2.5px solid var(--rr-now); background: color-mix(in oklab, var(--rr-now) 24%, var(--panel)); }
-  .rr-box i { width: 30%; aspect-ratio: 1; border-radius: 50%; background: var(--ink); }
+  .rr-box i { width: 30%; aspect-ratio: 1; border-radius: var(--r-pill); background: var(--ink); }
   .rr-strip li[data-asked] .rr-box { outline: 3px solid var(--rr-named); outline-offset: 2px; }
   .rr-n { font-size: var(--fs-xs); color: var(--ink-3); }
   .rr-strip .rr-chips { justify-content: center; }
@@ -65,7 +65,7 @@
 
   /* In Code the records are a listing: the letters of the listing, and square corners. */
   :root[data-look="code"] .gv-rows :is(.rr-row, .rr-chips em, .rr-mark, .rr-kept b, .rr-box) { font-family: var(--font-code); }
-  :root[data-look="code"] .gv-rows :is(.rr-row, .rr-box) { border-radius: 4px; }
+  :root[data-look="code"] .gv-rows :is(.rr-row, .rr-box) { border-radius: var(--r-xs); }
 
   .gv-rows[data-narrow] { gap: var(--sp-1); }
   .gv-rows[data-narrow] .rr-lists { margin-top: 0; }
