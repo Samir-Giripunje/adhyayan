@@ -5,6 +5,7 @@ import { ringParams, ringState, ringVars, ringArcs, ringCopies, percent } from '
 import { nearParams, nearState, nearVars, clampDot, sideText, distText } from './core/near.js';
 import { quorumParams, quorumHears, quorumSizes, quorumTry, quorumBoard, quorumVars } from './core/quorum.js';
 import { ShardBoxes } from './shard-boxes.js';
+import { useOpens, Why } from './opens.js';
 import { niceTicks, fmtNum } from './core/diagram-layout.js';
 import { plotLabelled, plotMarkers } from './core/vstate.js';
 import { Button } from './views/kit.js';
@@ -452,6 +453,10 @@ function NearCellsBody({ P, onState }) {
     e.currentTarget.parentNode.children[i].focus();
   };
   const reset = () => { change(fresh); announce(); };
+  const gate = useOpens();
+  const asleep = (k) => gate.shut(P.waits[k]);
+  const why = (k) => asleep(k) && html`<${Why} why=${gate.why} />`;
+  const woke = (k) => (gate.woke(P.waits[k]) ? '' : undefined);
   const atStart = s.at === P.start && s.around === P.around && s.split === P.split && s.size === P.size;
 
   // the lines of the squares: every square of one size, or the leaves of the split
@@ -543,10 +548,10 @@ function NearCellsBody({ P, onState }) {
       <div class="nc-side">
         <p class="nc-hint" data-testid="nc-hint" data-gone=${s.moved ? '' : undefined}>Drag the dot, or use the arrow keys</p>
         ${P.controls.length > 0 && html`<div class="nc-controls">
-          ${has('around') && html`<button type="button" class="nc-switch" aria-pressed=${s.around} data-testid="nc-around" onClick=${() => flip('around')}><i aria-hidden="true"></i>the squares around</button>`}
-          ${has('split') && html`<button type="button" class="nc-switch" aria-pressed=${s.split} data-testid="nc-split" onClick=${() => flip('split')}><i aria-hidden="true"></i>split crowded squares</button>`}
-          ${has('size') && !s.split && html`<div class="nc-sizes"><span class="nc-name" id=${`${id}-size`}>Side of a square</span>
-            <div class="nc-steps" role="radiogroup" aria-labelledby=${`${id}-size`}>${P.sizes.map((z) => html`<button type="button" role="radio" aria-checked=${z === s.size} tabindex=${z === s.size ? 0 : -1} data-testid="nc-size" data-size=${z} onClick=${() => pick(z)} onKeyDown=${sizeKey}>${ncSizeName(z)}</button>`)}</div></div>`}
+          ${has('around') && html`<button type="button" class="nc-switch" aria-pressed=${s.around} data-testid="nc-around" data-woke=${woke('around')} disabled=${asleep('around')} onClick=${() => flip('around')}><i aria-hidden="true"></i>the squares around${why('around')}</button>`}
+          ${has('split') && html`<button type="button" class="nc-switch" aria-pressed=${s.split} data-testid="nc-split" data-woke=${woke('split')} disabled=${asleep('split')} onClick=${() => flip('split')}><i aria-hidden="true"></i>split crowded squares${why('split')}</button>`}
+          ${has('size') && !s.split && html`<div class="nc-sizes"><span class="nc-name" id=${`${id}-size`}>Side of a square${why('size')}</span>
+            <div class="nc-steps" role="radiogroup" aria-labelledby=${`${id}-size`}>${P.sizes.map((z) => html`<button type="button" role="radio" aria-checked=${z === s.size} tabindex=${z === s.size ? 0 : -1} data-testid="nc-size" data-size=${z} data-woke=${woke('size')} disabled=${asleep('size')} onClick=${() => pick(z)} onKeyDown=${sizeKey}>${ncSizeName(z)}</button>`)}</div></div>`}
         </div>`}
         <dl class="nc-read" data-testid="nc-read">
           <div data-read="cells"><dt>Squares asked</dt><dd>${st.cells}</dd></div>
