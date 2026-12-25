@@ -69,6 +69,14 @@ async function backToPathDone(page, s) {
   assert.equal(await page.locator(`[data-step="activity:${s.id}"]`).getAttribute('data-state'), 'done');
 }
 
+// how a numbered list would be drawn in a box: [its numbers' style, has room for them]
+const numbered = (box) => {
+  (box.querySelector('.md') || box).insertAdjacentHTML('beforeend', '<ol data-probe><li>first</li></ol>');
+  const ol = box.querySelector('ol[data-probe]'), got = [getComputedStyle(ol.firstChild).listStyleType, parseFloat(getComputedStyle(ol).paddingLeft) > 0];
+  ol.remove();
+  return got;
+};
+
 for (const theme of THEMES) {
   test(`S-tryit written (${theme}): open from the path, skip, answer, AI feedback with verified quotes, revise and check again, done`, async () => {
     const calls = [];
@@ -121,7 +129,8 @@ for (const theme of THEMES) {
       await page.getByTestId('tryit-self-check').waitFor();
       assert.equal(await page.getByTestId('tryit-self-reason').count(), 0, 'no AI set up is nothing to excuse: he compares it himself');
       await assertNoJargon(page, 'design task, self-check');
-      for (const l of LOOKS) { await sc.look(l); await page.getByTestId('tryit-self-done').scrollIntoViewIfNeeded(); await sc.check(`design task, beside the good answer, ${l}`); } // he reads down to it
+      for (const l of LOOKS) { await sc.look(l); await page.getByTestId('tryit-self-done').scrollIntoViewIfNeeded(); await sc.check(`design task, beside the good answer, ${l}`);
+        assert.deepEqual(await page.getByTestId('tryit-model').evaluate(numbered), ['decimal', true], `a numbered list in the good answer keeps its numbers, ${l}`); } // he reads down to it
       const ticks = page.getByTestId('tryit-self-tick');
       assert.equal(await ticks.count(), 5);
       await ticks.nth(0).check();
