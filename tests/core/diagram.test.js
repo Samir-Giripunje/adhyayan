@@ -76,9 +76,9 @@ test('gate: too many nodes, a missing alt, a term a later lesson introduces, a l
   assert.deepEqual(diagramIssues(flow(), { howMd: '1. Ask.\n2. Miss.' }), []);
 });
 
-test('gate: it must lay out legibly on a phone', () => {
+test('gate: it must lay out legibly on a laptop', () => {
   const wide = D('sequence', { participants: Array.from({ length: 9 }, (_, i) => ({ id: `p${i}`, label: `Participant number ${i}` })), messages: [{ from: 'p0', to: 'p8', label: 'hello' }] });
-  assert.match(diagramIssues(wide).join('\n'), /at 358 px it would shrink/);
+  assert.match(diagramIssues(wide).join('\n'), /its letters fall under 12 px|too small to read/);
 });
 
 test('laterTerms reads the course order: terms only a later lesson introduces', () => {

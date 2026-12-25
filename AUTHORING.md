@@ -89,7 +89,7 @@ A turn needs the idea just taught (apply it, never repeat a sentence back); wron
 | At most 1 callout in the flow | `callouts` |
 | `parts` is the skeleton the Referee derives (`flowParts`: one part, one beat `b-lesson` with every KC, block ids `blk-<topic>-f-NN` in reading order), never hand-written | `skeleton` |
 | No running-example name (the unit bench, e.g. "Stubwhistle") outside a case-study unit (`unit.case_study`). Items are held to the same rule | `running-example`, item G1 |
-| Every diagram passes the diagram gate: valid spec that lays out at 680 and 358 px, ≤ 9 boxes and ≤ 10 arrows, labels ≤ 4 words in the lesson's own terms (none a later lesson introduces), alt text, chart units; a diagram's `step: n` tags refer to the numbered list in **its own step's** `md` | `diagram` (G6 in the Referee) |
+| Every diagram passes the diagram gate: valid spec that lays out at 660 and 460 px (a 1280 px laptop's panel, and beside a question) with letters of 12 px or more, ≤ 9 boxes and ≤ 10 arrows, labels ≤ 4 words in the lesson's own terms (none a later lesson introduces), alt text, chart units; a diagram's `step: n` tags refer to the numbered list in **its own step's** `md` | `diagram` (G6 in the Referee) |
 | `visual_fit` present; its kind is one a step shows (or `none` when no step has a picture); at most 2 diagrams or comparison tables and 1 widget in the flow; at most 1 diagram in Go deeper | `visual-fit` |
 | At least 2 anticipated doubts (write 2–4 for a new lesson; keep the existing ones when revising) | `doubts` |
 | Every term in `introduces` has a glossary entry spelled the same | `glossary` |
@@ -128,7 +128,7 @@ A lesson answers its title the way a good teacher answers a direct question.
 | No caveats in the answer ("usually", "unless", "except", "generally", "can avoid", "in some cases", …): they go in Go deeper | `answer-caveats` |
 | Example ≤ 80 words; how it works ≤ 150 words with one visual (or `visual_fit: none` and a reason); one quick check; ≤ 3 Go deeper sections of ≤ 250 words | `example`, `how`, `check`, `deeper` |
 | `visual_fit` names the kind of the lesson's one visual, or `none` with a reason; at most one more diagram, in one Go deeper section | `visual-fit` |
-| Every diagram passes the diagram gate: valid spec that lays out at 680 and 358 px, ≤ 9 boxes and ≤ 10 arrows, labels ≤ 4 words in the lesson's own terms (none a later lesson introduces), alt text, chart units, step tags that match the numbered steps | `diagram` (G6 in the Referee) |
+| Every diagram passes the diagram gate: valid spec that lays out at 660 and 460 px (a 1280 px laptop's panel, and beside a question) with letters of 12 px or more, ≤ 9 boxes and ≤ 10 arrows, labels ≤ 4 words in the lesson's own terms (none a later lesson introduces), alt text, chart units, step tags that match the numbered steps | `diagram` (G6 in the Referee) |
 | Whole lesson (everything the learner can read, Go deeper included) ≤ 400 / 800 / 1,200 words for micro / standard / big. A topic that needs more is split | `words` |
 | No running-example name (the unit bench, e.g. "Stubwhistle") outside a case-study unit (`unit.case_study`). Items are held to the same rule | `running-example`, item G1 |
 | `parts` is the skeleton the Referee derives from these fields (one part, one beat `b-lesson` with every KC), never hand-written | `skeleton` |
