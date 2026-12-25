@@ -1,6 +1,6 @@
 // The post office, the rooms of the later units of System Design (the first twelve: post-1.js), each named after its unit.
 import { B, O, E, D, S_, T, G, N, shell, pend, pane } from './art.js';
-import { letter, parcel, tube, counter, slate, sheet, pin, plate, say, ring, dial, arrow, hand, who, scrawl } from './post-kit.js';
+import { letter, parcel, tube, counter, slate, sheet, pin, plate, say, ring, dial, arrow, hand, who, scrawl, cabinet, taxi } from './post-kit.js';
 
 const door = (c, x, y, w, h, f = '#8d9aa1') => B(x, y, w, h, c(f), 0.8) + B(x + 1.6, y + 1.6, w - 3.2, h - 3.2, c('#000000'), 0.6, ' opacity=".12"') + O(x + w - 3.2, y + h / 2, 0.9, c('#38424d'));
 
@@ -50,7 +50,7 @@ export const POST_2 = [
 
   // partitioning. The cabinets stand in a ring, each with a stretch of the alphabet; a new one takes letters only from its neighbour.
   { unit: 'sd-u15-partitioning', w: 150, lamps: [{ ...pend(75, 10, 0.7, '#e0a43a'), r: 150 }], draw(c) {
-    const cab = (x, y, s, t, f = '#a9683f') => G(x, y, s, 0, B(-10, -26, 20, 28, c(f), 1) + D('M-10 -26l3 -4h20l-3 4z', c('#d0a06a')) + D('M10 -26l3 -4v28l-3 4z', c('#6b4025')) + N(2, (i) => B(-8, -23.6 + i * 12.6, 16, 11, c('#c99a5f'), 0.6) + B(-2, -15.4 + i * 12.6, 4, 1.2, c('#6b4630'), 0.4)) + B(-7, -21.6, 14, 6, c('#fbf3df'), 0.4) + T(0, -16.9, 4.9, t, c('#38424d')));
+    const cab = (...a) => cabinet(c, ...a);
     return shell(c, 150, { wall: '#6f8fb0', low: '#4d6c8d', tint: '#7e9dbd' })
       + E(75, 76, 58, 19, c('#5a3a24'), ' opacity=".28"') + E(75, 70, 55, 17, 'none', ` stroke="${c('#f0dfae')}" stroke-width="2.200"`) + S_('M101 55.200Q121 59.500 129 67', c('#ffc940'), 3.4)
       + cab(50, 57, 0.86, 'A-D') + cab(97, 56, 0.86, 'E-G') + cab(21, 73, 1, 'V-Z') + cab(129, 74, 1.06, 'H-J', '#c8553d')
@@ -151,7 +151,7 @@ export const POST_2 = [
   // People on the move: letters wait with places marked in their row; a map in squares, where the nearest cab to Ada
   // stands just over a line; a driver who has been asked and has not answered.
   { unit: 'sd-u25-social-realtime', w: 300, lamps: [pend(84, 11, 0.7, '#3f7d78'), pend(214, 11, 0.7, '#c8553d')], draw(c) {
-    const cab = (x, y, s = 1, r = 0) => G(x, y, s, r, B(-6, -2.6, 12, 4.8, c('#f0c04c'), 1.4) + B(-3, -5, 6.4, 3, c('#f0c04c'), 1.2) + B(-2, -4.4, 4.4, 2, c('#8fc0d2'), 0.4) + O(-3.4, 2.4, 1.3, c('#38424d')) + O(3.4, 2.4, 1.3, c('#38424d')));
+    const cab = (...a) => taxi(c, ...a);
     const marker = (x, k) => D(`M${x} 46l-3.600 6h7.200z`, c(k)) + B(x - 1.6, 52, 3.2, 8, c(k), 0.6);
     return shell(c, 300, { wall: '#c9925a', low: '#a87140', tint: '#d5a26c' })
       // letters in a row, and two markers at different places in it

@@ -3,7 +3,7 @@
 // it may answer one. A request is a letter. In every
 // room one thing explains the unit, and it is the largest thing there; what a room means stands over its drawing.
 import { B, O, E, D, S_, T, G, N, shell, pend, pane, night } from './art.js';
-import { letter, parcel, tube, mouth, counter, slate, sheet, pin, plate, say, ring, hand, who, scrawl } from './post-kit.js';
+import { letter, parcel, tube, mouth, counter, slate, sheet, pin, plate, say, ring, hand, who, scrawl, token } from './post-kit.js';
 
 export const POST_1 = [
   // finding the server. A name is looked up in the book and gives a number; the slip beside it holds the answer, until its date.
@@ -109,7 +109,7 @@ export const POST_1 = [
 
   // rate limiting. The tap gives one token at a time; a full glass runs over, and an empty one means: come back later. Each letter costs a token.
   { unit: 'sd-u7-protect-assemble', w: 250, lamps: [pend(48, 13, 0.75, '#e0a43a'), pend(206, 13, 0.75, '#e0a43a')], draw(c) {
-    const coin = (x, y, r = 0) => G(x, y, 1, r, E(0, 0, 4.4, 3, c('#b8842a')) + E(0, -0.9, 4.4, 3, c('#f0c04c')) + E(0, -0.9, 2.6, 1.6, 'none', ` stroke="${c('#b8842a')}" stroke-width=".7"`));
+    const coin = (...a) => token(c, ...a);
     return shell(c, 250, { wall: '#8a5f78', low: '#6c455d', tint: '#987088' })
       + (this.wall ? '' : tube(c, 'M118 -30V8', 7)) + B(108, 7, 20, 7, c('#c99a3f'), 1.5) + B(113.5, 13, 9, 7, c('#c99a3f'), 1) + S_('M128 10.500h7M135 6v9', c('#c99a3f'), 2.4) + coin(118, 25, 20)
       + D('M96 34h44l-5 41h-34z', c('#dfeeea'), ' opacity=".32"') + N(20, (i) => { const r = Math.floor(i / 4); return coin(105.5 + (i % 4) * 8.2 + (r % 2) * 1.4, 71 - r * 7.6, (i * 37) % 24 - 12); }) + S_('M96 34l5 41h34l5 -41', c('#eef6f2'), 1.8) + S_('M102 40l3 28', c('#ffffff'), 1.6, ' opacity=".6"')

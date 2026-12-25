@@ -2,7 +2,8 @@
 // have nothing to look at either, his eyes go up to the wall over the lamps, and there is one window in it: the same wall,
 // the same light, and nothing that asks to be read. The night outside goes on with the lesson: the moon goes over the hill,
 // and in the village one window after another is lit.
-import { B, O, E, D, S_, N, night, plant } from './art.js';
+import { B, O, E, D, S_, N, night } from './art.js';
+import { onSill } from './sill.js';
 
 const SILL = -30; // where the window stands, in the measures of a small room (its lamps hang at about 10)
 
@@ -16,12 +17,12 @@ export function wallBox({ w, h }) {
 // wall: what a room draws up there itself (the pipe over the bucket) is left out too.
 export const noWires = (R) => ({ ...R, wall: true, lamps: R.lamps.map((l) => ({ ...l, y: -8, r: 175, body: null, flame: null })) });
 
-// n: the number of the unit, so that two rooms don't have the same shelf · way: how far the lesson has come, 0 to 1
-export const oneWindow = (mid, H, n, way) => (c, m) => {
+// n: the number of the unit, for which end of the sill comes first · unit: its id, for what stands there · way: how far the lesson has come, 0 to 1
+export const oneWindow = (mid, H, n, way, unit) => (c, m) => {
   const dark = night(m), h = H * 0.52 + 6, w = h * 0.86, x = mid - w / 2, y = SILL - h, r = w / 2;
   const wood = c('#efe4cd'), edge = c('#f6ecd6');
   const arch = (i) => `M${x + i} ${SILL - i}V${y + r}A${r - i} ${r - i} 0 0 1 ${x + w - i} ${y + r}V${SILL - i}z`;
-  const id = `far${n}${m}${Math.round(mid)}`;
+  const id = `far${n}${m}${Math.round(mid)}h${Math.round(H)}`;
   const a = Math.PI * (0.86 - 0.66 * way), mx = mid + Math.cos(a) * r * 0.78, my = SILL - h * 0.3 - Math.sin(a) * h * 0.46;
   const stars = [[0.2, 0.34], [0.33, 0.17], [0.46, 0.3], [0.62, 0.13], [0.74, 0.32], [0.85, 0.42], [0.14, 0.5], [0.56, 0.44]];
   const hill = (k, up, f) => D(`M${x} ${SILL}v${-h * up}q${w * 0.24} ${-h * k} ${w * 0.5} ${-h * 0.02}t${w * 0.5} ${-h * 0.03}V${SILL}z`, f);
@@ -37,5 +38,5 @@ export const oneWindow = (mid, H, n, way) => (c, m) => {
     + hill(0.1, 0.1, dark ? '#0d2632' : '#9dc4ab') + '</g>'
     + B(mid - 0.8, y, 1.6, h, wood) + B(x, y + r, w, 1.6, wood) + B(x, y + r + (h - r) / 2, w, 1.4, wood)
     + B(x - 7, SILL, w + 14, 3.6, edge, 0.8) + S_(`M${x - 4} ${SILL + 5}H${x + w + 4}`, c('#000000'), 1, ' opacity=".08"')
-    + (n % 3 ? plant(c, x + (n % 2 ? 3 : w - 3), SILL, 0.62, n % 2) : B(x + w - 14, SILL - 3, 15, 3, c('#c8553d'), 0.5) + B(x + w - 12.6, SILL - 6, 13, 3, c('#4b6fa5'), 0.5));
+    + onSill(c, unit, n, x, w, SILL);
 };

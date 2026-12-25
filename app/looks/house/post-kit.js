@@ -22,6 +22,11 @@ export const dial = (c, x, y, r, h, m, f = '#f6eed9') => { const p = (a, l) => `
 export const arrow = (c, x0, y0, x1, y1, k = '#fff3d2', w = 1.4, dash = '') => { const a = Math.atan2(y1 - y0, x1 - x0), t = (d) => `${(x1 - Math.cos(a + d) * 4).toFixed(1)} ${(y1 - Math.sin(a + d) * 4).toFixed(1)}`; return S_(`M${x0} ${y0}L${x1} ${y1}`, c(k), w, dash ? ` stroke-dasharray="${dash}"` : '') + S_(`M${t(0.55)}L${x1} ${y1}L${t(-0.55)}`, c(k), w); };
 export const stool = (c, x, y = 95) => B(x - 6, y - 14, 12, 2.6, c('#a9683f'), 1) + S_(`M${x - 4} ${y - 11}l-1.600 11M${x + 4} ${y - 11}l1.600 11`, c('#7d4a2c'), 1.8);
 
+// what one room is known by, and its window sill may carry too (sill.js)
+export const token = (c, x, y, r = 0) => G(x, y, 1, r, E(0, 0, 4.4, 3, c('#b8842a')) + E(0, -0.9, 4.4, 3, c('#f0c04c')) + E(0, -0.9, 2.6, 1.6, 'none', ` stroke="${c('#b8842a')}" stroke-width=".7"`));
+export const cabinet = (c, x, y, s, t, f = '#a9683f') => G(x, y, s, 0, B(-10, -26, 20, 28, c(f), 1) + D('M-10 -26l3 -4h20l-3 4z', c('#d0a06a')) + D('M10 -26l3 -4v28l-3 4z', c('#6b4025')) + N(2, (i) => B(-8, -23.6 + i * 12.6, 16, 11, c('#c99a5f'), 0.6) + B(-2, -15.4 + i * 12.6, 4, 1.2, c('#6b4630'), 0.4)) + B(-7, -21.6, 14, 6, c('#fbf3df'), 0.4) + (t ? T(0, -16.9, 4.9, t, c('#38424d')) : ''));
+export const taxi = (c, x, y, s = 1, r = 0) => G(x, y, s, r, B(-6, -2.6, 12, 4.8, c('#f0c04c'), 1.4) + B(-3, -5, 6.4, 3, c('#f0c04c'), 1.2) + B(-2, -4.4, 4.4, 2, c('#8fc0d2'), 0.4) + O(-3.4, 2.4, 1.3, c('#38424d')) + O(3.4, 2.4, 1.3, c('#38424d')));
+
 // an open hand held up, its wrist at x, y
 export const hand = (c, x, y, k) => S_(`M${x - 2.1} ${y - 2}l-1 -3.200M${x - 0.7} ${y - 2.6}l-.3 -4M${x + 0.8} ${y - 2.6}l.4 -3.800M${x + 2.1} ${y - 2}l1.100 -2.800M${x + 2.4} ${y}l2.400 -1.800`, c(k), 1.25) + O(x, y - 0.6, 2.9, c(k));
 

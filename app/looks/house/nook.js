@@ -38,7 +38,7 @@ export function Nook({ courseId, topicId, cover, tall, burn, hall, back, childre
   const fit = wall ? `${(R.w - wall.W) / 2} ${wall.y} ${wall.W} ${wall.H}` : cover && size && whole(R, size);
   const viewBox = fit || (tall && R.tall ? R.tall : `0 ${floor - h + h * 0.06} ${R.w} ${h}`);
   const par = cover ? 'xMidYMid slice' : undefined;
-  const pic = (b, over) => html`<${Picture} key=${`${b}${over ? '+' : ''}`} name=${`nook|${H.key}|${hall ? 'hall' : unit.n}|${th}|${lit(b).join('_')}|${wall ? way : ''}`} viewBox=${viewBox} par=${par} draw=${() => scene(wall ? noWires(R) : R, th, wall ? R.lamps.map(() => (typeof b === 'number' ? b : 1)) : lit(b), wall ? oneWindow(R.w / 2, wall.H, unit.n, way) : fit ? highWall(R, unit.n, +fit.split(' ')[1] - 14) : undefined)} over=${over} />`;
+  const pic = (b, over) => html`<${Picture} key=${`${b}${over ? '+' : ''}`} name=${`nook|${H.key}|${hall ? 'hall' : unit.n}|${th}|${lit(b).join('_')}|${wall ? way : ''}`} viewBox=${viewBox} par=${par} draw=${() => scene(wall ? noWires(R) : R, th, wall ? R.lamps.map(() => (typeof b === 'number' ? b : 1)) : lit(b), wall ? oneWindow(R.w / 2, wall.H, unit.n, way, unit.id) : fit ? highWall(R, unit.n, +fit.split(' ')[1] - 14) : undefined)} over=${over} />`;
   const [first, setFirst] = useState(burn);
   if (typeof burn === 'number' ? burn < first : burn !== first) setFirst(burn);
   return html`<div class="hs-nook" ref=${holder} data-testid="nook" data-unit=${unit.id} data-hall=${hall ? '' : undefined} data-back=${way != null ? '' : undefined}><${Defs} />
