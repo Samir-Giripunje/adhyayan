@@ -18,6 +18,7 @@ import { useLinked } from './linked.js';
 import { quietMotion } from '../../motion.js';
 import { fit } from '../../core/picture-fit.js';
 import { Question } from './question.js';
+import { useOpens, Waiting } from '../../opens.js';
 import { useRoom } from './small.js';
 
 // Whether the box cuts off the end of its drawing: then the page says so, and offers the whole.
@@ -191,7 +192,14 @@ export function clearUnder(panel, block, asks) {
 // lit: the key is his next move. shown: it stands in front (false: another tab does)
 // again: it is shown again beside later words: it can be walked through, but nothing in it is changed.
 // under: the screen's question, where the words are too long to have it in sight under them (screen.js).
-export function Picture({ block, state, onState, lit, shown = true, again, under = null, children }) {
+export function Picture(props) {
+  const o = useOpens();
+  const { block, shown = true, children } = props;
+  if (o.shut(block)) return html`<${Surface} name="picture" aria-label=${block.title || 'Picture'} data-testid="desk-picture-waits" hidden=${!shown}>${children}${block.title && html`<h2 class="d-picture-name">${block.title}</h2>`}<${Waiting} why=${o.why} /></${Surface}>`;
+  return html`<${Drawing} ...${props} woke=${o.woke(block)} />`;
+}
+
+function Drawing({ block, state, onState, lit, shown = true, again, under = null, woke, children }) {
   const p = pictureAt(block, state);
   const box = useRef();
   const room = useRoom(box);
@@ -238,7 +246,7 @@ export function Picture({ block, state, onState, lit, shown = true, again, under
   const tap = tapping(block, state, onState);
   const resting = p.stepped && !p.leads && state?.free == null; // it may be walked through, and need not be
   const drawn = block.kind === 'chart' && spec.series?.length > 1 ? 34 : 0;
-  return html`<${Surface} name="picture" data-kind=${block.kind} data-code=${on(memory && spec.code)} data-fit=${place ? (place.beside ? 'beside' : 'under') : undefined} data-large=${on(large)} aria-label=${block.title} data-testid="desk-picture" hidden=${!shown}>${children}
+  return html`<${Surface} name="picture" data-woke=${on(woke)} data-kind=${block.kind} data-code=${on(memory && spec.code)} data-fit=${place ? (place.beside ? 'beside' : 'under') : undefined} data-large=${on(large)} aria-label=${block.title} data-testid="desk-picture" hidden=${!shown}>${children}
     <h2 class="d-picture-name">${block.title}</h2>
     ${memory && spec.code && html`<${Listing} code=${spec.code} line=${step.line} ran=${ran} />`}
     <div class="d-drawing" ref=${box} style=${place ? (place.beside ? `width:${place.w}px` : `height:${place.h}px`) : undefined}>${room.w > 0 && (memory ? html`<${Memory} block=${block} at=${p.at} room=${room} L=${L} />` : html`<${Body} block=${block} at=${p.leads || state?.free != null ? p.at : -1} width=${Math.min(room.w, 960)} room=${room} tb=${tap?.tb} cut=${cut} ...${linked} fault=${pics?.fault ?? null} onFault=${faults && !again ? (id) => onState({ ...pics, fault: id }) : null} />`)}</div>
