@@ -109,3 +109,9 @@ test('a task with checks and no cases says how many of them are right', () => {
   const all = caseRows({ visible, held: [{ id: 'h', name: 'h', code: 'x' }], results: [passed('a'), passed('b'), passed('h')], told: [] });
   assert.deepEqual([all.right, all.head], [true, 'Both checks are right']);
 });
+
+test('where every check is one nobody sees, a right program is not told "all no checks"', () => {
+  const held = [{ id: 'h', name: 'h', code: 'assert True' }];
+  const x = caseRows({ visible: [], held, results: [{ id: 'h', passed: true }], sure: true });
+  assert.deepEqual([x.rows.length, x.right, x.head], [0, true, 'It does what it should']);
+});

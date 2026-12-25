@@ -51,6 +51,15 @@ const runner = (page) => async (id, at, said) => {
     return page.locator('.d-result').innerText();
 };
 
+// These tasks have no check: once the run has been looked at, what it printed still stands, and nothing is claimed.
+async function stands(page) {
+  await page.waitForFunction(() => document.querySelector('.d-page[data-item="dot"]')?.dataset.end === 'done' && /ran to the end/.test(document.querySelector('.d-result')?.textContent || ''));
+  await page.waitForTimeout(1500);
+  const kept = await page.locator('.d-result').innerText();
+  assert.match(kept, /Rs 5/);
+  assert.doesNotMatch(kept, /no checks|could not be loaded/i);
+}
+
 for (const look of LOOKS) {
   test(`Run on a module of a package, ${look}: the command shown is the one run`, { skip: !archive && 'no vendor-python archive here (npm run vendor)', timeout: 90000 }, async () => {
     const python = createPython({ home: tmp('adhy-pkg-'), code: ROOT, root: tmp('adhy-pkglib-'), env: { ADHY_PYTHON: '1' } });
@@ -71,6 +80,7 @@ for (const look of LOOKS) {
       });
       const run = runner(page);
       assert.match(await run('dot', 0, 'Rs 5'), /Rs 5/);
+      await stands(page);
       const stopped = await run('plain', 1, 'ZeroDivisionError');
       assert.match(stopped, /Rs 7/);
       assert.match(stopped, /stall\/receipt\.py|line 3/);
@@ -98,6 +108,7 @@ for (const look of LOOKS) {
       await show(page, look);
       const run = runner(page);
       assert.match(await run('dot', 0, 'Rs 5'), /Rs 5/);
+      await stands(page);
       const stopped = await run('plain', 1, 'ZeroDivisionError');
       assert.match(stopped, /Rs 7/);
     } finally {

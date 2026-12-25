@@ -48,15 +48,19 @@ export function useCases(item, kept = null, { seen = false } = {}) {
     const put = (x) => { if (me === turn.current) setRes({ play, busy: false, ...x }); };
     const { end, code, typed } = play.rec;
     if (end.how !== 'done') return put({ rows: null });
-    put({ busy: true, rows: null });
     const { visible } = item.tests;
+    // a task may have no check at all: then there is nothing to say about a good run but what the run itself says
+    const ref = item.tests.held_out_ref;
+    if (!visible.length && !own?.length && (seen || !ref)) return put({ rows: null });
+    put({ busy: true, rows: null });
     const held = own || (seen ? [] : await fetchHeldOut(item));
     const extra = [casesTest(visible, code), casesTest(held, code, 'adhy-cases-other')].filter(Boolean);
     const r = await ask({ code, tests: [...visible, ...held, ...extra].map(forFile), typed });
     if (r.error && !r.tests?.length) return put({ rows: null, lost: r.error.type === 'RuntimeUnavailable' ? r.error.message : `It ran, but not a second time for the checks: ${r.error.message}` });
     const told = (id) => readCases(r.tests.find((t) => t.id === id));
     const x = caseRows({ visible, held, results: r.tests, told: told('adhy-cases'), toldHeld: told('adhy-cases-other'), sure: !!own });
-    return put({ ...x, lost: !own && !seen && !held.length && x.rows.every((y) => y.is === 'ok') ? LOST : null });
+    // "the rest" are the ones with other values that the task says it has: a task without any has lost nothing
+    return put({ ...x, right: x.right || (!own && !ref && visible.length > 0 && x.rows.every((y) => y.is === 'ok')), lost: !own && !seen && ref && !held.length && x.rows.every((y) => y.is === 'ok') ? LOST : null });
   }
   return { res, first, look };
 }

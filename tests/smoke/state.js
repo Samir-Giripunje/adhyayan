@@ -1,11 +1,20 @@
 import { makeWalker } from '../../app/core/walk.js';
 import { loadCourse } from '../core/course-fixtures.js';
 import { dayIndex } from '../../app/core/cal.js';
+import { DAY_MS } from '../../app/core/util.js';
 import { planDay } from '../../app/core/planner.js';
 import { unitReady } from '../../app/core/obligations.js';
 import { isolateDesk, WAIT_MS } from './harness.js';
 
 export const EMB = 'embeddings-semantic-search';
+
+// The walker studies at nine o'clock of each day, and the app's day begins at four: run between the two, its history
+// would lie ahead of the app's own clock, and what the learner does next would sort before it. So the whole history is
+// moved back until none of it is later than `offset` days from now (each event keeps its day).
+function notAhead(events, offset) {
+  const late = Math.max(0, ...events.map((e) => e.ts)) - (Date.now() + offset * DAY_MS - 1000);
+  return late > 0 ? events.map((e) => ({ ...e, ts: e.ts - late, ...(e.t != null ? { t: e.t - late } : {}) })) : events;
+}
 
 export function walkedProgress({ until, learner, offset = 0, maxDays = 60, course = EMB }) {
   const c = loadCourse(course);
@@ -15,7 +24,7 @@ export function walkedProgress({ until, learner, offset = 0, maxDays = 60, cours
   for (; d < r + maxDays; d++) { w.studyDay(d); if (until(w.E, d, c.model)) break; }
   const target = typeof offset === 'function' ? offset(d, c.model, w.E) : d + offset;
   const progress = {
-    format: 'adhy.progress/1', device: 'smoke', seq: w.log.length, created: Date.now(), events: w.log, cards: {}, notes: {}, drafts: {},
+    format: 'adhy.progress/1', device: 'smoke', seq: w.log.length, created: Date.now(), events: notAhead(w.log, target - r), cards: {}, notes: {}, drafts: {},
     settings: { theme: 'system', plain: false, clock_offset_days: target - r, worker: 'on', weekly_target: 4, tutor: 'claude-code', reduced_motion: false, course, budgets: {} },
   };
   return { progress, E: w.E, model: c.model, day: target, c };
@@ -54,6 +63,6 @@ export function testDay() {
   target = d + 1; // the day after the last lesson is practised
   w.studyDay(target, { D_day: 120 });
   const plan = planDay({ model: c.model, E: w.E, day: target, D_day: 120, admission: c.admission || null });
-  const progress = { format: 'adhy.progress/1', device: 'smoke', seq: w.log.length, created: Date.now(), events: w.log, cards: {}, notes: {}, drafts: {}, settings: { theme: 'system', plain: false, clock_offset_days: target - today, worker: 'on', weekly_target: 4, tutor: 'claude-code', reduced_motion: false, course: EMB, budgets: {} } };
+  const progress = { format: 'adhy.progress/1', device: 'smoke', seq: w.log.length, created: Date.now(), events: notAhead(w.log, target - today), cards: {}, notes: {}, drafts: {}, settings: { theme: 'system', plain: false, clock_offset_days: target - today, worker: 'on', weekly_target: 4, tutor: 'claude-code', reduced_motion: false, course: EMB, budgets: {} } };
   return { progress, plan };
 }

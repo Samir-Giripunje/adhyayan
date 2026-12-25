@@ -187,7 +187,8 @@ export function casesSaid(rows, { what = 'case', name = (i) => `${what} ${i + 1}
   const wrong = rows.map((r, i) => (r.ok ? -1 : i)).filter((i) => i >= 0);
   const n = rows.length;
   if (!wrong.length) {
-    return { is: 'ok', head: n === 1 ? 'It does what it should' : n === 2 ? `Both ${what}s are right` : `All ${small(n)} ${what}s are right`, more: more ? `We tried it with ${more === 1 ? 'one more set of values' : `${small(more)} more sets of values`}, and it was right there too.` : '' };
+    // (no row: every check there is has values nobody sees)
+    return { is: 'ok', head: n < 2 ? 'It does what it should' : n === 2 ? `Both ${what}s are right` : `All ${small(n)} ${what}s are right`, more: more ? `We tried it with ${more === 1 ? 'one more set of values' : `${small(more)} more sets of values`}, and it was right there too.` : '' };
   }
   const right = n - wrong.length;
   const head = !right ? (n === 1 ? 'Not there yet' : n === 2 ? `Neither ${what} is right yet` : `None of the ${small(n)} ${what}s is right yet`)
