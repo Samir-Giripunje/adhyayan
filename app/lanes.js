@@ -152,7 +152,7 @@ function LanesBody({ P, onState, again }) {
           ${marks.map((t) => html`<i key=${t.v} style=${`left:${scale(t.v)}px`}></i>`)}
         </div>
         <div class="ln-ticks" style=${`left:${x0}px;width:${layouts.width}px;top:${layouts.head - HEAD_TICKS}px`}>
-          ${marks.map((t) => html`<span key=${t.v} style=${`left:${scale(t.v)}px`} data-edge=${scale(t.v) < 18 ? 'first' : scale(t.v) > layouts.width - 18 ? 'last' : undefined}>${t.say}</span>`)}
+          ${marks.filter((t, i) => { const last = marks.at(-1); return i !== marks.length - 2 || layouts.width - scale(last.v) >= 18 || scale(last.v) - scale(t.v) >= 72; }).map((t) => html`<span key=${t.v} style=${`left:${scale(t.v)}px`} data-edge=${scale(t.v) < 18 ? 'first' : scale(t.v) > layouts.width - 18 ? 'last' : undefined}>${t.say}</span>`)}
         </div>
         ${!P.clock && html`<div class="ln-axis" style=${`width:${layouts.nameW}px;top:${layouts.head - HEAD_TICKS + 4}px`}>${P.axis || P.unit}</div>`}
         ${L.bands.filter((b) => see(b) && !o.shut(b)).map((b, i) => html`<div key=${`bd${i}`}>
