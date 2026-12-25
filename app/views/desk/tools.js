@@ -1,7 +1,7 @@
 // The tools a lesson can put on the desk besides the graph (tool.js): a queue with its workers, a table that comes row by
 // row, and a sum with its numbers to change. Each tells the page how it stands (onState), so that what there is to try is
 // ticked by itself. lit: his next move is in the tool. place: where the guide stands.
-import { html, Md, useRef, useState, useMemo } from '../../lib.js';
+import { html, Md, useRef, useState, useMemo, useLayoutEffect } from '../../lib.js';
 import { Key, on } from '../../looks/kit.js';
 import { evalOutputs } from '../../core/expr.js';
 import { queueParams, queueControls, queueVars, queueChart, fmtQ, fmtFine, sayRate } from '../../core/queue.js';
@@ -79,12 +79,33 @@ export function Rows({ block, onState, again, lit, place }) {
       <${Key} name="step" after="down" lit=${lit} place=${place} disabled=${n >= rows.length} data-testid="desk-row" onClick=${() => go(n + 1)}>Next row</${Key}></footer>`;
 }
 
+// A short tool in a tall panel: when what it says fills less than two thirds of the room, it takes more of it (data-roomy:
+// each look draws its figures larger, with more air). Measured as it stands small, so the two do not take turns.
+function useRoomy(ref) {
+  useLayoutEffect(() => {
+    const el = ref.current?.closest('.d-tool');
+    if (!el) return undefined;
+    const look = () => {
+      el.removeAttribute('data-roomy');
+      const tall = [...el.children].filter((c) => !c.hidden && getComputedStyle(c).position !== 'absolute')
+        .reduce((n, c) => n + (c.matches('.d-sum') ? [...c.children].reduce((a, x) => a + x.offsetHeight, 0) : c.offsetHeight), 0);
+      el.toggleAttribute('data-roomy', el.clientHeight > 0 && tall < (el.clientHeight * 2) / 3);
+    };
+    look();
+    const sized = new ResizeObserver(look);
+    sized.observe(el);
+    return () => sized.disconnect();
+  }, []);
+}
+
 // ── a sum ── the numbers that go in, and what comes out, line under line. The last line is what it is all for.
 export function Sum({ block, onState, place }) {
   const { inputs = [], outputs = [] } = block.params;
   const [vals, setVals] = useState(() => Object.fromEntries(inputs.map((i) => [i.name, i.value ?? 0])));
   const out = useMemo(() => evalOutputs(outputs, vals), [outputs, vals]);
   const set = (k, x) => { const next = { ...vals, [k]: x }; setVals(next); onState(evalOutputs(outputs, next)); };
+  const sum = useRef();
+  useRoomy(sum);
   return html`<div class="d-handles d-sum-in">${inputs.map((s, i) => html`<${Handle} key=${s.name} name=${s.label || s.name} says=${sayNumber(+vals[s.name], 6)} s=${s} value=${vals[s.name]} onValue=${(x) => set(s.name, x)} by place=${i ? undefined : place} />`)}</div>
-    <dl class="d-sum" data-testid="desk-sum" aria-live="polite">${outputs.map((o, i) => html`<div key=${o.name} data-last=${on(i === outputs.length - 1)}><dt>${o.label || o.name}</dt><dd>${sayNumber(out[o.name], o.digits ?? 3)}</dd></div>`)}</dl>`;
+    <dl class="d-sum" ref=${sum} data-testid="desk-sum" aria-live="polite">${outputs.map((o, i) => html`<div key=${o.name} data-last=${on(i === outputs.length - 1)}><dt>${o.label || o.name}</dt><dd>${sayNumber(out[o.name], o.digits ?? 3)}</dd></div>`)}</dl>`;
 }
