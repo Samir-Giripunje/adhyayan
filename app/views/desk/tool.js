@@ -106,7 +106,7 @@ function Worked({ block, tried, shown = true, lit, again, narrow, woke, children
   return html`<${Surface} name="tool" data-woke=${on(woke)} data-narrow=${on(narrow)} data-kind=${block.widget} aria-label=${block.title} data-testid="desk-tool" hidden=${!shown}>${children}
     <h2 class="d-picture-name">${block.title}</h2>${block.goal_md && !again && html`<div class="d-tool-goal"><${Md} src=${block.goal_md} /></div>`}
     ${Drawn ? html`<${Drawn} block=${block} onState=${look} again=${again} narrow=${narrow} lit=${lit && !!next} place=${next ? 'try' : undefined} />`
-    : html`<div class="d-tool-stage" data-place=${next ? 'try' : undefined}>${W && html`<${W} params=${block.params || {}} onState=${look} narrow=${narrow} />`}</div>`}
+    : html`<div class="d-tool-stage" data-place=${next ? 'try' : undefined}>${W && html`<${W} params=${block.params || {}} onState=${look} again=${again} narrow=${narrow} />`}</div>`}
     ${all.length > 0 && html`<div class="d-tries" aria-live="polite">
       ${says && html`<div class="d-try" data-done data-testid="desk-aha"><${Mark} is="ok" /><p><${Md} inline src=${says.aha_md} /></p></div>`}
       ${next && html`<div class="d-try" data-testid="desk-try"><${Ic} n="pen" /><p>${all.length > 1 && html`<b>${all.indexOf(next) + 1} of ${all.length}</b> `}<${Md} inline src=${next.prompt} /></p></div>`}

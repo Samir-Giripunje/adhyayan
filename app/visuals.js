@@ -7,6 +7,7 @@ import { quorumParams, quorumHears, quorumSizes, quorumTry, quorumBoard, quorumV
 import { ShardBoxes } from './shard-boxes.js';
 import { Rows } from './rows.js';
 import { useOpens, Why } from './opens.js';
+import { Lanes } from './lanes.js';
 import { niceTicks, fmtNum } from './core/diagram-layout.js';
 import { plotLabelled, plotMarkers } from './core/vstate.js';
 import { Button } from './views/kit.js';
@@ -639,6 +640,7 @@ export const GENERIC = {
   graph: { Component: Graph, vars: { selected: 'selected node index', visited: 'nodes visited' }, params: 'nodes: [{id, label, x, y}], edges: [[from, to]], directed?', generic: true },
   matrix: { Component: Matrix, vars: { row: 'clicked row', col: 'clicked column', value: 'clicked value' }, params: 'rows, cols, values', generic: true },
   plot: { Component: Plot, vars: { '<slider>': 'each slider by name' }, params: 'x: {label, min, max}, y?: {min, max}, sliders, curves: [{label, expr}], points?: [{curve, x, label?}] (named points, shown with their value at the sliders\' current settings)', generic: true },
+  lanes: { Component: Lanes, vars: { at: 'where the movable time stands', set: 'which set is shown (0 the first)', sets_seen: 'how many sets have been shown', step: 'steps walked' }, params: 'from, to, unit|clock, lanes, lines?, bands?, spans?, steps?, sets?, probe?', generic: true },
   timeline: { Component: Timeline, vars: { step: 'current event (0-based)' }, params: 'events: [{label, md?}]', generic: true },
   'queue-sim': { Component: QueueSim, vars: { workers: 'workers', job_s: 'seconds per job', arrivals: 'arrivals a second after the peak', drain: 'jobs started a second', backlog_end: 'jobs waiting when the peak ends', wait_last: 'seconds the last job of the peak waits', clears_after: 'seconds after the peak until no job waits (0 never builds up, −1 never)', grows: '1 if the backlog grows for ever', stays: '1 if it never shrinks', answered: 'workers at the last “This is my answer” (0 before)', refused: 'with a limit: jobs turned away', held: 'with a cap: jobs a second the workers could start and the cap stops' }, params: 'profile: [{until, rate}], arrivals, workers, job_s (each a number or {value, min, max, step, label}), horizon, origin? ("start", "peak_end" or seconds: the one time zero for the chart, its markers and the readouts), y_max?, peak_word?, peak_label?, last_label?, x_label?, y_label?, answer?, limit?, cap? (a number or {value, min, max, step, label})', generic: true },
   'hash-ring': { Component: HashRing, vars: { servers: 'servers on', moved: 'keys moved since the start', moved_pct: 'moved as % of keys', mod_moved: 'keys hash mod N would move', max_load: 'most keys on one server', added: 'spare servers switched on', removed: 'starting servers switched off', busiest: 'the largest share of the ring, in percent', chosen_key: 'the id of the key the learner has chosen ("" before)' }, params: 'size, servers: [{id, label?, pos | points: [pos, …]}], spare?: [...], keys: [{id, label?, pos}], compare_mod?, copies? (keep each key on the next that many different servers)', generic: true },

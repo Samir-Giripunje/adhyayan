@@ -265,7 +265,7 @@ export function lessonFullText(t) {
 // ctx.later: terms a later lesson introduces; ctx.validate: schema check for one diagram; ctx.exists, ctx.bytes: image files.
 // The tools whose params are checked here, wherever a lesson shows them: the quorum boxes, the shard boxes, the map of near-cells, a
 // queue with a limit or a cap, and a ring with several points or copies. Their params, and whether each task can be done.
-const checkedTool = (x) => x.widget === 'quorum-boxes' || x.widget === 'shard-boxes' || x.widget === 'near-cells' || x.widget === 'rows' || (x.widget === 'queue-sim' && (x.params?.limit != null || x.params?.cap != null))
+const checkedTool = (x) => x.widget === 'quorum-boxes' || x.widget === 'shard-boxes' || x.widget === 'near-cells' || x.widget === 'rows' || x.widget === 'lanes' || (x.widget === 'queue-sim' && (x.params?.limit != null || x.params?.cap != null))
   || (x.widget === 'hash-ring' && (x.params?.copies != null || [...(x.params?.servers || []), ...(x.params?.spare || [])].some((s) => s?.points != null)));
 const toolBlocks = (x, out = []) => {
   if (x && typeof x === 'object') {

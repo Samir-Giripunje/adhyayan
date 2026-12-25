@@ -1,0 +1,25 @@
+/* THE HOUSE: a lane is a shelf of the room, a bar a strip of lit cloth, a moment a small lamp on a thread. */
+@layer looks {
+:root[data-look="house"] {
+  .ln { font-family: var(--sans); }
+  .ln-lane + .ln-lane { border-top: 1px solid var(--line); }
+  .ln-bar { border-radius: min(10px, 40%); border: 1.5px solid var(--ln-bar); background-color: color-mix(in oklab, var(--ln-bar) 30%, transparent); font-weight: 550; }
+  .ln-bar:not([data-tone="wait"]) { box-shadow: inset 0 1px 0 color-mix(in oklab, #fff 18%, transparent); }
+  .ln-bar[data-tone="watch"] { box-shadow: 0 0 14px color-mix(in oklab, var(--is-now) 45%, transparent); }
+  .ln-bar[data-tone="wait"] { border-style: dashed; }
+  .ln-dot { border: 3px solid var(--stage); background: var(--ln-bar); box-shadow: 0 0 0 1.5px var(--ln-bar), 0 0 10px 2px color-mix(in oklab, var(--ln-bar) 55%, transparent); }
+  .ln-headname { border-radius: 999px; font-weight: 650; }
+  .ln-line { border-left-width: 2px; }
+  .ln-grip { border-radius: 999px; border-width: 1.5px; box-shadow: 0 0 14px color-mix(in oklab, var(--is-now) 40%, transparent); }
+  .ln-grip b { color: var(--is-now); }
+  .ln-grip:focus-visible { outline: 2px solid var(--is-now); outline-offset: 2px; }
+  .ln .ln-key, .ln-sets button { border-radius: var(--r-key); }
+  .ln .ln-key[data-primary]:not(:disabled), .ln-sets button[aria-checked="true"] { border-color: var(--key-2); background: var(--warm); color: var(--key-ink); box-shadow: var(--key-edge); }
+  .ln-said { padding: 6px 12px; border-left: 3px solid var(--mark-line); border-radius: var(--r-small); background: var(--trace-wash); }
+  .ln-said:empty { visibility: hidden; }
+}
+}
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes house-ln-in { from { opacity: 0; transform: scaleX(.4); } }
+  @layer looks { :root[data-look="house"] .ln-bar { transform-origin: left; animation: house-ln-in var(--soft) var(--ease) backwards; } }
+}
