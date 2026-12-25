@@ -9,11 +9,11 @@ import { folds, foldSummary } from '../../core/cell.js';
 import { SYSTEMS, LEARNER_SYSTEMS, covers, variantFor, mySystem } from '../../core/screens.js';
 import { speakers } from '../../core/speakers.js';
 import { Paper } from './paper-block.js';
-import { Opens } from '../../opens.js';
 import { Item } from './item.js';
 import { Small } from './small.js';
 import { Round } from './round.js';
 import { RoundReview } from './round-review.js';
+import { Opens } from '../../opens.js';
 
 const Prose = ({ block }) => html`<${Md} class="d-block d-prose" src=${speakers(block.md)} />`;
 
@@ -136,10 +136,13 @@ const Maths = ({ block }) => html`<div class="d-block d-maths"><${Md} src=${`$$$
 const textOf = (x) => (typeof x === 'string' ? [x] : Array.isArray(x) ? x.flatMap(textOf) : x && typeof x === 'object' ? Object.entries(x).filter(([k]) => /^(md|title|text|label|code|items|rows|head|.*_md)$/.test(k)).flatMap(([, v]) => textOf(v)) : []);
 const Unknown = ({ block }) => html`<div class="d-block d-unknown" data-kind=${block.type}>${textOf(block).map((t) => html`<${Md} src=${t} />`)}</div>`;
 
-// (a whole sheet may wait for the screen's question: app/opens.js)
-const PaperWaiting = (p) => html`<${Opens} part=${p.block} name=${p.block.title}><${Paper} ...${p} /></${Opens}>`;
-export const BLOCKS = { prose: Prose, code: Code, steps: Steps, table: Table, compare: Compare, callout: Callout, systems: Systems, worked_example: Worked, carried: Carried, math: Maths, diagram: Small, round: Round, 'round-review': RoundReview, paper: PaperWaiting };
-export const Block = (props) => { const Shape = BLOCKS[props.block.type] || Unknown; return html`<${Shape} ...${props} />`; };
+export const BLOCKS = { prose: Prose, code: Code, steps: Steps, table: Table, compare: Compare, callout: Callout, systems: Systems, worked_example: Worked, carried: Carried, math: Maths, diagram: Small, round: Round, 'round-review': RoundReview, paper: Paper };
+// A block that waits for the screen's question shows its name until then. (A round waits at its buttons: round.js.)
+export const Block = (props) => {
+  const Shape = BLOCKS[props.block.type] || Unknown;
+  const shape = html`<${Shape} ...${props} />`;
+  return props.block.opens && props.block.type !== 'round' ? html`<${Opens} part=${props.block} name=${props.block.title}>${shape}</${Opens}>` : shape;
+};
 
 // Blocks one after another. A code block has to know its neighbours: a print hangs on the program that printed it.
 export const Blocks = ({ list, work }) => list.map((b, i) => html`<${Block} key=${i} block=${b} work=${work} role=${b.type === 'code' ? blockKind(list, i) : undefined} joins=${joinsAbove(list, i)} />`);

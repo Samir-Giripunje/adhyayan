@@ -268,6 +268,7 @@
       "type": "object",
       "required": ["type", "id", "widget", "goal_md", "alt", "tasks"],
       "properties": {
+        "opens": { "const": "answered" },
         "type": { "const": "visual" },
         "id": { "type": "string", "pattern": "^v-[a-z0-9-]+$" },
         "widget": { "type": "string", "description": "A widget id from the registry in AUTHORING.md. Unknown ids render the storyboard instead, and are queued for a widget-building agent." },
@@ -401,6 +402,7 @@
     "block_compare": {
       "type": "object", "required": ["type", "title", "columns", "rows"],
       "properties": {
+        "opens": { "const": "answered" },
         "type": { "const": "compare" },
         "title": { "type": "string" },
         "columns": { "type": "array", "items": { "type": "string" }, "minItems": 2 },
@@ -949,6 +951,7 @@
       "type": "object",
       "required": ["type", "id", "kind", "title", "alt", "spec"],
       "properties": {
+        "opens": { "const": "answered" },
         "type": { "const": "diagram" },
         "id": { "type": "string", "pattern": "^dg-[a-z0-9-]+$" },
         "kind": { "enum": ["flow", "architecture", "sequence", "chart", "memory", "image", "traceback"] },
@@ -976,7 +979,7 @@
       "description": "Flow lesson: Python the learner edits and runs in the step, with an optional goal and check (expected output and/or assert tests, and variants: other values in the locked lines), hints and a solution. locked: lines shown but not editable. readonly: an example to run. See app/core/cell.js.",
       "type": "object", "required": ["type", "id", "lang", "code"],
       "if": { "required": ["prompt"] },
-      "then": { "properties": { "code": { "const": "" } } },
+      "then": { "properties": { "opens": { "const": "answered" }, "code": { "const": "" } } },
       "else": { "properties": { "code": { "minLength": 1 } } },
       "properties": {
         "type": { "const": "code_cell" },
@@ -1218,6 +1221,7 @@
       "description": "Screen lesson: a practice interview with a clock. It takes the whole window; the interviewer's cards arrive at their minutes; with steps, the learner says when each begins. It can also be read as a conversation.",
       "type": "object", "required": ["type", "id", "minutes", "cards"],
       "properties": {
+        "opens": { "const": "answered" },
         "type": { "const": "round" },
         "id": { "type": "string", "pattern": "^rd-[a-z0-9-]+$", "description": "The learner's rounds are kept under it: never change it." },
         "title": { "type": "string", "minLength": 1 },

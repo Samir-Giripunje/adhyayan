@@ -6,17 +6,20 @@
 import { html, useState, useEffect, useRef, useMemo, cx } from './lib.js';
 import { shardParams, shardState, shardVars, shardLayout, ruleOf, askKey, askedWords, placedWords, counted, boxName } from './core/shards.js';
 import { Button } from './views/kit.js';
+import { useOpens, Why } from './opens.js';
 
-export function ShardBoxes({ params = {}, onState }) {
+export function ShardBoxes({ params = {}, onState, narrow }) {
   const [P, wrong] = useMemo(() => { try { return [shardParams(params), null]; } catch (e) { return [null, e.message]; } }, [params]);
   if (!P) return html`<p class="small warn-text">These boxes cannot be drawn (${wrong}).</p>`;
-  return html`<${ShardBody} P=${P} onState=${onState} />`;
+  return html`<${ShardBody} P=${P} onState=${onState} narrow=${narrow} />`;
 }
 
-function ShardBody({ P, onState }) {
+function ShardBody({ P, onState, narrow }) {
   const start = () => ({ rule: P.rules[0].id, ask: null, log: {}, seen: [P.rules[0].id] });
   const [s, setS] = useState(start);
   const touched = useRef(false), first = useRef(true);
+  const gate = useOpens();
+  const woke = (x) => (gate.woke(x) ? '' : undefined);
   const tried = s.ask ? (s.log[askKey(s.ask)] || []).length : 0;
   const vars = shardVars(P, s.rule, s.ask, tried, s.seen.length);
   useEffect(() => { onState?.(vars, touched.current && !first.current); first.current = false; }, [s.rule, askKey(s.ask), tried, s.seen.length]);
@@ -30,7 +33,7 @@ function ShardBody({ P, onState }) {
   };
   const reset = () => { touched.current = true; setS(start()); };
 
-  const L = useMemo(() => shardLayout(P), [P]);
+  const L = useMemo(() => shardLayout(P, narrow), [P, narrow]);
   const places = useMemo(() => Object.fromEntries(P.rules.map((r) => [r.id, L.at(r.id)])), [P, L]);
   const st = shardState(P, s.rule, s.ask);
   const rule = ruleOf(P, s.rule);
@@ -45,17 +48,17 @@ function ShardBody({ P, onState }) {
 
   return html`<div class="gv gv-shards" data-testid="shard-boxes" data-rule=${rule.id} data-asking=${s.ask ? '' : undefined}>
     <div class="sb-rules" role="group" aria-label="Which rule places them">
-      ${P.rules.map((r) => html`<button type="button" class="sb-rule" key=${r.id} data-testid="sb-rule" data-id=${r.id} aria-pressed=${r.id === rule.id} onClick=${() => go({ rule: r.id })}>${r.label}</button>`)}
+      ${P.rules.map((r) => html`<button type="button" class="sb-rule" key=${r.id} data-testid="sb-rule" data-id=${r.id} aria-pressed=${r.id === rule.id} data-woke=${woke(r)} disabled=${gate.shut(r)} onClick=${() => go({ rule: r.id })}>${r.label}${gate.shut(r) && html`<${Why} why=${gate.why} />`}</button>`)}
     </div>
     <p class="sb-how">${rule.how}</p>
     ${P.questions.length > 0 && html`<div class="sb-questions" role="group" aria-label="Questions to ask"><span class="sb-ask-l">Ask for</span>
-      ${P.questions.map((x) => html`<button type="button" class="sb-q" key=${x.id} data-testid="sb-question" data-id=${x.id} aria-pressed=${s.ask?.q === x.id} onClick=${() => go({ ask: s.ask?.q === x.id ? null : { q: x.id } })}>${x.label}</button>`)}
+      ${P.questions.map((x) => html`<button type="button" class="sb-q" key=${x.id} data-testid="sb-question" data-id=${x.id} aria-pressed=${s.ask?.q === x.id} data-woke=${woke(x)} disabled=${gate.shut(x)} onClick=${() => go({ ask: s.ask?.q === x.id ? null : { q: x.id } })}>${x.label}${gate.shut(x) && html`<${Why} why=${gate.why} />`}</button>`)}
     </div>`}
     <svg class="sb-svg" viewBox=${`0 0 ${L.W} ${L.H}`} role="group" aria-label=${`${counted(P.chips.length, P.chipWord)} in ${counted(st.there.length, P.boxWord)}, placed ${rule.label.toLowerCase()}.`}>
-      <g class="sb-wires" aria-hidden="true">
+      ${!narrow && html`<g class="sb-wires" aria-hidden="true">
         ${s.ask && L.boxes.filter((b) => asked.has(b.id)).map((b) => html`<path key=${`${s.rule}-${askKey(s.ask)}-${b.id}`} class="sb-wire" data-wire=${b.id} d=${`M${L.W / 2} 30C${L.W / 2} ${L.TOP - 16} ${b.mid} 34 ${b.mid} ${L.TOP}`} />`)}
         ${s.ask && html`<g class="sb-program"><rect x=${L.W / 2 - 66} y="2" width="132" height="28" rx="14" /><text x=${L.W / 2} y="16" text-anchor="middle" dominant-baseline="central">the program</text></g>`}
-      </g>
+      </g>`}
       ${L.boxes.map((b) => {
     const here = st.there.some((x) => x.id === b.id);
     const over = here && P.limit && st.load[b.id] > P.limit;
@@ -77,10 +80,10 @@ function ShardBody({ P, onState }) {
         </g>`; })}
     </svg>
     <p class="sb-says" role="status" aria-live="polite" data-testid="sb-says">${said || html`<span class="sb-hint">${P.questions.length ? `Choose a question, or tap one ${P.chipWord}.` : `Tap one ${P.chipWord}.`}</span>`}</p>
-    <div class="sb-foot">
+    ${!narrow && html`<div class="sb-foot">
       <p class="sb-notes">${P.countMoves ? html`<b data-testid="sb-moved">${st.moved.length} of ${P.chips.length}</b> moved since “${P.rules[0].label}”. ` : ''}${P.limit ? `Limit of one ${P.boxWord}: ${P.limit.toLocaleString('en-US')}${P.unit ? ` ${P.unit}` : ''}. ` : P.sized && P.unit ? `Under each ${P.boxWord}: ${P.unit}. ` : ''}${colours}</p>
       <${Button} size="sm" variant="ghost" icon="undo" data-testid="sb-reset" disabled=${s.rule === P.rules[0].id && !s.ask} onClick=${reset}>Start again</${Button}>
-    </div>
+    </div>`}
     <p class="sr-only" aria-live="polite" data-testid="sb-placed">${rule.label}. ${placedWords(P, rule.id)}</p>
   </div>`;
 }

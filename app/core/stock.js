@@ -239,7 +239,7 @@ export function flowFullText(t) {
 
 // Every string a learner can see in a flow lesson (diagram labels and titles, options and their feedback, table cells,
 // code, Go deeper pictures, glossary, doubts), for the running-example scan. Structural keys are skipped.
-const NOT_SHOWN = new Set(['id', 'type', 'kind', 'form', 'widget', 'lang', 'layout', 'var', 'op', 'bucket', 'beat', 'from', 'to', 'ref', 'shape', 'dir', 'direction', 'tags', 'kcs', 'match', 'src', 'status', 'level', 'difficulty', 'beside']);
+const NOT_SHOWN = new Set(['id', 'type', 'kind', 'form', 'widget', 'lang', 'layout', 'var', 'op', 'bucket', 'beat', 'from', 'to', 'ref', 'shape', 'dir', 'direction', 'tags', 'kcs', 'match', 'src', 'status', 'level', 'difficulty', 'beside', 'opens']);
 export const flowVisibleText = (t) => flowVisibleTextOf(t, ['hook', 'answer', 'flow', 'recap', 'deeper', 'glossary', 'anticipated_doubts']);
 export function flowVisibleTextOf(t, fields) {
   const out = [];
@@ -745,6 +745,7 @@ export function screenChecks(topic, { bench = [], caseStudy = false } = {}) {
     bs.forEach((b, j) => {
       const bw = `${at}, block ${j + 1}`;
       if (b?.layout != null) screenIssues.push(`${bw}: ${BLOCK_LAYOUT}`);
+      if (b?.opens != null && !s.turn) screenIssues.push(`${bw}: opens waits for the screen's question, and this screen has none`);
       if (!SCREEN_BLOCKS.includes(b?.type)) return screenIssues.push(`${bw}: block type ${JSON.stringify(b?.type)} (use ${SCREEN_BLOCKS.join(', ')})`);
       if (has(b.caption_md) && words(b.caption_md) > F.caption) screenIssues.push(`${bw}: caption is ${words(b.caption_md)} words (at most ${F.caption})`);
       if (b.type === 'prose') {

@@ -10,6 +10,7 @@ import { goingRound, onAndOn } from './program.js';
 import { Match, rowsNow } from './match.js';
 import { Told } from './question.js';
 import { RunChart } from './run-chart.js';
+import { Opens } from '../../opens.js';
 import { drawsCharts, readChart, remember, lastChart } from '../../core/run-chart.js';
 
 const CHUNK = 200;   // a long print is laid out in pieces, so only the piece in view costs anything
@@ -139,7 +140,7 @@ export function Result({ play, stale, file, idle, told, want, notes, cell, res, 
         ${s.pause && html`<p><button type="button" class="d-key d-small" data-testid="desk-more" onClick=${onMore}><span>Let it go on</span></button></p>`}
       </div>
       ${names.length > 0 && html`<div class="d-names"><span class="d-soft">On that line</span><ul>${names.map((n) => html`<${Name} key=${n.name} ...${n} />`)}</ul></div>`}
-      ${(got || coming) && html`<${RunChart} entry=${got} waiting=${coming ? lastChart(key) : null} />`}
+      ${(got || coming) && html`<${Opens} part=${cell} name="A chart of this run"><${RunChart} entry=${got} waiting=${coming ? lastChart(key) : null} /></${Opens}>`}
       ${table ? html`<${Match} want=${want} notes=${notes} play=${play} look=${look} />`
       : play ? html`<${Printed} play=${play} error=${error} live=${live} look=${look} onSend=${onSend} />`
       : html`<div class="d-printed d-ready" data-extra aria-hidden="true"><p class="d-printed-name"><span>Printed</span></p><p>$ ${mac ? 'python3' : 'python'} ${ran}</p></div>`}
