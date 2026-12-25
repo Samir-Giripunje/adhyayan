@@ -83,7 +83,7 @@ const DRAWN = { plot: Plot, 'queue-sim': Queue, 'trace-table': Rows, calc: Sum, 
 
 // again: it is shown again beside later words, as it was at the end: nothing in it is a task.
 // tried: useTried. shown: it stands in front (false: another tab does)
-export function Tool({ block, tried, shown = true, lit, again, children }) {
+export function Tool({ block, tried, shown = true, lit, again, narrow, children }) {
   const open = tried.open(block);
   const done = tried.done(block);
   const [fresh, setFresh] = useState(null);           // the one he has just done: what it shows stays until he goes on
@@ -95,14 +95,14 @@ export function Tool({ block, tried, shown = true, lit, again, children }) {
   const Drawn = DRAWN[block.widget];
   const W = !Drawn && WIDGETS[block.widget]?.Component;
   const look = (vars, his) => { if (his !== false) tried.look(block, vars); };
-  return html`<${Surface} name="tool" data-kind=${block.widget} aria-label=${block.title} data-testid="desk-tool" hidden=${!shown}>${children}
+  return html`<${Surface} name="tool" data-narrow=${on(narrow)} data-kind=${block.widget} aria-label=${block.title} data-testid="desk-tool" hidden=${!shown}>${children}
     <h2 class="d-picture-name">${block.title}</h2>${block.goal_md && !again && html`<div class="d-tool-goal"><${Md} src=${block.goal_md} /></div>`}
-    ${Drawn ? html`<${Drawn} block=${block} onState=${look} again=${again} lit=${lit && !!next} place=${next ? 'try' : undefined} />`
-    : html`<div class="d-tool-stage" data-place=${next ? 'try' : undefined}>${W && html`<${W} params=${block.params || {}} onState=${look} />`}</div>`}
+    ${Drawn ? html`<${Drawn} block=${block} onState=${look} again=${again} narrow=${narrow} lit=${lit && !!next} place=${next ? 'try' : undefined} />`
+    : html`<div class="d-tool-stage" data-place=${next ? 'try' : undefined}>${W && html`<${W} params=${block.params || {}} onState=${look} narrow=${narrow} />`}</div>`}
     ${all.length > 0 && html`<div class="d-tries" aria-live="polite">
       ${says && html`<div class="d-try" data-done data-testid="desk-aha"><${Mark} is="ok" /><p><${Md} inline src=${says.aha_md} /></p></div>`}
       ${next && html`<div class="d-try" data-testid="desk-try"><${Ic} n="pen" /><p>${all.length > 1 && html`<b>${all.indexOf(next) + 1} of ${all.length}</b> `}<${Md} inline src=${next.prompt} /></p></div>`}
     </div>`}
-    ${block.caption_md && html`<p class="d-picture-more"><${Md} inline src=${block.caption_md} /></p>`}
+    ${block.caption_md && !narrow && html`<p class="d-picture-more"><${Md} inline src=${block.caption_md} /></p>`}
   </${Surface}>`;
 }

@@ -20,8 +20,8 @@ export function useRoom(ref) {
   return room;
 }
 
-export function Small({ block, testid = 'desk-small-picture' }) {
+export function Small({ block, testid = 'desk-small-picture', narrow }) {
   const box = useRef();
   const room = useRoom(box);
-  return html`<div class="d-block d-drawing d-small-drawing" ref=${box} data-testid=${testid}>${room.w > 0 && html`<${Body} block=${block} at=${-1} width=${room.w} room=${{ w: room.w, h: 420 }} />`}</div>`;
+  return html`<div class="d-block d-drawing d-small-drawing" ref=${box} data-testid=${testid}>${room.w > 0 && html`<${Body} block=${block} at=${-1} width=${room.w} room=${{ w: room.w, h: narrow ? 350 : 420 }} />`}</div>`;
 }
