@@ -3,13 +3,13 @@
    Made from council-app/designs/final/rooms (kit, room-01 to room-21, house). These colours are part of the pictures
    of this look; no shared component takes its colours from here (tests/core/looks.test.js). */
 /* ═══ rooms/kit.js: what every room is drawn with. A room is drawn ONCE, in its true colours (hex);
-   four kinds of light are worked out from them: nd night without lamp, nl night by lamplight, ds morning with the blind closed, dl morning sun. ═══ */
+   four kinds of light are worked out from them: nd night without lamp, nl night by lamplight, ds a warm morning before any lamp, dl morning sun. ═══ */
 const hex=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)),toHex=a=>'#'+a.map(v=>Math.max(0,Math.min(255,Math.round(v))).toString(16).padStart(2,'0')).join('');
 const mix=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t),lum=a=>(a[0]*.3+a[1]*.59+a[2]*.11)/255;
 const ramp=(st,t)=>{t=Math.max(0,Math.min(1,t))*(st.length-1);const i=Math.min(st.length-2,Math.floor(t));return mix(st[i],st[i+1],t-i)};
-const MOON=['#060f16','#0f212d','#1b3645','#33596a'].map(hex),SHADE=['#6f8894','#9db2ba','#bccbcf','#d6dfe0'].map(hex),shadeOf={};
+const MOON=['#060f16','#0f212d','#1b3645','#33596a'].map(hex),SHADE=['#8c7560','#bfa587','#dfc9a8','#f3e6cb'].map(hex),shadeOf={};
 const LIGHT={nd:h=>{const a=hex(h);return toHex(mix(ramp(MOON,lum(a)*1.02),a,.07))},nl:h=>{const a=hex(h);return toHex([a[0]*1.03+6,a[1]*.93+2,a[2]*.76])},
- ds:h=>{const a=hex(h);return toHex(mix(ramp(SHADE,lum(a)*1.05),a,.16))},dl:h=>{const a=hex(h);return toHex(mix([a[0]*1.06+10,a[1]*1.04+8,a[2]*.98+4],[255,250,235],.16))}};
+ ds:h=>{const a=hex(h);return toHex(mix(ramp(SHADE,lum(a)*1.05),a,.46))},dl:h=>{const a=hex(h);return toHex(mix([a[0]*1.06+10,a[1]*1.04+8,a[2]*.98+4],[255,250,235],.16))}};
 const pal=m=>h=>shadeOf[m+h]||(shadeOf[m+h]=LIGHT[m](h));
 /* shapes */
 let seed=1;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647,rr=(a,b)=>a+rnd()*(b-a),pick=a=>a[Math.floor(rnd()*a.length)],n1=v=>Math.round(v*10)/10;

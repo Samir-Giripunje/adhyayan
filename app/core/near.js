@@ -27,8 +27,12 @@ export function nearParams(params = {}) {
   const capacity = params.capacity ?? 12;
   if (!Number.isInteger(capacity) || capacity < 1) throw new Error('capacity must be a whole number of places, 1 or more');
   for (const k of ['around', 'split']) if (params[k] != null && typeof params[k] !== 'boolean') throw new Error(`${k} must be true or false`);
-  const controls = params.controls ?? [];
-  if (!Array.isArray(controls)) throw new Error(`controls must be a list of: ${CONTROLS.join(', ')}`);
+  const listed = params.controls ?? [];
+  if (!Array.isArray(listed)) throw new Error(`controls must be a list of: ${CONTROLS.join(', ')}`);
+  // (a control may be { id, opens: "answered" }: it sleeps until the screen's question is answered)
+  const controls = listed.map((c) => c?.id ?? c);
+  if (listed.some((c) => c?.opens != null && c.opens !== 'answered')) throw new Error('opens can only be "answered"');
+  const waits = Object.fromEntries(listed.filter((c) => c?.opens).map((c) => [c.id, c]));
   const unknown = controls.find((c) => !CONTROLS.includes(c));
   if (unknown !== undefined) throw new Error(`"${unknown}" is not a control of this map (${CONTROLS.join(', ')})`);
   const onMap = ([x, y]) => x >= 0 && x <= width && y >= 0 && y <= height;
@@ -39,7 +43,7 @@ export function nearParams(params = {}) {
   if (bad >= 0) throw new Error(`place ${bad + 1} (${JSON.stringify(places[bad])}) is not on the ${width} × ${height} km map`);
   const start = params.start ?? [width / 2, height / 2];
   if (!pair(start) || !onMap(start)) throw new Error(`start ${JSON.stringify(start)} is not on the ${width} × ${height} km map`);
-  const P = { width, height, radius, sizes, size, capacity, around: params.around === true, split: params.split === true, controls, places };
+  const P = { width, height, radius, sizes, size, capacity, around: params.around === true, split: params.split === true, controls, waits, places };
   P.start = clampDot(P, start);
   P.leaves = leaves(P);
   return P;

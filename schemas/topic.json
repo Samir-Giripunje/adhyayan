@@ -516,6 +516,9 @@
                   "$ref": "https://strata.local/schemas/topic-schema.json#/$defs/block_diagram"
                 },
                 {
+                  "$ref": "https://strata.local/schemas/topic-schema.json#/$defs/block_paper"
+                },
+                {
                   "$ref": "https://strata.local/schemas/topic-schema.json#/$defs/block_compare"
                 },
                 {
@@ -672,6 +675,13 @@
           "terminal": {
             "$ref": "https://strata.local/schemas/topic-schema.json#/$defs/terminal_tab",
             "description": "This screen has a terminal tab (in the desktop app, for a course from its catalogue)."
+          },
+          "lit": {
+            "type": "array",
+            "items": { "type": "string" },
+            "minItems": 1,
+            "uniqueItems": true,
+            "description": "With beside, on a screen whose sheet is shown again (a paper block): the ids of the lines these words speak of. They are lit and the others stand quiet."
           },
           "beside": {
             "type": "string",

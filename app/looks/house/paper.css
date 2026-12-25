@@ -1,0 +1,48 @@
+/* Paper in the House: a cream sheet with a turned-down corner, in ink, lying in the lamp's light. It is paper by night
+   too, only dimmer, so it names its own inks. Left out here (data-extra): line numbers, the signs of a change, the old
+   words struck out (the "Before" key shows them) and lines taken out. */
+@layer looks {
+:root[data-look="house"] {
+  .d-page .d-sheet { --sheet: #fdf6df; --sheet-hit: #ffe7a6; --sheet-line: rgb(120 92 30 / .2); --ink: #221a0c; --ink-2: #4a3c22; --ink-3: #6c5a38; --mark: #6f4200; --mark-line: #b06f00; --line: var(--sheet-line); --line-2: #bfa97a; --raise: #efe4c4; --well: #f6ecd0; --syn-call: #0b5c93; --syn-text: #2c6a25; --syn-number: #9c4107; --syn-keyword: #7a2f9e;
+    position: relative; min-width: 0; margin: 0; padding: 18px 22px 20px; background: linear-gradient(225deg, transparent 15px, var(--sheet) 0); border-radius: 3px 0 4px 4px; color: var(--ink); box-shadow: 0 14px 30px -18px rgb(30 20 0 / .55), 0 1px 2px rgb(30 20 0 / .18); font-size: var(--fs-ui); line-height: 1.45; }
+  .d-page:not([data-time="day"]) .d-sheet { --sheet: #eadfbc; --sheet-hit: #f5d98d; --raise: #dccfa7; --well: #e2d6b0; }
+  .d-page .d-sheet::after { content: ""; position: absolute; top: 0; right: 0; width: 22px; height: 22px; background: linear-gradient(225deg, transparent 15px, #d9c692 0); border-radius: 0 0 0 4px; box-shadow: -3px 3px 6px -3px rgb(60 40 0 / .3); clip-path: polygon(0 0, 100% 100%, 0 100%); }
+  .d-sheet [data-extra] { display: none; }
+  .d-sheet-views { display: flex; gap: 6px; margin-bottom: 10px; }
+  .d-page button.d-sheet-view { padding: 3px 14px; border-radius: 99px; box-shadow: inset 0 0 0 1.4px var(--line-2); color: var(--ink-2); font: 600 13px var(--font-text); }
+  .d-page button.d-sheet-view[aria-pressed="true"] { background: var(--ink); box-shadow: none; color: var(--sheet); }
+  .d-sheet-head { padding-bottom: 9px; border-bottom: 1px solid var(--sheet-line); }
+  .d-sheet-head:not(:has(*)) { display: none; }
+  .d-page h3.d-sheet-title { font: 600 1.1875rem/1.25 var(--font-title); }
+  .d-sheet-meta { color: var(--ink-3); font-size: 13.5px; }
+  .d-sheet-meta b { font-weight: 500; }
+  .d-sheet-meta > span:not([data-extra]) { margin-right: .4em; }
+  .d-sheet[data-form="letter"] .d-sheet-meta[data-k="from"] { text-align: right; }
+  .d-page .d-sheet-lines { display: grid; grid-template-columns: minmax(0, max-content) minmax(0, 1fr) max-content; margin: 0; padding: 0; }
+  .d-sheet-line, .d-sheet-head-line { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; align-items: baseline; }
+  .d-sheet-head-line h4 { grid-column: 1 / -1; padding: 12px 9px 4px; font: 600 1rem/1.3 var(--font-title); }
+  .d-sheet-line { padding: 6px 9px; border-top: 1px solid var(--sheet-line); border-left: 3px solid transparent; }
+  .d-sheet-lines > li:first-child { border-top: 0; }
+  .d-sheet-lead { grid-column: 1; max-width: 10.5em; padding-right: 12px; font-weight: 700; }
+  .d-sheet-said { grid-column: 2; min-width: 0; overflow-wrap: anywhere; }
+  .d-sheet-line:not(:has(> .d-sheet-lead)) > .d-sheet-said { grid-column: 1 / 3; }
+  .d-sheet-mark { grid-column: 3; padding-left: 12px; color: var(--mark); font: 700 12px/1.45 var(--font-text); letter-spacing: .09em; text-transform: uppercase; }
+  .d-sheet .d-sheet-mark[data-extra] { display: block; }
+  .d-sheet-line:is([data-state="new"], [data-state="changed"], [data-lit]) { background: var(--sheet-hit); border-left-color: var(--mark-line); }
+  .d-sheet-line[data-quiet] { color: var(--ink-3); }
+  .d-sheet-line[data-shut] .d-sheet-waits { color: var(--ink-3); font-style: italic; }
+  .d-sheet-blank { display: block; align-self: end; height: 1.05em; border-bottom: 2px dotted var(--line-2); max-width: 17em; }
+  .d-sheet-said dl > div { display: grid; grid-template-columns: 8.5em minmax(0, 1fr); gap: 10px; }
+  .d-sheet-said dt { color: var(--ink-3); font-size: 13px; padding-top: 1px; }
+  .d-sheet[data-form="letter"] .d-sheet-lines { padding-top: 6px; }
+  .d-sheet[data-form="letter"] .d-sheet-line { border-top: 0; padding-block: 4px; }
+  .d-sheet[data-form="talk"] .d-sheet-lead { padding-right: 10px; border-right: 1.5px solid rgb(190 70 60 / .5); align-self: stretch; text-align: right; color: #96321f; font-variant-numeric: tabular-nums; min-width: 4em; }
+  .d-sheet[data-form="talk"] .d-sheet-said { padding-left: 12px; }
+  .d-sheet-signing { margin-top: 16px; }
+  .d-sheet-signed { width: 14em; border-bottom: 1.5px solid var(--ink-2); font: italic 600 1.3rem/1.4 var(--font-title); }
+  .d-sheet-under { margin-top: 2px; color: var(--ink-3); font-size: 13px; }
+  .d-page button.d-sheet-sign-here { display: block; min-width: 14em; padding: 9px 2px 3px; border-bottom: 1.5px solid var(--ink-2); color: var(--mark); font: italic 600 1.15rem var(--font-title); }
+  .d-page button.d-sheet-sign-here:disabled { color: var(--ink-3); font-size: 1rem; }
+  .d-page .d-speaker { display: inline-block; margin-right: .2em; color: var(--ink-3); font: 700 12.5px/1 var(--font-text); letter-spacing: .1em; }
+}
+}

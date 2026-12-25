@@ -1,0 +1,42 @@
+/* What waits for the question on its screen (app/opens.js): asleep, then once awake the eye is drawn to it. */
+@layer screens {
+  .d-page .d-waits { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--sp-1) var(--sp-4); margin-inline: 0; padding: var(--sp-3) var(--sp-4); border: 1px dashed var(--line-2); border-radius: var(--r-sm); color: var(--ink-3); font-size: var(--fs-small); }
+  .d-page .d-waits b { font-weight: 600; color: var(--ink-2); }
+  .d-page [data-woke] { animation: woke var(--dur-blink) var(--ease-out) 2; }
+  .d-why-waits { display: inline-block; margin-left: var(--sp-2); font-size: var(--fs-xs); font-weight: 400; }
+  .d-page button:has(> .d-why-waits) { opacity: .6; cursor: default; }
+  @keyframes woke { 40% { box-shadow: 0 0 0 3px var(--mark); } }
+}
+/* What an earlier screen showed, again beside a question (views/desk/earlier.js): as tall as it is, in either place. */
+@layer looks {
+  .d-page .d-again-tool > .d-tool { display: block; min-height: 0; margin: 0; }
+  .d-page .d-again-tool .d-tool-stage { overflow: visible; }
+  .d-page .d-again-tool .d-graph { height: 240px; }
+  /* under the words: the same thing, closer set, so that all of it is seen */
+  .d-page .d-read > .d-earlier { margin-top: var(--sp-2); }
+  .d-page .d-read > .d-earlier .d-from { padding-block: var(--sp-1); }
+  .d-page .d-read > .d-earlier .d-pieces-again table :is(th, td) { padding: var(--sp-0_5) var(--sp-3); line-height: 1.35; }
+  .d-page .d-read > .d-earlier .d-small-drawing { padding: 0; margin: 0; }
+  .d-page .d-read > .d-earlier .d-again-tool > .d-tool { padding: 0; border: 0; border-radius: var(--r-sm); background: none; box-shadow: none; }
+  .d-page .d-read > .d-earlier .d-picture-name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .d-page .d-read > .d-earlier .gv-shards { gap: var(--sp-1_5); }
+  .d-page .d-read > .d-earlier :is(.sb-rule, .sb-q) { min-height: var(--sp-8); padding-block: 0; }
+  .d-page .d-read > .d-earlier :is(.sb-how, .sb-says) { min-height: 0; margin: 0; }
+  /* a dark drawing on the pale page of Code has the corners of the panel on the right */
+  :root[data-look="code"] .d-page .d-read > .d-earlier .d-again-tool > .d-tool { overflow: hidden; padding: var(--sp-2) var(--sp-3); border-radius: var(--r-panel); background: var(--stage); }
+}
+/* A whole picture or tool that waits has its panel: one large "?" where it will stand, and what it waits for. */
+@layer looks {
+  .d-page :is(.d-picture, .d-tool) > .d-waits { flex: 1 1 0; display: flex; flex-direction: column; align-items: center; justify-content: center; margin: var(--sp-6); border-radius: var(--r-md); font-size: var(--fs-base); color: var(--ink-2); }
+  .d-page :is(.d-picture, .d-tool) > .d-waits::before { content: "?"; margin-bottom: var(--sp-3); font-size: var(--fs-4xl); line-height: 1; color: var(--ink-3); }
+}
+/* inside the map's switches the words take a line of their own */
+@layer looks {
+  .d-page .nc-why { margin: calc(-1 * var(--sp-2)) 0 calc(-1 * var(--sp-2)); color: var(--ink-3); font-size: var(--fs-xs); line-height: 1.2; }
+  .d-page .nc-why > .d-why-waits { display: block; margin-left: 0; }
+  .d-page .nc-switch:disabled { opacity: .5; cursor: default; }
+  .d-page .nc-steps button:disabled { opacity: .5; cursor: default; }
+}
+@layer looks {
+  .d-page button[data-testid^="round-"]:disabled { opacity: .5; cursor: default; }
+}

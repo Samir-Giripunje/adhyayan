@@ -5,8 +5,10 @@ import { ringParams, ringVars, ringLayouts } from './ring.js';
 import { nearParams, nearStart, nearReach } from './near.js';
 import { shardParams, shardVars, shardReach } from './shards.js';
 import { quorumParams, quorumReach, quorumVars, quorumTry } from './quorum.js';
+import { rowsParams, rowsState, rowsVars, rowsReach } from './rows.js';
+import { lanesParams, lanesVars, lanesReach } from './lanes.js';
 
-export const GENERIC_KINDS = ['calc', 'flow', 'trace-table', 'array', 'tree', 'compare', 'graph', 'matrix', 'plot', 'timeline', 'queue-sim', 'hash-ring', 'quorum-boxes', 'near-cells', 'shard-boxes'];
+export const GENERIC_KINDS = ['calc', 'flow', 'trace-table', 'array', 'tree', 'compare', 'graph', 'matrix', 'plot', 'timeline', 'lanes', 'queue-sim', 'hash-ring', 'quorum-boxes', 'near-cells', 'shard-boxes', 'rows'];
 export const BESPOKE = ['cosine-dial', 'embedding-map', 'onehot-dense', 'contrastive', 'chunker', 'ivf', 'hnsw', 'rrf', 'memory-calc', 'search-pipeline'];
 const LIMIT = 4000;
 
@@ -46,7 +48,7 @@ export function visualStates(widget, params = {}) {
       for (let s = 0; s < n; s++) for (let v = 1; v <= n; v++) reach.push({ step: s, visited: v });
       return { initial: { step: -1, visited: 0 }, reachable: reach };
     }
-    case 'trace-table': return { initial: { revealed: 0 }, reachable: range(0, (params.rows || []).length, 1).map((r) => ({ revealed: r })) };
+    case 'trace-table': { const n = (params.rows || []).length, first = Math.min(1, n); return { initial: { revealed: first }, reachable: range(first, n, 1).map((r) => ({ revealed: r })) }; }
     case 'timeline': return { initial: { step: -1 }, reachable: range(-1, (params.events || []).length - 1, 1).map((s) => ({ step: s })) };
     case 'array': {
       const values = params.values || [];
@@ -102,6 +104,10 @@ export function visualStates(widget, params = {}) {
       const at = (c, answered = 0) => queueVars(P, { ...c, answered });
       return { initial: at({ workers: P.workers.value, job_s: P.jobS.value, arrivals: P.arrivals.value }), reachable: combos.flatMap((c) => [at(c), at(c, c.workers)]) };
     }
+    case 'lanes': {
+      const P = lanesParams(params);
+      return { initial: lanesVars(P, 0, P.probe?.start ?? null, 0, 1), reachable: lanesReach(P) };
+    }
     case 'hash-ring': {
       const P = ringParams(params);
       const chosen = ['', ...P.keys.map((k) => k.id)];
@@ -114,6 +120,10 @@ export function visualStates(widget, params = {}) {
     case 'quorum-boxes': {
       const P = quorumParams(params);
       return { initial: quorumVars(P.saved, P.asked, quorumTry({}, P.saved, P.asked)), reachable: quorumReach(P) };
+    }
+    case 'rows': {
+      const P = rowsParams(params);
+      return { initial: rowsVars(P, rowsState(P, [])), reachable: rowsReach(P) };
     }
     case 'shard-boxes': {
       const P = shardParams(params);
@@ -199,7 +209,7 @@ export function checkVisual(block, { bespoke = BESPOKE, fallback = {} } = {}) {
   let st;
   try { st = visualStates(block.widget, block.params); } catch (e) { return [`${where}: params do not evaluate (${e.message})`]; }
   if (!st) return [`${where}: widget "${block.widget}" is neither registered nor a generic kind (${GENERIC_KINDS.join(', ')})${fallback[block.widget] ? `; use "${fallback[block.widget]}" (framework/visual-fallback.json) and request the widget` : ''}`];
-  if (!(block.tasks || []).length) issues.push(`${where}: no tasks`);
+  if (!(block.tasks || []).length && block.widget !== 'rows' && block.widget !== 'lanes') issues.push(`${where}: no tasks`); // (rows and lanes may stand as a picture one works)
   for (const t of block.tasks || []) {
     if (evalPredicate(t.when, st.initial)) issues.push(`${where} task ${t.id}: true at the initial params (must start false)`);
     if (!st.reachable.some((s) => evalPredicate(t.when, s))) issues.push(`${where} task ${t.id}: not reachable by any input the widget allows`);

@@ -107,7 +107,8 @@ export function courseStory({ model, E, path, next = null, review = null, title 
 
 // How a drawn room is lit: one value per lamp in the drawing. A room with a lamp for each lesson, one for the project
 // and one for the door takes them as they are, where the unit has a project; any other room lights its lamps in turn
-// as the unit goes on.
+// as the unit goes on: every lesson finished adds light, whatever the number of lamps, and the last makes it full.
+// (A lamp that is only part way is never fainter than can be seen.)
 export function roomLamps(unit, count) {
   if (!unit || count <= 0) return [];
   const n = unit.lessons.length;
@@ -116,7 +117,7 @@ export function roomLamps(unit, count) {
   const share = n ? (unit.lit + unit.half / 2) / n : 0;
   return Array.from({ length: count }, (_, i) => {
     const got = share * count - i;
-    return got >= 1 - 1e-9 ? 1 : got > 0 ? 0.5 : 0;
+    return got >= 1 - 1e-9 ? 1 : got > 1e-9 ? Math.round((0.3 + 0.6 * got) * 100) / 100 : 0;
   });
 }
 

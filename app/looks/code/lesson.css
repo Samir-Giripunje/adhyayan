@@ -239,14 +239,14 @@
   @media (max-height: 760px) { .d-page .d-foot .d-key { min-height: 40px; } }
 
   /* a table is a listing: hair lines, the head small and quiet, no frame */
-  .d-page :is(.d-table table, .d-compare table, :is(.d-read, .d-pieces, .d-tool-rows, .d-good, .d-model) .md table) { display: table; width: 100%; margin: 0; border-collapse: separate; border-spacing: 0; border: 0; border-radius: var(--r-box); overflow: hidden; background: var(--panel); font-size: 15.5px; line-height: 1.45; }
-  .d-page :is(.d-read, .d-pieces, .d-tool-rows, .d-good, .d-model) :is(th, td) { padding: 8px 14px; border: 0; text-align: left; vertical-align: top; }
-  .d-page :is(.d-read, .d-pieces, .d-tool-rows, .d-good, .d-model) thead th { padding: 9px 14px 6px; color: var(--ink-3); font-size: 12.5px; font-weight: 600; }
-  .d-page :is(.d-read, .d-pieces, .d-tool-rows, .d-good, .d-model) :is(td, tbody th) { border-top: 1px solid var(--hair); }
-  .d-page :is(.d-read, .d-pieces, .d-tool-rows, .d-good, .d-model) .md table:not(:last-child) { margin-bottom: .95em; }
-  .d-page :is(.d-read, .d-pieces, .d-tool-rows, .d-good, .d-model) table:has(th:nth-child(4)) { font-size: 14px; }
-  .d-page :is(.d-read, .d-pieces, .d-tool-rows, .d-good, .d-model) table:has(th:nth-child(4)) :is(th, td) { padding-inline: 8px; }
-  .d-page :is(.d-read, .d-pieces, .d-tool-rows, .d-good, .d-model) tbody tr:hover :is(td, th) { background: var(--hair); }
+  .d-page :is(.d-table table, .d-compare table, :is(.d-read, .d-pieces, .d-pieces-again, .d-tool-rows, .d-good, .d-model) .md table) { display: table; width: 100%; margin: 0; border-collapse: separate; border-spacing: 0; border: 0; border-radius: var(--r-box); overflow: hidden; background: var(--panel); font-size: 15.5px; line-height: 1.45; }
+  .d-page :is(.d-read, .d-pieces, .d-pieces-again, .d-tool-rows, .d-good, .d-model) :is(th, td) { padding: 8px 14px; border: 0; text-align: left; vertical-align: top; }
+  .d-page :is(.d-read, .d-pieces, .d-pieces-again, .d-tool-rows, .d-good, .d-model) thead th { padding: 9px 14px 6px; color: var(--ink-3); font-size: 12.5px; font-weight: 600; }
+  .d-page :is(.d-read, .d-pieces, .d-pieces-again, .d-tool-rows, .d-good, .d-model) :is(td, tbody th) { border-top: 1px solid var(--hair); }
+  .d-page :is(.d-read, .d-pieces, .d-pieces-again, .d-tool-rows, .d-good, .d-model) .md table:not(:last-child) { margin-bottom: .95em; }
+  .d-page :is(.d-read, .d-pieces, .d-pieces-again, .d-tool-rows, .d-good, .d-model) table:has(th:nth-child(4)) { font-size: 14px; }
+  .d-page :is(.d-read, .d-pieces, .d-pieces-again, .d-tool-rows, .d-good, .d-model) table:has(th:nth-child(4)) :is(th, td) { padding-inline: 8px; }
+  .d-page :is(.d-read, .d-pieces, .d-pieces-again, .d-tool-rows, .d-good, .d-model) tbody tr:hover :is(td, th) { background: var(--hair); }
   .d-page .d-compare figcaption { margin-bottom: 7px; color: var(--ink-2); font-size: 15px; font-weight: 600; }
   .d-page .d-compare tbody th { color: var(--ink-3); font-size: 14.5px; font-weight: 600; }
   .d-page .d-compare :is(td, th) + :is(td, th) { border-left: 1px dashed var(--line-2); }
@@ -369,7 +369,7 @@
   .d-page :is(.d-read, .d-pieces, .d-tool-rows, .d-good, .d-model) .md :is(ul, ol) { margin: 0 0 16px; padding-left: 1.4em; }
   .d-page :is(.d-read, .d-pieces, .d-tool-rows, .d-good, .d-model) .md ul { list-style: none; }
   .d-page :is(.d-read, .d-pieces, .d-tool-rows, .d-good, .d-model) .md ul > li { position: relative; }
-  .d-page :is(.d-read, .d-pieces, .d-tool-rows, .d-good, .d-model) .md ul > li::before { content: ""; position: absolute; left: -1.15em; top: .75em; width: 9px; height: 2px; background: var(--ink-3); }
+  .d-page :is(.d-read, .d-pieces, .d-pieces-again, .d-tool-rows, .d-good, .d-model) .md ul > li::before { content: ""; position: absolute; left: -1.15em; top: .75em; width: 9px; height: 2px; background: var(--ink-3); }
   .d-page :is(.d-read, .d-pieces, .d-tool-rows, .d-good, .d-model) .md ol { list-style: decimal; }
   .d-page :is(.d-read, .d-pieces, .d-tool-rows, .d-good, .d-model) .md li { margin: 0 0 6px; padding: 0; }
   .d-page :is(.d-read, .d-pieces, .d-tool-rows, .d-good, .d-model) .d-prose h3 { margin: 22px 0 8px; font-size: 1.1875rem; }
@@ -452,7 +452,7 @@
      goes from edge to edge, as a program does */
   .d-page .d-pieces :is(.d-table, .d-compare) table { background: var(--stage); }
   .d-page .d-pieces thead th { background: none; color: var(--deep-comment); font: 500 13.5px/1.45 var(--font-code); }
-  .d-page .d-pieces :is(td:first-child, tbody th) { color: var(--syn-name); font-size: inherit; font-weight: 600; }
+  .d-page :is(.d-pieces, .d-pieces-again) :is(td:first-child, tbody th) { color: var(--syn-name); font-size: inherit; font-weight: 600; }
   .d-page .d-pieces .d-compare :is(td, th) + :is(td, th) { border-left-color: var(--line); }
   .d-page .d-pieces tbody tr:hover :is(td, th) { background: var(--deep-run-wash); }
   .d-page .d-desk[data-piece="table"] .d-pieces { padding: 10px 0 22px; background: var(--stage); }
@@ -632,6 +632,15 @@
   .d-sum div[data-last] dt { color: var(--ink); font-weight: 600; }
   .d-sum div[data-last] dd { color: var(--mark); font-size: 1.9rem; }
   .d-sum-in { grid-template-columns: 1fr; gap: 14px; padding: 4px 24px 18px; background: var(--print); }
+  /* a short sum in a tall panel takes its room (tools.js) */
+  .d-page .d-tool[data-roomy] .d-sum-in { gap: 30px; padding-block: 16px 28px; }
+  .d-page .d-tool[data-roomy] .d-tool-goal { font-size: 17px; }
+  .d-page .d-tool[data-roomy] .d-handle-name { font-size: 17px; }
+  .d-page .d-tool[data-roomy] .d-handle output { font-size: 2rem; }
+  .d-page .d-tool[data-roomy] .d-sum div { padding-block: 26px; }
+  .d-page .d-tool[data-roomy] .d-sum dt { font-size: 17px; }
+  .d-page .d-tool[data-roomy] .d-sum dd { font-size: 2.25rem; }
+  .d-page .d-tool[data-roomy] .d-sum div[data-last] dd { font-size: 3.5rem; }
 
   /* ── a question that has the desk ── */
   .d-asks { grid-area: 1 / 1 / -1 / -1; }
@@ -739,7 +748,7 @@
      works, what keeps. */
   .d-drawing { --dg-hot: var(--is-now); --series-1: var(--syn-number); --series-2: var(--syn-name); --series-3: var(--syn-text); --series-4: var(--syn-keyword); }
   /* one series alone is what the program came to; two that are compared are orange and blue, and lessons call them so */
-  .d-picture > .d-drawing:not(:has(.s-1)) { --series-1: var(--is-now); }
+  :is(.d-picture > .d-drawing, .d-small-drawing):not(:has(.s-1)) { --series-1: var(--is-now); }
   .d-drawing .dg-box { fill: var(--panel); stroke: var(--line-2); stroke-width: 1.2; }
   .d-page .d-said > .d-runchart.d-drawing { padding: 8px 14px 4px; border-radius: var(--r-paper); background: var(--print); }
   .d-drawing .dg-label { font-size: 13.5px; }
@@ -747,17 +756,21 @@
   .d-drawing .dg-head:not(.open) { fill: var(--is-past); }
   .d-drawing .dg-dim .dg-item:not([data-past]) :is(.dg-wire, .dg-head) { stroke: var(--is-rest); }
   .d-drawing .dg-dim .dg-item:not([data-past]) .dg-head:not(.open) { fill: var(--is-rest); }
+  /* (the one being looked at keeps the accent: the rule for what is still to come is the longer one) */
+  .d-drawing .dg-dim .dg-item.is-lit:not([data-past]) :is(.dg-wire, .dg-head) { stroke: var(--dg-hot); }
+  .d-drawing .dg-dim .dg-item.is-lit:not([data-past]) .dg-head:not(.open) { fill: var(--dg-hot); }
   .dg-node:is(.t-client, .t-user, .t-external) { --tc: var(--syn-call); }
   .dg-node:is(.t-lb, .t-cdn, .t-dns, .t-queue) { --tc: var(--syn-name); }
   .dg-node:is(.t-server, .t-service) { --tc: var(--syn-text); }
   .dg-node:is(.t-db, .t-store, .t-cache) { --tc: var(--syn-number); }
   .d-drawing .dg-life { stroke: var(--line-2); }
   .d-drawing :is(.dg-mtext, .dg-atext, .dg-glabel) { fill: var(--ink-2); stroke: var(--print); }
+  .d-drawing .dg-msg .dg-mtext.dg-clear { stroke: none; } /* nothing passes under it: no ground */
   .d-drawing .dg-note rect { fill: var(--raise-2); stroke: none; }
-  .d-drawing .dg-ntext { font-size: 11.5px; fill: var(--ink-2); }
+  .d-drawing .dg-ntext { font-size: 12px; fill: var(--ink-2); }
   .d-drawing .dg-compact .dg-label { font-size: var(--fs-xs); }
-  .d-drawing .dg-compact .dg-ntext { font-size: var(--fs-2xs); }
-  .d-drawing .dg-dim .dg-item:not(.is-lit, .dg-part) { opacity: .42; }
+  .d-drawing .dg-compact :is(.dg-ntext, .dg-mtext, .dg-sub) { font-size: 12px; }
+  .d-drawing .dg-dim .dg-item:not(.is-lit, .dg-part) { opacity: .7; }
   .d-drawing .dg-dim .dg-item[data-past]:not(.is-lit) { opacity: 1; }
   .d-drawing .dg-item.is-lit .dg-wire { stroke: var(--dg-hot); stroke-width: 2.6; }
   .d-drawing .dg-item.is-lit .dg-head { stroke: var(--dg-hot); }
@@ -768,6 +781,7 @@
   .d-drawing .dg-hpart.is-lit .dg-box { stroke: var(--dg-hot); }
   .d-drawing .dg-note.is-lit rect { fill: var(--panel); stroke: var(--dg-hot); stroke-width: 2; }
   .d-drawing .dg-note.is-lit .dg-ntext { fill: var(--ink); }
+  .d-drawing .dg-frame text { font-size: 12px; }
   .d-drawing .dg-grid text { font-size: 12px; fill: var(--ink-2); }
   .d-drawing .dg-atitle { font-size: 13px; fill: var(--ink-2); }
   .d-drawing .dg-img { border-radius: var(--r-box); }
@@ -805,7 +819,7 @@
   .d-picture-says:first-child { grid-column: 1 / 3; padding-left: 10px; }
   .d-picture-says:only-child { grid-column: 1 / -1; }
   /* a sequence's names stand on their own ground where the drawing scrolls, so that no message runs through their row */
-  .d-page .d-picture:is([data-large], :has(> [data-testid="desk-goes-on"])) .d-drawing .dg-heads { background: var(--stage); }
+  .d-page .d-drawing[data-under] .dg-heads { background: var(--stage); }
   .d-picture-says { font-size: 15px; line-height: 1.45; }
   .d-picture-count { margin-right: 8px; color: var(--mark); font: 500 13px var(--font-code); }
   .d-page .d-step { height: 38px; }

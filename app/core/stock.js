@@ -7,6 +7,7 @@ import { givenOf, givenIssues } from './given.js';
 import { mdBlocks } from './project-steps.js';
 import { lessonPath, screenFolders, fileKey } from './files.js';
 import { besideIssues } from './desk-layout.js';
+import { paperIssues } from './paper.js';
 import { isScreens, screenShaped, SCREEN_TOPIC, sittingRecaps, FORMATS, FORMAT_IDS, SCREEN_CAPS, SCREEN_BLOCKS, SCREEN_LAYOUTS, SYSTEMS, LEARNER_SYSTEMS, covers, screenSlug, sittingsOf, sittingAt, formatAdvice, SCREEN_SANITY, screenParts, screenWords, revealIssues, carriedTurns, screenBlocks, screensText } from './screens.js';
 import { isWorkScreen, hasProgram, sendsLines } from './work.js';
 import { checkVisual } from './vstate.js';
@@ -238,7 +239,7 @@ export function flowFullText(t) {
 
 // Every string a learner can see in a flow lesson (diagram labels and titles, options and their feedback, table cells,
 // code, Go deeper pictures, glossary, doubts), for the running-example scan. Structural keys are skipped.
-const NOT_SHOWN = new Set(['id', 'type', 'kind', 'form', 'widget', 'lang', 'layout', 'var', 'op', 'bucket', 'beat', 'from', 'to', 'ref', 'shape', 'dir', 'direction', 'tags', 'kcs', 'match', 'src', 'status', 'level', 'difficulty', 'beside']);
+const NOT_SHOWN = new Set(['id', 'type', 'kind', 'form', 'widget', 'lang', 'layout', 'var', 'op', 'bucket', 'beat', 'from', 'to', 'ref', 'shape', 'dir', 'direction', 'tags', 'kcs', 'match', 'src', 'status', 'level', 'difficulty', 'beside', 'opens']);
 export const flowVisibleText = (t) => flowVisibleTextOf(t, ['hook', 'answer', 'flow', 'recap', 'deeper', 'glossary', 'anticipated_doubts']);
 export function flowVisibleTextOf(t, fields) {
   const out = [];
@@ -264,7 +265,7 @@ export function lessonFullText(t) {
 // ctx.later: terms a later lesson introduces; ctx.validate: schema check for one diagram; ctx.exists, ctx.bytes: image files.
 // The tools whose params are checked here, wherever a lesson shows them: the quorum boxes, the shard boxes, the map of near-cells, a
 // queue with a limit or a cap, and a ring with several points or copies. Their params, and whether each task can be done.
-const checkedTool = (x) => x.widget === 'quorum-boxes' || x.widget === 'shard-boxes' || x.widget === 'near-cells' || (x.widget === 'queue-sim' && (x.params?.limit != null || x.params?.cap != null))
+const checkedTool = (x) => x.widget === 'quorum-boxes' || x.widget === 'shard-boxes' || x.widget === 'near-cells' || x.widget === 'rows' || x.widget === 'lanes' || (x.widget === 'queue-sim' && (x.params?.limit != null || x.params?.cap != null))
   || (x.widget === 'hash-ring' && (x.params?.copies != null || [...(x.params?.servers || []), ...(x.params?.spare || [])].some((s) => s?.points != null)));
 const toolBlocks = (x, out = []) => {
   if (x && typeof x === 'object') {
@@ -439,7 +440,7 @@ export function flowChecks(topic, { bench = [], caseStudy = false } = {}) {
   else if (!within(flow.length, range)) flowIssues.push(`${flow.length} step${flow.length === 1 ? '' : 's'} (need ${span(range)} for ${size})`);
   for (const k of ['example', 'how', 'check']) if (topic[k] != null) flowIssues.push(`${k} is an answer-first field: a flow lesson does not write it`);
   flow.forEach((s, i) => flowIssues.push(...stepIssues(s, i)));
-  flowIssues.push(...besideIssues(topic));
+  flowIssues.push(...besideIssues(topic), ...paperIssues(topic));
   flow.forEach((s, i) => { if (s?.block?.layout != null) flowIssues.push(`step ${i + 1}: ${BLOCK_LAYOUT}`); });
   const stepIds = flow.map((s) => s?.id).filter(Boolean);
   const dupStep = [...new Set(stepIds.filter((x, i) => stepIds.indexOf(x) !== i))];
@@ -705,7 +706,7 @@ export function screenChecks(topic, { bench = [], caseStudy = false } = {}) {
   const ids = screens.map((s) => s?.id);
   const dupId = ids.find((x, i) => x && ids.indexOf(x) !== i);
   if (dupId) screenIssues.push(`screen id ${dupId} is used twice`);
-  screenIssues.push(...terminalIssues(screens), ...fileIssues(screens), ...deskIssues(screens), ...besideIssues(topic));
+  screenIssues.push(...terminalIssues(screens), ...fileIssues(screens), ...deskIssues(screens), ...besideIssues(topic), ...paperIssues(topic));
   screens.forEach((s, i) => {
     const at = screenLabel(s, i);
     const bad = (m) => screenIssues.push(`${at}: ${m}`);
@@ -744,6 +745,7 @@ export function screenChecks(topic, { bench = [], caseStudy = false } = {}) {
     bs.forEach((b, j) => {
       const bw = `${at}, block ${j + 1}`;
       if (b?.layout != null) screenIssues.push(`${bw}: ${BLOCK_LAYOUT}`);
+      if (b?.opens != null && !s.turn) screenIssues.push(`${bw}: opens waits for the screen's question, and this screen has none`);
       if (!SCREEN_BLOCKS.includes(b?.type)) return screenIssues.push(`${bw}: block type ${JSON.stringify(b?.type)} (use ${SCREEN_BLOCKS.join(', ')})`);
       if (has(b.caption_md) && words(b.caption_md) > F.caption) screenIssues.push(`${bw}: caption is ${words(b.caption_md)} words (at most ${F.caption})`);
       if (b.type === 'prose') {

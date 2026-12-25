@@ -84,7 +84,11 @@ test('where each kind of next step stands', () => {
 test('a room with a lamp for each lesson, the stove and the door takes them as they are; another lights in turn', () => {
   const u = story([read('a'), ...oldDone('a'), read('b')]).byId.u1;
   assert.deepEqual(roomLamps(u, 4), [1, 0.5, 0, 0]);
-  assert.deepEqual(roomLamps(u, 3), [1, 1, 0.5]);
+  assert.deepEqual(roomLamps(u, 3), [1, 1, 0.45]);
+  // a unit with more lessons than the room has lamps: each one finished adds light
+  const many = (lit) => roomLamps({ lessons: Array.from({ length: 13 }, () => ({})), lit, half: 0 }, 4).reduce((a, v) => a + v, 0);
+  for (let k = 0; k < 13; k++) assert.ok(many(k + 1) > many(k), `lesson ${k + 1} adds light`);
+  assert.equal(many(13), 4);
   assert.deepEqual(roomLamps(u, 0), []);
 });
 

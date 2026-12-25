@@ -235,6 +235,7 @@
         { "$ref": "#/$defs/block_code" },
         { "$ref": "#/$defs/block_callout" },
         { "$ref": "#/$defs/block_compare" },
+        { "$ref": "#/$defs/block_paper" },
         { "$ref": "#/$defs/block_rewind" },
         { "$ref": "#/$defs/block_bridge" }, { "$ref": "#/$defs/block_diagram" },
         { "$ref": "#/$defs/block_turn" },
@@ -267,14 +268,16 @@
       "type": "object",
       "required": ["type", "id", "widget", "goal_md", "alt", "tasks"],
       "properties": {
+        "opens": { "const": "answered" },
         "type": { "const": "visual" },
         "id": { "type": "string", "pattern": "^v-[a-z0-9-]+$" },
         "widget": { "type": "string", "description": "A widget id from the registry in AUTHORING.md. Unknown ids render the storyboard instead, and are queued for a widget-building agent." },
         "params": { "type": "object", "description": "The widget's settings; the gate (app/core/vstate.js checkVisual) checks them. A plot may add points (labelled values on a curve, at most 6) and markers: at most 4 of { x | y, label (1-6 words) }, a dashed vertical (x) or horizontal (y) line at a fixed place, labelled; an older app ignores markers." },
         "title": { "type": "string" },
-        "goal_md": { "$ref": "#/$defs/md" },
+        "goal_md": { "type": "string", "description": "What to do with it, in a line. A lanes or rows picture that asks nothing may leave it empty (\"\")." },
         "caption_md": { "$ref": "#/$defs/md" },
         "alt": { "type": "string", "minLength": 20, "description": "What a screen-reader user should understand from the visual." },
+        "opens": { "const": "answered" },
         "tasks": { "type": "array", "items": { "$ref": "#/$defs/visualTask" } },
         "storyboard": {
           "type": "array",
@@ -286,6 +289,8 @@
           }
         }
       },
+      "if": { "not": { "properties": { "widget": { "enum": ["lanes", "rows"] } } } },
+      "then": { "properties": { "goal_md": { "$ref": "#/$defs/md" } } },
       "additionalProperties": false
     },
     "visualTask": {
@@ -400,10 +405,32 @@
     "block_compare": {
       "type": "object", "required": ["type", "title", "columns", "rows"],
       "properties": {
+        "opens": { "const": "answered" },
         "type": { "const": "compare" },
         "title": { "type": "string" },
         "columns": { "type": "array", "items": { "type": "string" }, "minItems": 2 },
         "rows": { "type": "array", "items": { "type": "array", "items": { "type": "string" } }, "minItems": 1 }
+      },
+      "additionalProperties": false
+    },
+    "block_paper": {
+      "description": "Words that somebody wrote or said, as one sheet (app/core/paper.js, AUTHORING.md).",
+      "type": "object", "required": ["type", "form", "lines"],
+      "properties": {
+        "type": { "const": "paper" },
+        "form": { "enum": ["card", "letter", "talk", "page"] },
+        "title": { "type": "string" },
+        "from": { "type": "string" }, "to": { "type": "string" }, "at": { "type": "string" },
+        "fields": { "type": "array", "items": { "type": "string" }, "minItems": 1 },
+        "before": { "type": "object", "required": ["name", "now"], "additionalProperties": false, "properties": { "name": { "type": "string" }, "now": { "type": "string" }, "by": { "type": "string" } } },
+        "sign": { "type": "string" },
+        "signed": { "type": "string" },
+        "sign_opens": { "const": "answered" },
+        "opens": { "const": "answered" },
+        "lines": { "type": "array", "minItems": 1, "items": { "type": "object", "additionalProperties": false, "properties": {
+          "id": { "type": "string" }, "label": { "type": "string" }, "md": { "$ref": "#/$defs/md" }, "values": { "type": "array", "items": { "type": "string" } },
+          "head": { "type": "string" }, "who": { "type": "string" }, "at": { "type": "string" }, "new": { "type": "boolean" },
+          "was": { "type": "string" }, "gone": { "type": "boolean" }, "opens": { "const": "answered" } } } }
       },
       "additionalProperties": false
     },
@@ -723,8 +750,9 @@
             "required": ["label"],
             "properties": {
               "label": { "type": "string", "minLength": 1, "maxLength": 60},
-              "points": { "type": "array", "maxItems": 40, "items": { "type": "array", "items": { "type": "number" }, "minItems": 2, "maxItems": 2} },
-              "values": { "type": "array", "maxItems": 40, "items": { "type": "number" } }
+              "points": { "type": "array", "maxItems": 100, "items": { "type": "array", "items": { "type": "number" }, "minItems": 2, "maxItems": 2} },
+              "values": { "type": "array", "maxItems": 100, "items": { "type": "number" } },
+              "before": { "type": "boolean", "description": "Bar chart: how it was before, drawn pale beside today's. The first before goes with the first other series." }
             },
             "additionalProperties": false,
             "oneOf": [{ "required": ["points"] }, { "required": ["values"] }]
@@ -742,6 +770,7 @@
               "y": { "type": "number" },
               "series": { "type": ["string", "integer"] },
               "label": { "type": "string", "minLength": 1, "maxLength": 80},
+              "opens": { "const": "answered", "description": "A marked bar that waits for the question on its screen." },
               "step": {
                 "type": "integer",
                 "minimum": 1,
@@ -751,7 +780,13 @@
             },
             "additionalProperties": false
           }
-        }
+        },
+        "markers": { "type": "array", "minItems": 1, "maxItems": 4, "description": "Limits: dashed lines with their names. y a level; x a moment (line charts with a number axis).", "items": { "type": "object", "required": ["label"], "properties": { "x": { "type": "number" }, "y": { "type": "number" }, "label": { "type": "string", "minLength": 1, "maxLength": 60 } }, "additionalProperties": false, "oneOf": [{ "required": ["x"] }, { "required": ["y"] }] } },
+        "stacked": { "type": "boolean", "description": "Bar chart: the series are parts of one bar." },
+        "total": { "type": "number", "description": "With stacked: the whole." },
+        "rest": { "type": "string", "minLength": 1, "maxLength": 40, "description": "With total: the name of what is left open." },
+        "scale": { "const": "log", "description": "A log value axis. Times given in ns, µs, ms or s are said in the unit that suits each value." },
+        "lying": { "type": "boolean", "description": "Bar chart: the bars lie down (long names, many bars)." }
       },
       "additionalProperties": false
     },
@@ -927,12 +962,14 @@
       "type": "object",
       "required": ["type", "id", "kind", "title", "alt", "spec"],
       "properties": {
+        "opens": { "const": "answered" },
         "type": { "const": "diagram" },
         "id": { "type": "string", "pattern": "^dg-[a-z0-9-]+$" },
         "kind": { "enum": ["flow", "architecture", "sequence", "chart", "memory", "image", "traceback"] },
         "title": { "type": "string", "minLength": 1, "maxLength": 80},
         "caption_md": { "$ref": "#/$defs/md" },
         "alt": { "type": "string", "minLength": 20, "maxLength": 400, "description": "What a screen-reader user should understand from the diagram." },
+        "opens": { "const": "answered", "description": "A chart that would give the answer away waits for the question on its screen." },
         "spec": { "type": "object" },
         "start": { "type": "integer", "minimum": 1, "maximum": 12, "description": "Flow, sequence or memory: open at this step (1-based) with Next line / Back, instead of the final state. See app/core/diagram.js (playIssues)." },
         "pauses": {
@@ -954,7 +991,7 @@
       "description": "Flow lesson: Python the learner edits and runs in the step, with an optional goal and check (expected output and/or assert tests, and variants: other values in the locked lines), hints and a solution. locked: lines shown but not editable. readonly: an example to run. See app/core/cell.js.",
       "type": "object", "required": ["type", "id", "lang", "code"],
       "if": { "required": ["prompt"] },
-      "then": { "properties": { "code": { "const": "" } } },
+      "then": { "properties": { "opens": { "const": "answered" }, "code": { "const": "" } } },
       "else": { "properties": { "code": { "minLength": 1 } } },
       "properties": {
         "type": { "const": "code_cell" },
@@ -1196,6 +1233,7 @@
       "description": "Screen lesson: a practice interview with a clock. It takes the whole window; the interviewer's cards arrive at their minutes; with steps, the learner says when each begins. It can also be read as a conversation.",
       "type": "object", "required": ["type", "id", "minutes", "cards"],
       "properties": {
+        "opens": { "const": "answered" },
         "type": { "const": "round" },
         "id": { "type": "string", "pattern": "^rd-[a-z0-9-]+$", "description": "The learner's rounds are kept under it: never change it." },
         "title": { "type": "string", "minLength": 1 },

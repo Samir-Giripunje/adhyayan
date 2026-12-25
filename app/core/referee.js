@@ -1,6 +1,9 @@
 import { nearWords } from './near.js';
+import { lanesWords } from './lanes.js';
 import { shardWords } from './shards.js';
 import { quorumWords } from './quorum.js';
+import { paperText } from './paper.js';
+import { rowsWords } from './rows.js';
 import { queueWords } from './queue.js';
 import { ringWords } from './ring.js';
 import { diagramSummary } from './diagram.js';
@@ -203,7 +206,7 @@ function questionText(q, answers) {
   return `${q.prompt_md}${(q.options || []).length ? `\n${q.options.map((o) => `- ${o.id}) ${o.md}${answers ? ` ${o.correct ? '(correct)' : ''} ${o.why_md || ''}` : ''}`).join('\n')}` : ''}`;
 }
 
-const toolWords = (v) => { const w = v.widget === 'shard-boxes' ? shardWords(v.params) : v.widget === 'quorum-boxes' ? quorumWords(v.params) : v.widget === 'queue-sim' ? queueWords(v.params) : v.widget === 'near-cells' ? nearWords(v.params) : v.widget === 'hash-ring' ? ringWords(v.params) : ''; return w ? ` ${w}` : ''; };
+const toolWords = (v) => { const w = v.widget === 'rows' ? rowsWords(v.params) : v.widget === 'lanes' ? lanesWords(v.params) : v.widget === 'shard-boxes' ? shardWords(v.params) : v.widget === 'quorum-boxes' ? quorumWords(v.params) : v.widget === 'queue-sim' ? queueWords(v.params) : v.widget === 'near-cells' ? nearWords(v.params) : v.widget === 'hash-ring' ? ringWords(v.params) : ''; return w ? ` ${w}` : ''; };
 const visualText = (v) => (v.type === 'diagram' ? diagramSummary(v) : v.type === 'compare' ? `**${v.title}** | ${(v.columns || []).join(' | ')}\n${(v.rows || []).map((r) => r.join(' | ')).join('\n')}` : `[visual: ${v.widget}] ${mdText(v.goal_md)} (${v.alt})${toolWords(v)}`);
 function v2Text(t, { answers }) {
   const v = t.how?.visual;
@@ -235,6 +238,7 @@ function stepBlockText(b) {
   if (b.type === 'code') return `\`\`\`${b.lang || ''}\n${b.code}\n\`\`\`${b.caption_md ? `\n${mdText(b.caption_md)}` : ''}`;
   if (b.type === 'callout') return `**${b.title || b.kind || 'Note'}** ${mdText(b.md)}`;
   if (b.type === 'code_cell') return cellText(b);
+  if (b.type === 'paper') return paperText(b);
   return visualText(b);
 }
 // A screen's block for the critic: as a flow step's, plus systems variants, carried answers and a picture's pauses.
@@ -279,6 +283,7 @@ export function lessonText(topic, { answers = false } = {}) {
           case 'code': lines.push(`\`\`\`${x.lang}\n${x.code}\n\`\`\``); break;
           case 'visual': lines.push(`[visual: ${x.widget}] ${x.goal_md} (${x.alt})${toolWords(x)}`); break;
           case 'diagram': lines.push(diagramSummary(x)); break;
+          case 'paper': lines.push(paperText(x)); break;
           case 'compare': lines.push(`**${x.title}** | ${(x.columns || []).join(' | ')}\n${(x.rows || []).map((r) => (Array.isArray(r) ? r.join(' | ') : JSON.stringify(r))).join('\n')}`); break;
           default: break;
         }

@@ -1,5 +1,5 @@
 const P = window.htmPreact;
-export const { html, render, h, useState, useEffect, useRef, useMemo, useCallback, useLayoutEffect } = P;
+export const { html, render, h, useState, useEffect, useRef, useMemo, useCallback, useLayoutEffect, createContext, useContext } = P;
 export * from './core/util.js';
 import { mermaidHtml } from './core/mermaid-html.js';
 import { keepNumbered } from './core/util.js';

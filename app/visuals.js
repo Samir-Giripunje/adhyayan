@@ -5,6 +5,9 @@ import { ringParams, ringState, ringVars, ringArcs, ringCopies, percent } from '
 import { nearParams, nearState, nearVars, clampDot, sideText, distText } from './core/near.js';
 import { quorumParams, quorumHears, quorumSizes, quorumTry, quorumBoard, quorumVars } from './core/quorum.js';
 import { ShardBoxes } from './shard-boxes.js';
+import { Rows } from './rows.js';
+import { useOpens, Why } from './opens.js';
+import { Lanes } from './lanes.js';
 import { niceTicks, fmtNum } from './core/diagram-layout.js';
 import { plotLabelled, plotMarkers } from './core/vstate.js';
 import { Button } from './views/kit.js';
@@ -55,13 +58,14 @@ function Flow({ params = {}, onState }) {
 
 function TraceTable({ params = {}, onState }) {
   const rows = params.rows || [];
-  const [revealed, setRevealed] = useState(0);
+  const first = Math.min(1, rows.length);
+  const [revealed, setRevealed] = useState(first);
   const touch = useReport(onState, { revealed }, [revealed]);
   return html`<div class="gv gv-trace">
     <div class="tbl-scroll"><table class="trace-tbl"><thead><tr>${(params.columns || []).map((c) => html`<th><${Md} src=${String(c)} inline /></th>`)}</tr></thead>
       <tbody>${rows.map((r, i) => html`<tr class=${cx(i < revealed ? 'shown' : 'hidden', i === revealed - 1 && 'latest')}>${r.map((c) => html`<td>${i < revealed ? html`<${Md} src=${String(c)} inline />` : '·'}</td>`)}</tr>`)}</tbody></table></div>
     ${params.caption && html`<p class="small muted"><${Md} src=${params.caption} inline /></p>`}
-    <div class="btn-row"><${Button} variant="primary" size="sm" disabled=${revealed >= rows.length} onClick=${() => { touch(); setRevealed(revealed + 1); }}>Next row</${Button}><${Button} variant="ghost" size="sm" disabled=${!revealed} onClick=${() => { touch(); setRevealed(0); }}>Reset</${Button}><span class="small muted">${revealed}/${rows.length} rows</span></div>
+    <div class="btn-row"><${Button} variant="primary" size="sm" disabled=${revealed >= rows.length} onClick=${() => { touch(); setRevealed(revealed + 1); }}>Next row</${Button}><${Button} variant="ghost" size="sm" disabled=${revealed <= first} onClick=${() => { touch(); setRevealed(first); }}>Reset</${Button}><span class="small muted">${revealed}/${rows.length} rows</span></div>
   </div>`;
 }
 
@@ -451,6 +455,11 @@ function NearCellsBody({ P, onState }) {
     e.currentTarget.parentNode.children[i].focus();
   };
   const reset = () => { change(fresh); announce(); };
+  const gate = useOpens();
+  const asleep = (k) => gate.shut(P.waits[k]);
+  // said once above the controls, however many sleep: said on each, it pushes the last reading off the map's side
+  const someAsleep = P.controls.some((k) => asleep(k));
+  const woke = (k) => (gate.woke(P.waits[k]) ? '' : undefined);
   const atStart = s.at === P.start && s.around === P.around && s.split === P.split && s.size === P.size;
 
   // the lines of the squares: every square of one size, or the leaves of the split
@@ -542,10 +551,11 @@ function NearCellsBody({ P, onState }) {
       <div class="nc-side">
         <p class="nc-hint" data-testid="nc-hint" data-gone=${s.moved ? '' : undefined}>Drag the dot, or use the arrow keys</p>
         ${P.controls.length > 0 && html`<div class="nc-controls">
-          ${has('around') && html`<button type="button" class="nc-switch" aria-pressed=${s.around} data-testid="nc-around" onClick=${() => flip('around')}><i aria-hidden="true"></i>the squares around</button>`}
-          ${has('split') && html`<button type="button" class="nc-switch" aria-pressed=${s.split} data-testid="nc-split" onClick=${() => flip('split')}><i aria-hidden="true"></i>split crowded squares</button>`}
+          ${someAsleep && html`<p class="nc-why"><${Why} why=${gate.why} /></p>`}
+          ${has('around') && html`<button type="button" class="nc-switch" aria-pressed=${s.around} data-testid="nc-around" data-woke=${woke('around')} disabled=${asleep('around')} onClick=${() => flip('around')}><i aria-hidden="true"></i>the squares around</button>`}
+          ${has('split') && html`<button type="button" class="nc-switch" aria-pressed=${s.split} data-testid="nc-split" data-woke=${woke('split')} disabled=${asleep('split')} onClick=${() => flip('split')}><i aria-hidden="true"></i>split crowded squares</button>`}
           ${has('size') && !s.split && html`<div class="nc-sizes"><span class="nc-name" id=${`${id}-size`}>Side of a square</span>
-            <div class="nc-steps" role="radiogroup" aria-labelledby=${`${id}-size`}>${P.sizes.map((z) => html`<button type="button" role="radio" aria-checked=${z === s.size} tabindex=${z === s.size ? 0 : -1} data-testid="nc-size" data-size=${z} onClick=${() => pick(z)} onKeyDown=${sizeKey}>${ncSizeName(z)}</button>`)}</div></div>`}
+            <div class="nc-steps" role="radiogroup" aria-labelledby=${`${id}-size`}>${P.sizes.map((z) => html`<button type="button" role="radio" aria-checked=${z === s.size} tabindex=${z === s.size ? 0 : -1} data-testid="nc-size" data-size=${z} data-woke=${woke('size')} disabled=${asleep('size')} onClick=${() => pick(z)} onKeyDown=${sizeKey}>${ncSizeName(z)}</button>`)}</div></div>`}
         </div>`}
         <dl class="nc-read" data-testid="nc-read">
           <div data-read="cells"><dt>Squares asked</dt><dd>${st.cells}</dd></div>
@@ -622,6 +632,7 @@ function QuorumBody({ P, onState }) {
 }
 
 export const GENERIC = {
+  rows: { Component: Rows, vars: { last: 'the id of the last button pressed', looked: 'records looked at by the last read or walk', found: 'records that answer it', empty: 'empty places looked at (lie)', twice: 'records returned twice', missed: 'records not seen', rows: 'records there now', 'did_<act>': '1 once that button has been pressed' }, params: 'lists (1 to 4: {id?, label?, columns?, sorted_by?, places?, rows: [{id, cells, count?, more?, tone?, full?, opens?}]}), marks?, acts?, columns?, sorted_by?, places?, lie?, row_word?', generic: true },
   calc: { Component: Calc, vars: { '<input>': 'each input by name', '<output>': 'each output by name' }, params: 'inputs: [{name, label, value, step?, min?, max?}], outputs: [{name, label, expr, digits?}]', generic: true },
   flow: { Component: Flow, vars: { step: 'current step (0-based, −1 before start)', visited: 'steps visited' }, params: 'steps: [{label, detail_md?}]', generic: true },
   'trace-table': { Component: TraceTable, vars: { revealed: 'rows shown' }, params: 'columns, rows, caption?', generic: true },
@@ -631,6 +642,7 @@ export const GENERIC = {
   graph: { Component: Graph, vars: { selected: 'selected node index', visited: 'nodes visited' }, params: 'nodes: [{id, label, x, y}], edges: [[from, to]], directed?', generic: true },
   matrix: { Component: Matrix, vars: { row: 'clicked row', col: 'clicked column', value: 'clicked value' }, params: 'rows, cols, values', generic: true },
   plot: { Component: Plot, vars: { '<slider>': 'each slider by name' }, params: 'x: {label, min, max}, y?: {min, max}, sliders, curves: [{label, expr}], points?: [{curve, x, label?}] (named points, shown with their value at the sliders\' current settings)', generic: true },
+  lanes: { Component: Lanes, vars: { at: 'where the movable time stands', set: 'which set is shown (0 the first)', sets_seen: 'how many sets have been shown', step: 'steps walked' }, params: 'from, to, unit|clock, lanes, lines?, bands?, spans?, steps?, sets?, probe?', generic: true },
   timeline: { Component: Timeline, vars: { step: 'current event (0-based)' }, params: 'events: [{label, md?}]', generic: true },
   'queue-sim': { Component: QueueSim, vars: { workers: 'workers', job_s: 'seconds per job', arrivals: 'arrivals a second after the peak', drain: 'jobs started a second', backlog_end: 'jobs waiting when the peak ends', wait_last: 'seconds the last job of the peak waits', clears_after: 'seconds after the peak until no job waits (0 never builds up, −1 never)', grows: '1 if the backlog grows for ever', stays: '1 if it never shrinks', answered: 'workers at the last “This is my answer” (0 before)', refused: 'with a limit: jobs turned away', held: 'with a cap: jobs a second the workers could start and the cap stops' }, params: 'profile: [{until, rate}], arrivals, workers, job_s (each a number or {value, min, max, step, label}), horizon, origin? ("start", "peak_end" or seconds: the one time zero for the chart, its markers and the readouts), y_max?, peak_word?, peak_label?, last_label?, x_label?, y_label?, answer?, limit?, cap? (a number or {value, min, max, step, label})', generic: true },
   'hash-ring': { Component: HashRing, vars: { servers: 'servers on', moved: 'keys moved since the start', moved_pct: 'moved as % of keys', mod_moved: 'keys hash mod N would move', max_load: 'most keys on one server', added: 'spare servers switched on', removed: 'starting servers switched off', busiest: 'the largest share of the ring, in percent', chosen_key: 'the id of the key the learner has chosen ("" before)' }, params: 'size, servers: [{id, label?, pos | points: [pos, …]}], spare?: [...], keys: [{id, label?, pos}], compare_mod?, copies? (keep each key on the next that many different servers)', generic: true },

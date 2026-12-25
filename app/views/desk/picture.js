@@ -18,6 +18,7 @@ import { useLinked } from './linked.js';
 import { quietMotion } from '../../motion.js';
 import { fit } from '../../core/picture-fit.js';
 import { Question } from './question.js';
+import { useOpens, Waiting } from '../../opens.js';
 import { useRoom } from './small.js';
 
 // Whether the box cuts off the end of its drawing: then the page says so, and offers the whole.
@@ -191,8 +192,16 @@ export function clearUnder(panel, block, asks) {
 // lit: the key is his next move. shown: it stands in front (false: another tab does)
 // again: it is shown again beside later words: it can be walked through, but nothing in it is changed.
 // under: the screen's question, where the words are too long to have it in sight under them (screen.js).
-export function Picture({ block, state, onState, lit, shown = true, again, under = null, children }) {
-  const p = pictureAt(block, state);
+export function Picture(props) {
+  const o = useOpens();
+  const { block, shown = true, children } = props;
+  if (o.shut(block)) return html`<${Surface} name="picture" aria-label=${block.title || 'Picture'} data-testid="desk-picture-waits" hidden=${!shown}>${children}${block.title && html`<h2 class="d-picture-name">${block.title}</h2>`}<${Waiting} why=${o.why} /></${Surface}>`;
+  return html`<${Drawing} ...${props} woke=${o.woke(block)} />`;
+}
+
+function Drawing({ block, state, onState, lit, shown = true, again, under = null, woke, children }) {
+  // (a picture to look back at is finished, whatever it asked for on its own screen: it can be walked through again)
+  const p = pictureAt(again ? { ...block, start: undefined } : block, again && state?.free == null ? undefined : state);
   const box = useRef();
   const room = useRoom(box);
   const goesOn = useGoesOn(box);
@@ -200,7 +209,8 @@ export function Picture({ block, state, onState, lit, shown = true, again, under
   const L = useLayoutOf(block);
   const [large, setLarge] = useState(false);               // a wide drawing with small words may take the whole window
   const cut = p.leads ? veilCut(block, p.at) : null;
-  const go = (x) => onState(faultsOf(block) && x.free != null ? { ...cleanPics(block, state), ...x } : x); // walking through it leaves a fault where he put it
+  // walking through it leaves a fault where he put it; looking back at it beside later words leaves his own walk as it was
+  const go = (x) => onState(again ? { ...state, ...x } : faultsOf(block) && x.free != null ? { ...cleanPics(block, state), ...x } : x);
   const next = () => { if (!p.last) go(nextState(block, p)); };
   const back = () => { if (p.at > 0) go(p.leads ? { ...p.pics, at: p.at - 1, ask: null } : { free: p.at - 1 }); };
   const keys = useRef();
@@ -226,6 +236,15 @@ export function Picture({ block, state, onState, lit, shown = true, again, under
     if (r.bottom > b.bottom - 8) el.scrollTop += r.bottom - b.bottom + 24;
     else if (r.top < b.top + heads) el.scrollTop -= b.top + heads - r.top + 8;
   }, [p.at, room.h, goesOn]);
+  // the names of a sequence take a ground of their own only while messages pass under them: at rest they stand on the pane's
+  useEffect(() => {
+    const el = box.current;
+    if (!el || block.kind !== 'sequence') return undefined;
+    const look = () => el.toggleAttribute('data-under', el.scrollTop > 2);
+    look();
+    el.addEventListener('scroll', look, { passive: true });
+    return () => el.removeEventListener('scroll', look);
+  }, [block]);
   const linked = useLinked(block, box, { step: walked ? f?.step ?? null : null, shown });
   const memory = block.kind === 'memory';
   const step = memory ? spec.steps[p.at] : null;
@@ -234,11 +253,13 @@ export function Picture({ block, state, onState, lit, shown = true, again, under
   const place = useFit(box, L, memory ? spec.code : null, prints);
   const printed = useRef();
   useLayoutEffect(() => { const el = printed.current?.querySelector('.d-rows'); if (el) el.scrollTop = el.scrollHeight; }, [p.at]);
-  const lines = useMemo(() => diagramText(block, cut), [block, cut]);
+  const opens = useOpens(); // a marked part that waits for the answer is not told in words either (a whole picture: Picture)
+  const shut = (spec.annotations || []).some((a) => opens.shut(a));
+  const lines = useMemo(() => diagramText(block, cut, shut), [block, cut, shut]);
   const tap = tapping(block, state, onState);
   const resting = p.stepped && !p.leads && state?.free == null; // it may be walked through, and need not be
   const drawn = block.kind === 'chart' && spec.series?.length > 1 ? 34 : 0;
-  return html`<${Surface} name="picture" data-kind=${block.kind} data-code=${on(memory && spec.code)} data-fit=${place ? (place.beside ? 'beside' : 'under') : undefined} data-large=${on(large)} aria-label=${block.title} data-testid="desk-picture" hidden=${!shown}>${children}
+  return html`<${Surface} name="picture" data-woke=${on(woke)} data-kind=${block.kind} data-code=${on(memory && spec.code)} data-fit=${place ? (place.beside ? 'beside' : 'under') : undefined} data-large=${on(large)} aria-label=${block.title} data-testid="desk-picture" hidden=${!shown}>${children}
     <h2 class="d-picture-name">${block.title}</h2>
     ${memory && spec.code && html`<${Listing} code=${spec.code} line=${step.line} ran=${ran} />`}
     <div class="d-drawing" ref=${box} style=${place ? (place.beside ? `width:${place.w}px` : `height:${place.h}px`) : undefined}>${room.w > 0 && (memory ? html`<${Memory} block=${block} at=${p.at} room=${room} L=${L} />` : html`<${Body} block=${block} at=${p.leads || state?.free != null ? p.at : -1} width=${Math.min(room.w, 960)} room=${room} tb=${tap?.tb} cut=${cut} ...${linked} fault=${pics?.fault ?? null} onFault=${faults && !again ? (id) => onState({ ...pics, fault: id }) : null} />`)}</div>

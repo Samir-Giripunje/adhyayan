@@ -3,7 +3,8 @@
 // This module is pure: the kinds, the deterministic gate the Referee runs before a lesson is saved, the text
 // alternative (also what the tutor and the novice simulation read), and the step-sync helpers that tie numbered steps
 // in the lesson text to diagram elements.
-import { layoutDiagram, layoutBoxes, boxesOverlap, approxMeasure, memoryLabels, frameName, resolveAnnotation } from './diagram-layout.js';
+import { layoutDiagram, layoutBoxes, boxesOverlap, approxMeasure, memoryLabels, frameName } from './diagram-layout.js';
+import { chartIssues, chartLabels, chartWords } from './chart-parts.js';
 import { arrowFaults } from './arrow-clear.js';
 
 export { MEMORY_LABELS, memoryLabels, frameName } from './diagram-layout.js';
@@ -16,7 +17,7 @@ export const ARCH_TYPES = ['user', 'client', 'server', 'lb', 'cache', 'db', 'que
 export const VISUAL_FIT = ['none', ...DIAGRAM_KINDS, 'compare', 'widget'];
 export const PLAYABLE = new Set(['flow', 'sequence', 'memory']);
 export const KIND_WORD = { flow: 'Flow', architecture: 'System', sequence: 'Sequence', chart: 'Chart', memory: 'Program state', image: 'Picture', traceback: 'Traceback' };
-export const LIMITS = { nodes: 9, edges: 10, label_words: 4, note_words: 12, title_words: 9, snapshots: 8, series: 4, points: 24, annotations: 8, alt_max: 400, phone_scale: 0.62 };
+export const LIMITS = { nodes: 9, edges: 10, label_words: 4, note_words: 12, title_words: 9, snapshots: 8, series: 4, points: 100, annotations: 8, alt_max: 400, narrow_scale: 0.75 };
 export const IMAGE_DIRS = ['atlas/assets/', 'app/assets/'];
 // A course's own pictures (atlas/assets/…) travel in its course file (bridge/pack.mjs) and are installed with it, so each
 // is capped: at most 2 MB, a plain name (letters, digits, - _ . and sub-folders), a .png, .jpg, .webp or .svg file.
@@ -231,7 +232,7 @@ export function textSteps(mdSrc) {
   return out;
 }
 
-export function diagramText(block, cut = null) {
+export function diagramText(block, cut = null, shut = false) {
   const all = block.spec || {};
   const upTo = (list) => (cut == null ? list : (list || []).slice(0, cut));
   // a stepped picture held at a question: only the steps before it, and no fault outcomes
@@ -255,15 +256,7 @@ export function diagramText(block, cut = null) {
       for (const p of s.faults?.points || []) lines.push(`Fault: ${p.label} (${faultWhere(block, p)}). Outcome: ${p.outcome}.${p.skip?.length ? ` Messages ${p.skip.join(', ')} do not happen.` : ''}`);
       break;
     }
-    case 'chart': {
-      const u = (a) => (a?.unit ? ` ${a.unit}` : '');
-      for (const se of s.series || []) {
-        const pts = se.points || (se.values || []).map((v, i) => [s.x?.categories?.[i] ?? i, v]);
-        lines.push(`${se.label}: ${pts.map(([x, y]) => `${x}${u(s.x)} → ${y}${u(s.y)}`).join(', ')}`);
-      }
-      (s.annotations || []).forEach((a) => { const r = resolveAnnotation(s, a); if (!r.error) lines.push(`Marked: ${r.label} (${r.x}${u(s.x)}, ${r.y}${u(s.y)})`); });
-      break;
-    }
+    case 'chart': lines.push(...chartWords(s, shut)); break;
     case 'memory':
       (s.steps || []).forEach((st) => {
         const W = memoryLabels(s);
@@ -313,6 +306,7 @@ export function diagramLabels(block) {
       (s.series || []).forEach((se, i) => L(`series ${i + 1}`, se.label));
       (s.annotations || []).forEach((a, i) => L(`annotation ${i + 1}`, a.label, 8));
       (s.x?.categories || []).forEach((c, i) => L(`category ${i + 1}`, c));
+      for (const [where, text] of chartLabels(s)) L(where, text, 8);
       break;
     case 'memory':
       (s.steps || []).forEach((st, i) => {
@@ -391,29 +385,7 @@ export function diagramIssues(block, { validate, later = [], exists, bytes, howM
       break;
     }
     case 'traceback': for (const m of tracebackIssues(s)) bad(m); break;
-    case 'chart': {
-      const series = s.series || [];
-      if (!s.y?.unit) bad('the y axis has no unit: say what the numbers count (ms, requests/s, GB, %)');
-      if (!s.x?.categories && !s.x?.unit) bad('the x axis has no unit');
-      if (!series.length) bad('no data series');
-      if (series.length > LIMITS.series) bad(`${series.length} series (at most ${LIMITS.series})`);
-      series.forEach((se, i) => {
-        const pts = se.points || (se.values || []).map((v, k) => [k, v]);
-        if (!pts.length) bad(`series ${i + 1} has no data`);
-        if (pts.length > LIMITS.points) bad(`series ${i + 1} has ${pts.length} points (at most ${LIMITS.points}: small data only)`);
-        if (pts.some((p) => !Array.isArray(p) || !p.every(Number.isFinite))) bad(`series ${i + 1} has a value that is not a number`);
-        if (s.x?.categories && se.values && se.values.length !== s.x.categories.length) bad(`series ${i + 1} has ${se.values.length} values for ${s.x.categories.length} categories`);
-        if (s.type === 'bar' && !se.values) bad(`series ${i + 1}: a bar chart takes values per category`);
-      });
-      if ((s.annotations || []).length > LIMITS.annotations) bad(`${s.annotations.length} annotations (at most ${LIMITS.annotations})`);
-      (s.annotations || []).forEach((a, i) => {
-        const r = resolveAnnotation(s, a);
-        if (r.error) bad(`annotation ${i + 1} ${r.error}`);
-        else if (!Number.isFinite(r.x) || !Number.isFinite(r.y)) bad(`annotation ${i + 1} needs x and y (a spot), or series and x (a data point)`);
-        else if (!r.derived && !String(a.label ?? '').trim()) bad(`annotation ${i + 1} marks a spot and needs a label`);
-      });
-      break;
-    }
+    case 'chart': for (const m of chartIssues(s, LIMITS)) bad(m); break;
     case 'memory': {
       const steps = s.steps || [];
       if (!steps.length) bad('no steps (one snapshot at least)');
@@ -461,16 +433,21 @@ export function diagramIssues(block, { validate, later = [], exists, bytes, howM
     for (const k of stepTargets(block).keys()) if (k > n) bad(`an element is tagged step ${k}, but the text beside the diagram has ${n ? `only ${n} numbered steps` : 'no numbered steps'}`);
   }
   if (out.length) return out;
-  // it renders: lay it out at a desktop and a phone width and look for collisions and phone legibility
-  for (const width of [680, 358]) {
+  // it renders: lay it out in the panel a laptop gives it and in the narrowest place it can stand, and look for
+  // collisions and letters too small to read (laptops only: there is no phone to check for)
+  for (const width of [PANEL.w, NARROW]) {
     let L;
     try { L = layoutDiagram(block, { width, measure: approxMeasure }); } catch (e) { bad(`does not lay out (${e.message})`); break; }
     const nums = JSON.stringify(L).match(/-?\d+(\.\d+)?(e[+-]?\d+)?|NaN|Infinity/g) || [];
     if (nums.some((x) => x === 'NaN' || x === 'Infinity')) { bad(`layout at ${width} px has a coordinate that is not a number`); break; }
     const boxes = layoutBoxes(L);
     for (let i = 0; i < boxes.length; i++) for (let j = i + 1; j < boxes.length; j++) if (boxesOverlap(boxes[i], boxes[j], -1)) bad(`at ${width} px, ${boxes[i].name} overlaps ${boxes[j].name}`);
+    if (L.crowded && width === PANEL.w) bad('the values do not fit: set lying: true, or show fewer bars');
     if (L.groups) for (const g of L.groups) for (const n of L.nodes) if (!g.nodes.includes(n.id) && boxesOverlap(g, n, -2)) bad(`at ${width} px, the zone "${g.label}" covers ${n.id}, which is not in it: reorder the nodes or the zones`);
-    if (block.kind !== 'image' && L.width && width / L.width < LIMITS.phone_scale) bad(`at ${width} px it would shrink to ${Math.round((width / L.width) * 100)}% (text too small on a phone): fewer columns or shorter labels`);
+    if (block.kind === 'image' || !L.width) continue;
+    // (a flow or an architecture drawing is laid out again for the room it gets: arrowIssues looks at that)
+    if (width === PANEL.w && block.kind !== 'flow' && block.kind !== 'architecture' && L.width > PANEL.w) bad(`on a 1280 px laptop it is ${L.width} px wide in a panel of ${PANEL.w}, so its letters fall under 12 px: fewer parts side by side, or shorter labels`);
+    if (width === NARROW && NARROW / L.width < LIMITS.narrow_scale) bad(`beside a question (${NARROW} px) it would shrink to ${Math.round((NARROW / L.width) * 100)}%, too small to read: fewer columns or shorter labels`);
   }
   if (block.kind === 'flow' || block.kind === 'architecture') for (const m of arrowIssues(block)) bad(m);
   return [...new Set(out)];
@@ -479,6 +456,8 @@ export function diagramIssues(block, { validate, later = [], exists, bytes, howM
 // The panel a drawing has on a 1280 by 800 laptop. There every arrow must read, with letters at their own size: the
 // layout tries every gap and both directions, so what is left here only the author can change.
 export const PANEL = { w: 660, h: 480 };
+// the narrowest a drawing gets on that laptop: among the words of the left page, beside a question
+export const NARROW = 460;
 export function arrowIssues(block) {
   let L;
   try { L = layoutDiagram(block, { width: PANEL.w, room: PANEL, measure: approxMeasure }); } catch { return []; }

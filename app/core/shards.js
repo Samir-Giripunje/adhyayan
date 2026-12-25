@@ -4,8 +4,8 @@
 // all the boxes. Nothing here states which rule is good: that is for the lesson and the learner.
 
 const KEYS = ['boxes', 'chips', 'rules', 'questions', 'box_word', 'chip_word', 'unit', 'limit', 'count_moves'];
-const RULE_KEYS = ['id', 'label', 'how', 'holds', 'without'];
-const Q_KEYS = ['id', 'label', 'chips', 'every'];
+const RULE_KEYS = ['id', 'label', 'how', 'holds', 'without', 'opens'];
+const Q_KEYS = ['id', 'label', 'chips', 'every', 'opens'];
 export const BOX_MAX = 8, CHIP_MAX = 24;
 
 const text = (v) => (typeof v === 'string' || Number.isFinite(v) ? String(v).trim() : '');
@@ -15,6 +15,10 @@ const short = (v, what, max) => {
   const s = text(v);
   if (!s || s.length > max) throw new Error(`${what} must be 1 to ${max} characters`);
   return s;
+};
+const opening = (v, what) => {
+  if (v != null && v !== 'answered') throw new Error(`${what}: opens can only be "answered"`);
+  return v;
 };
 const only = (o, keys, what) => {
   const extra = Object.keys(o).find((k) => !keys.includes(k));
@@ -70,7 +74,7 @@ export function shardParams(params = {}) {
     }
     const homeless = chipIds.find((c) => at[c] === undefined);
     if (homeless !== undefined) throw new Error(`rule ${label}: ${homeless} is in no box`);
-    return { id, label, how: r.how == null ? '' : short(r.how, `rule ${label}: how`, 90), without, at };
+    return { id, label, how: r.how == null ? '' : short(r.how, `rule ${label}: how`, 90), without, at, opens: opening(r.opens, `rule ${label}`) };
   });
   unique(rules.map((r) => r.id), 'rule');
 
@@ -83,7 +87,7 @@ export function shardParams(params = {}) {
     if (unknown !== undefined) throw new Error(`question ${id}: ${unknown} is not one of the chips`);
     unique(want, `question ${id}: chip`);
     if (!want.length && !q.every) throw new Error(`question ${id}: name its chips, or say "every": true`);
-    return { id, label: short(q.label, `question ${id}: label`, 40), chips: chipIds.filter((c) => want.includes(c)), every: !!q.every };
+    return { id, label: short(q.label, `question ${id}: label`, 40), chips: chipIds.filter((c) => want.includes(c)), every: !!q.every, opens: opening(q.opens, `question ${id}`) };
   });
   unique(questions.map((q) => q.id), 'question');
 
@@ -175,19 +179,23 @@ export function shardWords(params) {
 // ── where everything is drawn ── one width of W units, a column for each box, the chips in rows inside it.
 export const W = 640;
 const GAP = 10, CGAP = 6, TOP = 80, HEAD = 32, FOOT = 28;
-export function shardLayout(P) {
+// narrow: for a place a few hundred px wide, drawn at its own size: the boxes go in rows of three (four boxes: two).
+export function shardLayout(P, narrow = false) {
   const n = P.boxes.length;
-  const bw = (W - (n - 1) * GAP) / n;
+  const per = !narrow || n <= 3 ? n : n === 4 ? 2 : n > 6 ? 4 : 3;
+  const wide = narrow ? 400 : W;
+  const bw = (wide - (per - 1) * GAP) / per;
   const two = P.chips.some((c) => c.note || c.size != null);
-  const ch = two ? 46 : 38;
-  const want = Math.max(46, ...P.chips.map((c) => Math.max(c.label.length * 10, c.note.length * 7) + 14));
+  const ch = two ? (narrow ? 40 : 46) : narrow ? 32 : 38;
+  const want = Math.max(46, ...P.chips.map((c) => Math.max(c.label.length * 10, c.note.length * (narrow ? 6.5 : 7)) + (narrow ? 8 : 14)));
   const inner = bw - 10;
   const most = Math.max(...P.rules.map((r) => Math.max(...P.boxes.map((b) => P.chips.filter((c) => r.at[c.id] === b.id).length))));
   const cols = Math.max(1, Math.min(most, Math.floor((inner + CGAP) / (want + CGAP))));
   const cw = Math.min(100, (inner - (cols - 1) * CGAP) / cols);
-  const rows = Math.max(2, ...P.rules.map((r) => Math.max(...P.boxes.map((b) => Math.ceil(P.chips.filter((c) => r.at[c.id] === b.id).length / cols)))));
+  const rows = Math.max(narrow ? 1 : 2, ...P.rules.map((r) => Math.max(...P.boxes.map((b) => Math.ceil(P.chips.filter((c) => r.at[c.id] === b.id).length / cols)))));
   const bh = HEAD + rows * (ch + CGAP) + 4;
-  const boxes = P.boxes.map((b, i) => ({ ...b, x: i * (bw + GAP), y: TOP, w: bw, h: bh, mid: i * (bw + GAP) + bw / 2 }));
+  const top = narrow ? 2 : TOP; // (no program over the boxes there, and no wires: the boxes asked are marked)
+  const boxes = P.boxes.map((b, i) => { const x = (i % per) * (bw + GAP); return { ...b, x, y: top + Math.floor(i / per) * (bh + FOOT), w: bw, h: bh, mid: x + bw / 2 }; });
   // chips: chip id -> where its top left corner stands under this rule
   const at = (ruleId) => {
     const s = shardState(P, ruleId, null);
@@ -197,10 +205,10 @@ export function shardLayout(P) {
       held.forEach((c, i) => {
         const row = Math.floor(i / cols), inRow = Math.min(cols, held.length - row * cols);
         const span = inRow * cw + (inRow - 1) * CGAP;
-        out[c.id] = { x: b.mid - span / 2 + (i % cols) * (cw + CGAP), y: TOP + HEAD + row * (ch + CGAP) };
+        out[c.id] = { x: b.mid - span / 2 + (i % cols) * (cw + CGAP), y: b.y + HEAD + row * (ch + CGAP) };
       });
     }
     return out;
   };
-  return { W, H: TOP + bh + FOOT, TOP, bw, cw, ch, cols, rows, boxes, at };
+  return { W: wide, H: top + Math.ceil(n / per) * (bh + FOOT), TOP, bw, cw, ch, cols, rows, boxes, at };
 }

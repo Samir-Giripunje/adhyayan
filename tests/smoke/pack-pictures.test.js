@@ -70,7 +70,7 @@ describe('pictures from an installed course file', () => {
       await page.waitForFunction(() => { const i = document.querySelector('.d-drawing img.dg-img'); return i?.complete && i.naturalWidth > 0; });
       assert.equal(await img.getAttribute('src'), SRC);
       assert.deepEqual(await img.evaluate((i) => [i.naturalWidth, i.naturalHeight]), [320, 120]);
-      assert.deepEqual(seen, [200]);
+      assert.deepEqual([...new Set(seen)], [200]); // (an SVG is read once to see whether it takes the look's colours, and then shown)
       assertNoErrors(errors);
     } finally { await context.close(); }
   });

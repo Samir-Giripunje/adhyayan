@@ -12,9 +12,8 @@
      (look-code.css: the night of the editor, by day too), so what the roles mean is worked out again there. Whatever is
      drawn on it follows by itself as long as it is written in roles. look-code.css has the same list. */
   :root, :root[data-theme], :is(
-    .d-picture:not([data-code], [data-kind="traceback"]) > :is(.d-picture-name, .d-drawing),
-    .d-tool > :not(.d-niche, .d-tabs, .d-handles:not(.d-sum-in), .d-picture-foot, .d-tries, .d-picture-more),
-    .d-desk[data-piece="table"] .d-pieces, .d-pieces :is(.d-table, .d-compare) table,
+    .d-picture:not([data-code], [data-kind="traceback"]), .d-tool, .d-board,
+    .d-pieces :is(.d-table, .d-compare) table, .d-sheet,
     .cd-route) {
     /* ── roles: words and lines ───────────────────────────────────────────────────────────────── */
     --text: var(--ink); --text-2: var(--ink-2); --text-3: var(--ink-3); --line-strong: var(--ink-3); --link: var(--syn-call);

@@ -21,6 +21,7 @@ import { drawsCharts } from '../../core/run-chart.js';
 import { useCheck, checks, sameStart } from './use-check.js';
 import { typedDone } from './use-prompt.js';
 import { useSpare, seam } from './stage.js';
+import { OpensScope, answeredOf } from '../../opens.js';
 import { Words, ScreenBlocks, Block } from './words.js';
 import { Board, Told, useBoard } from './board.js';
 import { Question } from './question.js';
@@ -33,7 +34,9 @@ import { useFonts } from '../diagram.js';
 import { Tool, useTried } from './tool.js';
 import { Faults, faultsOf, faultsOpen } from './fault.js';
 import { Asks, Pad } from './asks.js';
+import { Earlier, useEarlierPlace } from './earlier.js';
 import { Other } from './other.js';
+import { LitScope } from './paper-block.js';
 import { Showing } from './showing.js';
 import { Tabs } from './tabs.js';
 import { Skip } from './skip.js';
@@ -71,14 +74,24 @@ export function LessonScreen({ s, les, L, topic, ctx, trial, prompt, stage, root
   const tables = pictures.length && s.turn ? s.blocks.filter((x) => x.block.type === 'compare') : [];
   const onDesk = (b) => ['code_cell', 'diagram', 'visual'].includes(b.type) || tables.some((x) => x.block === b);
   const bare_ = !desk.length && !trial; // no program and no picture: what the screen is about stands there instead
-  const board = useBoard(bare_ ? [s.text && { id: s.text.id, block: { type: 'prose', md: s.text.md } }, ...(roundBeside ? [] : s.blocks)] : [], [s, bare_], true); // short code may stand in the words
+  // Short code may stand among the words, but only when something else takes the right half: a question, what an earlier
+  // screen showed, or his own answers. Else the code has it, and not the room.
+  const elsewhere = !!s.turn || !!besideOf(L, s) || s.blocks.some((x) => x.block.type === 'carried');
+  const board = useBoard(bare_ ? [s.text && { id: s.text.id, block: { type: 'prose', md: s.text.md } }, ...(roundBeside ? [] : s.blocks)] : [], [s, bare_], elsewhere);
   const turn = s.turn?.block || null;
   const then = s.then?.block || null;
   // nothing to work with but the question: that has the desk. A question that is all there is stays where the words are.
-  const asks = bare_ && !board.pieces.length && !!turn && !!(s.text || s.blocks.length);
+  // (a sheet shown again keeps the right side: it is read while answering, and the question stands under the words)
+  const sheet = bare_ && !!besideOf(L, s)?.blocks.some((x) => x.block.type === 'paper');
+  const asks = bare_ && !board.pieces.length && !sheet && !!turn && !!(s.text || s.blocks.length);
   const again = bare_ && !board.pieces.length && !roundBeside ? besideOf(L, s) : null; // these words go on from what an earlier screen showed
-  // where the right side would be only scenery, his own earlier answers stand there, to set beside what he reads
-  const kept = bare_ && !board.pieces.length && !asks && !again ? s.blocks.filter((x) => x.block.type === 'carried') : [];
+  // His own earlier answers are something to work with: they stand on the right. With a question or a table there, over
+  // the question or under the table; where the right would be only scenery, in its place. (Beside a picture or an earlier
+  // screen's thing they stay with the words, which is beside it.)
+  const yours = bare_ ? s.blocks.filter((x) => x.block.type === 'carried') : [];
+  const kept = yours.length && !board.pieces.length && !asks && !again ? yours : [];
+  const joined = board.pieces.length || asks ? yours : [];
+  const right = joined.length && board.pieces.length ? { ...board, pieces: board.pieces.map((p, i) => (i ? p : { ...p, parts: [...p.parts, ...joined] })) } : board;
   const shownAgain = useMemo(() => again && [again.text && { id: again.text.id, block: { type: 'prose', md: again.text.md } }, ...again.blocks].filter(Boolean), [again]);
 
   // what a later screen starts his file from: where no solution says what this screen changes, that does
@@ -150,9 +163,10 @@ export function LessonScreen({ s, les, L, topic, ctx, trial, prompt, stage, root
   const answered = !turn ? true : byRun ? (closed && (isDone || program_)) : phase === 'done';
   const thenPhase = then && answered ? phaseOf(then, !!s.then.guess, les.turn(s, true)) : null;
   facts.question = phase && phase !== 'done' ? phase : thenPhase && thenPhase !== 'done' ? thenPhase : null;
-  const drawn = pictures.map((p) => picturePhase(p.block, les.pic(p.block)));
+  const waiting = (b) => b.opens === 'answered' && !answeredOf(turn, guess, saved); // (opens.js: nothing to do with it yet)
+  const drawn = pictures.map((p) => (waiting(p.block) ? null : picturePhase(p.block, les.pic(p.block))));
   facts.picture = drawn.find(Boolean) || null;
-  facts.tries = tools.some((t) => tried_.open(t.block)) || pictures.some((p) => faultsOpen(p.block, les.pic(p.block)));
+  facts.tries = tools.some((t) => !waiting(t.block) && tried_.open(t.block)) || pictures.some((p) => faultsOpen(p.block, les.pic(p.block)));
   facts.first = desk[0]?.kind === 'picture' ? 'picture' : null;
   const move = nextMove(steps, facts);
   const lit = litKey(move, facts);
@@ -184,7 +198,7 @@ export function LessonScreen({ s, les, L, topic, ctx, trial, prompt, stage, root
   const shown = tabs.some((t) => t.id === front) ? front : tabs[0]?.id;
   // a picture that has been seen to its end makes room for the program
   // his next move is behind another tab: that tab is lit, and the guide stands there
-  const holds_ = { run: 'file', edit: 'file', line: 'file', type: typing ? 'prompt' : 'file', step: pictures.find((p, i) => drawn[i] === 'step')?.id, try: tools.find((t) => tried_.open(t.block))?.id }[move];
+  const holds_ = { run: 'file', edit: 'file', line: 'file', type: typing ? 'prompt' : 'file', step: pictures.find((p, i) => drawn[i] === 'step')?.id, try: tools.find((t) => !waiting(t.block) && tried_.open(t.block))?.id }[move];
   const wanted_ = holds_ && holds_ !== shown && !running && tabs.some((t) => t.id === holds_) ? holds_ : null;
   const row = html`<${Tabs} tabs=${tabs} shown=${shown} wanted=${wanted_} onShow=${setFront} folder=${mine ? FOLDER : null} file=${mine ? cell.file : null} onOpen=${program.save}
     onVersion=${async (v, when) => { const f = await readVersion(cell.file, v.id); setOther({ title: `${cell.file}, ${when}`, text: f.text ?? f, words: 'Bring this back', take: () => program.bring(v.id) }); }} />`;
@@ -306,6 +320,7 @@ export function LessonScreen({ s, les, L, topic, ctx, trial, prompt, stage, root
 
   // words that come after a run or an answer are brought into view, once
   const box = useRef();
+  const [earlierAt, earlierOn] = useEarlierPlace(box, s.key); // what stands beside a question (earlier.js)
   const asksBox = useRef();
   const came = useRef({ after: !!after, then: !!thenAfter, first: true });
   useEffect(() => {
@@ -357,11 +372,12 @@ export function LessonScreen({ s, les, L, topic, ctx, trial, prompt, stage, root
       ${pictures.filter((p) => faultsOf(p.block)).map((p) => html`<${Faults} key=${`${p.id}-f`} block=${p.block} state=${les.pic(p.block)} onState=${(x) => les.setPic(p.block, x)} />`)}`;
   const asked = turn || then || pictures.some((p) => faultsOf(p.block) || pictureAt(p.block, les.pic(p.block)).asking || tapping(p.block, les.pic(p.block), () => {}));
   const under = below && asked ? html`${pictureQs}${first}${second}` : null;
+  const shownBeside = asks && again && html`<${Earlier} key=${`${s.key}-${earlierAt}`} where=${earlierAt} onFull=${earlierOn} entries=${shownAgain.filter((x) => x.block.type !== 'prose')} from=${{ title: again.title, href: hrefOf(again), back: s.i - again.i }} topic=${topic} sample=${sample} />`;
 
-  return html`<${Words} title=${s.title} back=${back} onward=${onward} lit=${lit === 'next' && !roundAhead} box=${box} askable=${!sample} beat=${ctx.beat}>
+  return html`<${OpensScope} answered=${answeredOf(turn, guess, saved)} guess=${guess}><${LitScope} lit=${again && s.screen?.lit}><${Words} title=${s.title} back=${back} onward=${onward} lit=${lit === 'next' && !roundAhead} box=${box} askable=${!sample} beat=${ctx.beat}>
       ${lead}
       ${s.skip && !trial && html`<${Skip} s=${s} L=${L} les=${les} ctx=${ctx} hrefOf=${hrefOf} />`}
-      ${bare_ ? html`<${Told} board=${kept.length ? { ...board, words: board.words.filter((x) => x.block?.type !== 'carried') } : board} ctx=${ctx} more=${more} />` : html`${s.text && html`<${Item} id=${s.text.id} ...${ctx}><${Block} block=${{ type: 'prose', md: s.text.md }} /></${Item}>`}
+      ${bare_ ? html`<${Told} board=${kept.length || joined.length ? { ...board, words: board.words.filter((x) => x.block?.type !== 'carried') } : board} ctx=${ctx} more=${more} />` : html`${s.text && html`<${Item} id=${s.text.id} ...${ctx}><${Block} block=${{ type: 'prose', md: s.text.md }} /></${Item}>`}
       <${ScreenBlocks} blocks=${s.blocks} beside=${onDesk} ctx=${ctx} more=${more} />`}
       <i ref=${mark} aria-hidden="true"></i>
       ${!under && pictureQs}
@@ -369,11 +385,12 @@ export function LessonScreen({ s, les, L, topic, ctx, trial, prompt, stage, root
         onTake=${() => (mine ? setOther({ title: `${cell.file}, one way to write it`, text: cell.solution, words: 'Copy into my file', take: () => program.take(cell.solution) }) : taken(() => program.take(cell.solution)))} />`}
       ${under ? html`${came1}${came2}` : !asks && questions}
       <i ref=${tail} aria-hidden="true"></i>
+      ${earlierAt === 'words' && shownBeside}
     </${Words}>
     <div class="d-seam" role="separator" aria-orientation="vertical" aria-label="Width of the words" tabindex="0" ...${seam}></div>
-    ${bare_ && board.pieces.length ? html`<${Board} board=${board} ctx=${ctx} more=${more} askable=${!sample} scene=${scene} />`
+    ${bare_ && board.pieces.length ? html`<${Board} board=${right} ctx=${ctx} more=${more} askable=${!sample} scene=${scene} />`
     : asks ? html`<${Asks} box=${asksBox} ctx=${ctx} askable=${!sample} scene=${scene} form=${turn.form} name=${guess ? 'Your guess' : 'The question'}
-        earlier=${again && { entries: shownAgain.filter((x) => x.block.type !== 'prose'), from: { title: again.title, href: hrefOf(again), back: s.i - again.i } }}>${questions}</${Asks}>`
+        earlier=${earlierAt !== 'words' && shownBeside}>${joined.map((x) => html`<${Item} key=${x.id} id=${x.id} ...${ctx}><${Block} block=${x.block} ...${more(x)} /></${Item}>`)}${questions}</${Asks}>`
     : again ? html`<${Showing} entries=${shownAgain} from=${{ title: again.title, href: hrefOf(again), back: s.i - again.i }} les=${les} topic=${topic} ctx=${ctx} sample=${sample} scene=${scene} />`
     : kept.length ? html`<${Board} board=${{ pieces: kept.map((x) => ({ n: null, name: x.block.title || 'What you answered', title: null, is: 'words', parts: [x] })), words: [] }} ctx=${ctx} more=${more} askable=${!sample} scene=${scene} />`
     : bare_ ? html`<${Scene} of="beside" ...${scene} />`
@@ -392,7 +409,7 @@ export function LessonScreen({ s, les, L, topic, ctx, trial, prompt, stage, root
       ${tables.filter((t) => t.id === shown).map((t) => html`<section class="d-given d-surface" key=${t.id} aria-label=${t.block.title || 'Table'} data-testid="desk-table">${row}
         <div class="d-given-table"><${Item} id=${t.id} ...${ctx}><${Block} block=${t.block} /></${Item}></div></section>`)}
       ${tabs.filter((t) => t.is === 'given' && t.id === shown).map((t) => html`<${Given} key=${t.id} g=${t.g}>${row}</${Given}>`)}
-    </div>`}`;
+    </div>`}</${LitScope}></${OpensScope}>`;
 }
 
 // A file that belongs to the program: it is read here, never changed.
