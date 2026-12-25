@@ -139,9 +139,12 @@ test('stopping early, the whole 45 minutes, and the review of both', async () =>
   assert.doesNotMatch(facts, /first box/i, 'no mark: it is left out');
   assert.match(facts, /At minute 12 you were in Numbers/);
   assert.match(facts, /spoke at minute 20: you were in Calls and records/);
-  assert.match(await page.getByTestId('round-table').innerText(), /Numbers\s+5\s+9\b/);
+  assert.match(await page.getByTestId('round-table').textContent(), /Numbers\s*59/);
+  assert.equal(await page.getByTestId('round-table').isVisible(), false, 'the table waits behind In words');
+  await page.getByTestId('round-words').locator('summary').click();
+  assert.equal(await page.getByTestId('round-table').isVisible(), true);
   await got.go(3);
-  assert.match(await page.getByTestId('round-table').innerText(), /Numbers\s+5\s+9\s+2\s+12\s+5/);
+  assert.match(await page.getByTestId('round-table').textContent(), /Numbers\s*592125/);
 
   await got.go(1);
   await page.getByTestId('round-start').click();

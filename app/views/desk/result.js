@@ -9,6 +9,8 @@ import { programOf } from '../../core/cell.js';
 import { goingRound, onAndOn } from './program.js';
 import { Match, rowsNow } from './match.js';
 import { Told } from './question.js';
+import { RunChart } from './run-chart.js';
+import { drawsCharts, readChart, remember, lastChart } from '../../core/run-chart.js';
 
 const CHUNK = 200;   // a long print is laid out in pieces, so only the piece in view costs anything
 const TAIL = 40;     // while it goes on and on, the newest lines
@@ -109,7 +111,16 @@ export function Result({ play, stale, file, idle, told, want, notes, cell, res, 
     return () => { sized.disconnect(); for (const t of ['wheel', 'pointerdown', 'keydown']) el.removeEventListener(t, his); };
   }, [play, play?.arrived]);
 
-  // a printed line points at the line of code that printed it
+  // the chart this run drew, if a given file of the screen hands one over; a run that failed or was stopped has none
+  const key = `${file}\n${cell?.id || ''}\n${cell?.code || ''}`;
+  const got = useMemo(() => {
+    const read = end?.how === 'done' && end.chart != null ? readChart(end.chart) : null;
+    if (read?.problem) console.warn(`Adhyayan: no chart of this run: ${read.problem}`);
+    return read?.chart ? remember(key, play, read.chart) : null;
+  }, [end]);
+  // its place is kept from the moment Run is pressed, so nothing moves when it comes
+  const coming = !!play && !play.arrived && !live && drawsCharts(cell);
+
   const at = (e) => { const n = Number(e.target.closest?.('[data-line]')?.dataset.line); onPoint(n && !stale ? n : null); };
 
   return html`<${Surface} name="result" data-old=${on(stale && play?.arrived)} aria-label="The result">
@@ -128,6 +139,7 @@ export function Result({ play, stale, file, idle, told, want, notes, cell, res, 
         ${s.pause && html`<p><button type="button" class="d-key d-small" data-testid="desk-more" onClick=${onMore}><span>Let it go on</span></button></p>`}
       </div>
       ${names.length > 0 && html`<div class="d-names"><span class="d-soft">On that line</span><ul>${names.map((n) => html`<${Name} key=${n.name} ...${n} />`)}</ul></div>`}
+      ${(got || coming) && html`<${RunChart} entry=${got} waiting=${coming ? lastChart(key) : null} />`}
       ${table ? html`<${Match} want=${want} notes=${notes} play=${play} look=${look} />`
       : play ? html`<${Printed} play=${play} error=${error} live=${live} look=${look} onSend=${onSend} />`
       : html`<div class="d-printed d-ready" data-extra aria-hidden="true"><p class="d-printed-name"><span>Printed</span></p><p>$ ${mac ? 'python3' : 'python'} ${ran}</p></div>`}

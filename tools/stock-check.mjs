@@ -9,6 +9,7 @@ import { lessonCtx } from './inputs.mjs';
 import { hasCheck, firstDiff, cellFile, variantsOf, withVariant, variantLines, cellRun, valuesOnly, practiceFile, programOf, onceIds } from '../app/core/cell.js';
 import { screenBlocks } from '../app/core/screens.js';
 import { givenOf } from '../app/core/given.js';
+import { readChart } from '../app/core/run-chart.js';
 
 // Each job runs as the app runs it (app/py-worker.js): the code is compiled under its file name with its source in
 // linecache (a check that reads the learner's source back, to run it on other data, finds it here as in the app), in a
@@ -37,6 +38,15 @@ def fresh(j):
 
 jobs = json.load(sys.stdin)
 out = {}
+# sys.adhy_chart, as the app gives it to a given file (app/core/run-chart.js): the last chart handed over is the run's.
+def hook(got):
+    def adhy_chart(spec):
+        try:
+            text = json.dumps(spec, allow_nan=False)
+            got['chart'] = text if len(text) <= 200000 else '!it is too big to hand over: give it fewer points'
+        except Exception as e:
+            got['chart'] = '!' + str(e)[:200]
+    return adhy_chart
 def seed(src, f):
     linecache.cache[f] = (len(src), None, src.splitlines(True), f)
 # the learner's file as the program, or, where a given program imports it, that program (__adhy_run)
@@ -52,6 +62,8 @@ def start(j, shelf, src, f, ns):
 for j in jobs:
     f = j.get('file') or '<your code>'
     ns = {'__name__': '__main__', '__file__': f} if j['kind'] != 'derive' else {}
+    got = {}
+    sys.adhy_chart = hook(got)
     try:
         with fresh(j) as shelf, contextlib.redirect_stdout(io.StringIO()):
             if j['kind'] == 'cell':
@@ -75,6 +87,8 @@ for j in jobs:
                         except BaseException:
                             res.append(False)
                 out[j['id']] = {'stdout': buf.getvalue()[-6000:], 'raised': err, 'tests': res}
+                if 'chart' in got and err is None:
+                    out[j['id']]['chart'] = got['chart']
             elif j['kind'] == 'derive':
                 buf = io.StringIO()
                 with contextlib.redirect_stdout(buf):
@@ -152,6 +166,9 @@ export function lessonCellJobs(topic) {
 
 function judgeCell(job, r, all) {
   const c = job.item;
+  // a chart the app could not draw: the learner would see none, so the author is told here
+  const chart = r.chart != null ? readChart(r.chart).problem : null;
+  if (chart) return `${job.id}: the chart the program hands over: ${chart}`;
   const [kind, , k] = job.id.split(':');
   const main = all[`cell-solution:${c.id}`];
   const values = valuesOnly(c);

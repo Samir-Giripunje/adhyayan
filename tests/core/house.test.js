@@ -26,6 +26,15 @@ const story = (events, extra = {}) => {
   return courseStory({ model, E, path: coursePath(model, E), title: 'A course', project: (u) => projectState(E, model.id, u), ...extra });
 };
 
+test('a lesson beside the way has its place and its own light, and counts for nothing', () => {
+  const made = synthCourse({ D: 60, units: [{ id: 'u1', topics: [{ id: 'z', n: 2, min: 20, tier: 'optional' }, { id: 'a', n: 2, min: 20 }, { id: 'y', n: 2, min: 20, tier: 'optional' }, { id: 'b', n: 2, min: 20 }, { id: 'x', n: 2, min: 20, tier: 'optional', status: 'stub' }] }] });
+  const m = planModel({ course: made.course, units, topics: made.topics, writtenOnly: true });
+  const E = foldEvidence([read('y'), ...oldDone('y')], m.info);
+  const s = courseStory({ model: m, E, path: coursePath(m, E), title: 'A course', project: (u) => projectState(E, m.id, u) });
+  assert.deepEqual(s.byId.u1.extras.map((x) => [x.id, x.after, x.lamp]), [['z', null, 0], ['y', 'a', 1]], 'an unwritten one is not offered');
+  assert.deepEqual([s.byId.u1.total, s.byId.u1.lit, s.lit, s.total], [2, 0, 0, 2]);
+});
+
 test('a lamp is dark, half lit once the lesson is begun, lit once it is done', () => {
   assert.equal(lamp(model, emptyEvidence(), 'a'), 0);
   assert.equal(lamp(model, foldEvidence([read('a')], model.info), 'a'), 0.5);

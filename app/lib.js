@@ -1,6 +1,7 @@
 const P = window.htmPreact;
 export const { html, render, h, useState, useEffect, useRef, useMemo, useCallback, useLayoutEffect } = P;
 export * from './core/util.js';
+import { mermaidHtml } from './core/mermaid-html.js';
 import { keepNumbered } from './core/util.js';
 import { boxHtml, inlineHtml, breakable } from './core/codehtml.js';
 import { kindOf, fenceWords } from './core/codekind.js';
@@ -78,7 +79,8 @@ export function mdToHtml(src, inline = false, cache = true) {
   const s = parts.map((part, i) => {
     if (!(i % 2)) return prose(part);
     const m = /^([ \t]*)```([\w+-]*)[ \t]*([^\n]*)\n([\s\S]*?)\n?[ \t]*```[ \t]*$/.exec(part);
-    if (!m || m[2] === 'mermaid') { before = null; return part; }
+    if (!m) { before = null; return part; }
+    if (m[2] === 'mermaid') { before = null; return `\n${m[1]}${put(mermaidHtml(m[4]))}\n`; }
     const [, indent, lang, name, raw] = m;
     const code = indent ? raw.split('\n').map((l) => (l.startsWith(indent) ? l.slice(indent.length) : l.replace(/^[ \t]+/, ''))).join('\n') : raw;
     const lead = parts[i - 1].trim().split(/\n\s*\n/).at(-1) || '';

@@ -2,7 +2,9 @@
 // for stocked topics, and the G1 lesson rows for stocked topics and for every flow lesson that is drafted (an old-shape
 // lesson's rows run only once it is stocked, as before). Used by `adhy validate` and by `adhy pack export` (a course is
 // only packed when it passes).
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import { join, relative } from 'node:path';
+import { diagramSourceIssues } from '../app/core/mermaid.js';
 import { at, readJson, loadCourseBundle, schemaChecks, ROOT } from './node.mjs';
 import { assetIssues } from '../bridge/pack.mjs';
 import { imageAssets } from '../app/core/diagram.js';
@@ -29,6 +31,11 @@ export function courseReport(courseId, phases = ['S', 'U', 'T'], { local = true 
   // Every picture a placed lesson shows (any status) is in atlas/assets/, within the size cap and what its name says:
   // it travels in the course file (bridge/pack.mjs), and pack export refuses the course otherwise.
   const assetFailures = Object.keys(bundle.course.placements || {}).sort().flatMap((t) => imageAssets(bundle.topics[t] || {}).flatMap((src) => assetIssues(ROOT, src).map((m) => `${t} picture: ${m}`)));
+  // A ```mermaid picture written into a text is drawn by the app; one it cannot draw is named here, with its line.
+  const json = (dir) => (existsSync(dir) ? readdirSync(dir).filter((f) => f.endsWith('.json')).sort().map((f) => join(dir, f)) : []);
+  const textFiles = [...json(at('courses', courseId, 'units')), ...json(at('courses', courseId, 'sections')),
+    ...Object.keys(bundle.course.placements || {}).sort().flatMap((t) => [...json(at('atlas', 'topics', t)), ...json(at('atlas', 'topics', t, 'sealed'))])];
+  const diagramFailures = textFiles.flatMap((f) => diagramSourceIssues(relative(ROOT, f), readFileSync(f, 'utf8')));
   const kinds = kindCoverage(Object.fromEntries(stocked.map((t) => [t.id, [...(bundle.items[t.id] || []), ...Object.values(bundle.sealed[t.id] || {}).flat()]])));
-  return { bundle, schema, results, schemaErrors, blockers, kept, stocked, g1, g1Failures, assetFailures, kinds, ok: !blockers.length && !schemaErrors.length && !g1Failures.length && !assetFailures.length };
+  return { bundle, schema, results, schemaErrors, blockers, kept, stocked, g1, g1Failures, assetFailures, diagramFailures, kinds, ok: !blockers.length && !schemaErrors.length && !g1Failures.length && !assetFailures.length && !diagramFailures.length };
 }

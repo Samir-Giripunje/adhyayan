@@ -135,6 +135,10 @@ A lesson answers its title the way a good teacher answers a direct question.
 
 Style: plain sentences of about 12–18 words; define each term in the sentence where it first appears; real names when there is an honest real example (`google.com`, a browser, a phone), otherwise a plain generic ("a web server"), never an invented company; an analogy only when it makes the idea easier; the guess-first question is optional and never a gate. Topic minutes (`est_min`, lesson plus exit ticket) follow the architect's v2 size table: micro 5–8, standard 6–12, big 12–16.
 
+**What the app places for you.** `layout` is a setting of a screen; the validator refuses it on a block, where nothing would read it. On a screen with a picture and a question, a `compare` table stands in a tab of its own beside *Picture*, under its `title` (so give it one, and don't write "under the table" about it). Where the words are too long to leave the question in sight, the question stands under the drawing. A ```` ```mermaid ```` flow chart inside a text is drawn (arrows `-->`, `-.->`, `==>`, `<-->`); any other kind is shown as sentences, and `validate` names its file and line.
+
+**A unit's opening** (`bench.description` of the unit file) stands on the unit's page until the unit is begun: write it to the learner, in two or three short paragraphs. One that says "the learner" is taken for a note to authors and is not shown.
+
 **Visuals.** A visual goes in only when it shows what prose can't: spatial structure, steps over time, changing quantities or program state. It is data the app draws, never drawn SVG and never a ```` ```text ```` diagram (the Referee refuses those): a typed **diagram** `{ "type": "diagram", "id": "dg-…", "kind", "title", "caption_md"?, "alt", "spec" }` of kind `flow`, `architecture`, `sequence`, `chart`, `memory` or `image` (a local file with credit and licence), a comparison table (`compare`), or a generic widget with tasks. The schemas are `topic-schema.json#/$defs/block_diagram` and `diagram_<kind>`; the gate is `diagramIssues` in `app/core/diagram.js`; the kinds, spec shapes and one example each are in `desk/.agents/skills/adhy-visual/SKILL.md`. A diagram's block is appended after every other block of the lesson, so adding one never renumbers what tutor explanations are anchored to; an element tagged `step: n` lights up with step `n.` of the text beside it.
 
 The novice simulation reads only the answer first and must restate the topic in one sentence (`answer_clear`); then it reads the whole lesson as before.
@@ -385,6 +389,35 @@ There is no total word cap and no step count: the format sets the screens, and e
 - **A package.** A given file's name may hold one folder (`stall/money.py`), and so may the learner's `file` (`stall/receipt.py`); each such folder gets an empty `__init__.py`, so `from .money import label` works. The learner's file is then never run as a script: `run` names a given program outside the folder (`till.py`) that imports it, and Run starts that program. A file in a folder needs `run`. Tests import the module by its dotted name (`import stall.receipt`); the package's modules are forgotten between the program and the tests and between runs.
 
 **`>>>` beside a screen** can import the screen's given `.py` files and open its data files. After Run it also has the learner's names as the program last ran (with `run`, the learner's file is a module there). The program runs again there with nothing printed and nothing typed to `input()`; an `endless` program is not run. So a hunt may ask the learner to try a given function at `>>>`.
+
+**A chart of the run.** A given `.py` file can hand the app a chart of what the learner's program just did. It is drawn under the result, over the printed lines, and the chart of the run before stays behind it, faint. The learner's own file needs nothing: the given file calls it from the function their program already calls. Write these lines in the given file, as they are:
+
+```python
+import sys
+
+def chart(spec):   # the run's chart, inside Adhyayan; in a terminal this does nothing
+    show = getattr(sys, "adhy_chart", None)
+    if show:
+        show(spec)
+```
+
+and call it with the data, after the work is done:
+
+```python
+    chart({"type": "line", "title": "Free seats, minute by minute",
+           "alt": f"Free seats with a hold of {hold} minutes. The last seat was sold at {sold_out}.",
+           "x": {"label": "after 10:00", "unit": "min"},
+           "y": {"label": "still free", "unit": "seats"},
+           "series": [{"label": "free seats", "points": points}]})
+```
+
+- The dict is the `spec` of a `chart` diagram (`type` `line`, `area` or `bar`; `x`, `y`; `series` with `points` or `values`; `annotations`), plus `alt` (needed: what a screen reader and *In words* say, at most 400 characters, so put the run's own figure in it) and `title` (at most 60).
+- Up to 4 series and 2,000 points a series; a long line is thinned before it is drawn and a sharp drop stays where it was. At most 8 annotations.
+- **The last call of a run is its chart.** A program that runs two cases shows the second.
+- A run that ends in an error, is stopped, or ends with `sys.exit(1)` has no chart. Nothing is printed, and a check never sees the chart: do not check one.
+- *The run before* is shown only when `type`, the axis labels, units and categories are the same, so keep them fixed and let only the numbers (and the title, if you like) change. Fix `y.max` when the scale has a natural top.
+- The chart is small (about 150 to 190 px of drawing): two series read well, four seldom do.
+- `tools/stock-check.mjs` runs the cell and says what is wrong with a chart the app could not draw.
 
 **A real database (`import sqlite3`)**: cells, code items, their tests and labs can use Python's `sqlite3`. The app loads it only for a program that names `sqlite3` (prelude, code or a test), from its own files, so nothing comes from the network and other lessons start as fast as before. The app has SQLite 3.39.0; no other package can be imported.
 
