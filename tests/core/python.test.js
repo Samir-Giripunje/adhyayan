@@ -12,6 +12,7 @@ import { fileURLToPath } from 'node:url';
 import { request } from 'node:http';
 import { createPythonHome, findArchive, unpack, pythonEnv, exeIn, MARKER } from '../../bridge/python-home.mjs';
 import { createPyService, safeName } from '../../bridge/python-run.mjs';
+import { promptJob, loadLines } from '../../app/core/prompt-load.js';
 import { officialCourse, createPython } from '../../bridge/python.mjs';
 import { createBridge, listen } from '../../bridge/server.mjs';
 import { DEFAULT_CATALOG } from '../../bridge/catalog.mjs';
@@ -402,6 +403,21 @@ describe('with the real Python', { skip: !archive && 'no vendor-python archive h
     p.send('input()'); assert.equal((await next()).asks, true);
     p.stop(); assert.equal((await next()).prompt, '>>> ');
     assert.match(said(), /KeyboardInterrupt/);
+    p.close();
+  });
+
+  test('the >>> prompt takes the screen’s hidden load: given files and program names, and input() does not wait', async () => {
+    const events = [];
+    const p = await service.prompt((batch) => events.push(...batch));
+    const said = () => events.filter((e) => e.type === 'out').map((e) => e.text).join('');
+    const until = async (re) => { for (let i = 0; i < 300 && !re.test(said()); i++) await sleep(20); assert.match(said(), re); };
+    // longer than one line may be (the bridge cuts a line at 20,000 characters)
+    const big = `TEA = 30\n# ${'x'.repeat(17000)}\n`;
+    const job = promptJob({ file: 'main.py', given: [{ name: 'shop.py', code: big }] }, 'import shop\ntotal = shop.TEA * 2\nname = input()');
+    for (const line of loadLines(job)) { assert.ok(line.length < 20000); p.send(line); }
+    await until(/adhy-loaded:stopped/);
+    assert.ok(!events.some((e) => e.asks), 'nothing asked the learner for input');
+    p.send('total, shop.TEA'); await until(/\(60, 30\)/);
     p.close();
   });
 

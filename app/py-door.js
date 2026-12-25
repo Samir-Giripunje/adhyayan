@@ -54,6 +54,7 @@ self.doorMessage = async (pyodide, m) => {
       return post('pushed', { state: 'ready' });
     }
     if (door === 'prompt-line') {
+      if (/\bsqlite3\b/.test(m.line)) await loadSqlite();
       post('begin');
       const push = pyodide.globals.get('__adhy_prompt_push');
       const state = push(m.line, sink);

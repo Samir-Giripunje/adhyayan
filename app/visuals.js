@@ -6,6 +6,7 @@ import { quorumParams, quorumHears, quorumSizes, quorumTry, quorumBoard, quorumV
 import { niceTicks, fmtNum } from './core/diagram-layout.js';
 import { plotLabelled, plotMarkers } from './core/vstate.js';
 import { Button } from './views/kit.js';
+import { sayNumber } from './core/say-number.js';
 
 function useReport(onState, vars, deps) {
   const first = useRef(true);
@@ -14,7 +15,7 @@ function useReport(onState, vars, deps) {
   return () => { touched.current = true; };
 }
 
-const num = (x, d = 3) => (Number.isFinite(x) ? (Math.abs(x) >= 1e4 || (Math.abs(x) < 1e-3 && x !== 0) ? x.toExponential(2) : String(Math.round(x * 10 ** d) / 10 ** d)) : '—');
+const num = sayNumber;
 
 function Calc({ params = {}, onState }) {
   const inputs = params.inputs || [];

@@ -189,9 +189,12 @@ function TaskProgram({ row, item, k, runRef, desk, words, prompt, topic, answere
     again();
   }, [end, mine]);
 
+  // what `>>>` can reach beside this task (core/prompt-load.js)
+  const about = { id: row.key, file, given: item.given, run: programOf(item) };
   async function start() {
     if (run.running) return;
     if (!(await program.save())) return;
+    prompt.ran(about.id, program.now());
     run.start({ file, code: program.now(), mine: false, given: givenOf(item), starter: programOf(item) || undefined,
       steps: walk && !matchMedia('(prefers-reduced-motion: reduce)').matches && !desk.plain, ended: cases.look });
   }
@@ -237,7 +240,7 @@ function TaskProgram({ row, item, k, runRef, desk, words, prompt, topic, answere
       ${front === 'file' && (show ? html`<${Cases} rows=${show.rows} file=${file} starter=${programOf(item)} sentence=${sentence} old=${text.stale && !!res?.rows} onPoint=${(n) => api.current?.point(n)} />`
       : html`<${Result} play=${play} stale=${text.stale} file=${file} idle=${idle} want=${null} cell=${cell} res=${mine && { play, busy: mine.busy, lost: mine.lost }} onMore=${run.more} onSend=${run.send}
         onPoint=${(n) => api.current?.point(n)} onLine=${(n, error) => { api.current?.show(n); api.current?.goTo(n, error?.col); }} />`)}
-      ${front === 'prompt' && html`<${Prompt} prompt=${prompt}>${row_}</${Prompt}>`}
+      ${front === 'prompt' && html`<${Prompt} prompt=${prompt} about=${about}>${row_}</${Prompt}>`}
       ${tabs.filter((t) => t.is === 'given' && t.id === front).map((t) => html`<${Given} key=${t.id} g=${t.g}>${row_}</${Given}>`)}
     </div>`;
 }
