@@ -1,0 +1,195 @@
+// The lanes widget (app/core/lanes.js): a clock from left to right and a line for each party. It fills the room it is
+// given: the lanes grow and share what is left over. The learner looks, steps through it, switches between sets, or
+// moves one time and reads the lesson's sentence for it. Nothing moves unless he does something; app/css/lanes.css
+// holds what must hold in any look, and each look draws it (looks/<look>/lanes.css).
+import { html, useState, useEffect, useMemo, useRef, useLayoutEffect, Md, cx, useMeasured } from './lib.js';
+import { lanesParams, viewOf, saysAt, lanesVars, laneWords, layout, ticks, timeText, METRICS } from './core/lanes.js';
+import { useOpens } from './opens.js';
+import { useFonts } from './views/diagram.js';
+
+export function Lanes({ params = {}, onState, again }) {
+  const [P, wrong] = useMemo(() => { try { return [lanesParams(params), null]; } catch (e) { return [null, e.message]; } }, [params]);
+  if (!P) return html`<p class="small warn-text">These lanes cannot be drawn (${wrong}).</p>`;
+  return html`<${LanesBody} P=${P} onState=${onState} again=${again} />`;
+}
+
+// The room the widget has: its own width and height, which its parent decides.
+function useSize(ref) {
+  const [size, set] = useMeasured({ w: 0, h: 0 }, { same: (a, b) => Math.abs(a.w - b.w) < 2 && Math.abs(a.h - b.h) < 2, best: (a, b) => (a.h <= b.h ? a : b) });
+  useLayoutEffect(() => {
+    const el = ref.current;
+    const look = () => set({ w: el.clientWidth, h: el.clientHeight });
+    look();
+    const sized = new ResizeObserver(look);
+    sized.observe(el);
+    return () => sized.disconnect();
+  }, []);
+  return size;
+}
+
+// Words are measured in the font they are drawn in.
+let canvas;
+const measurer = (el) => {
+  canvas ||= document.createElement('canvas').getContext('2d');
+  const family = getComputedStyle(el).fontFamily;
+  return (s) => { canvas.font = `500 ${METRICS.size}px ${family}`; return canvas.measureText(s).width; };
+};
+
+const HEAD_TICKS = 26, GRIP = 30, SIDE = 14;
+
+function LanesBody({ P, onState, again }) {
+  const [set, setSet] = useState(0);
+  const [seen, setSeen] = useState(() => new Set([0]));
+  const [at, setAt] = useState(P.probe?.start ?? null);
+  const [step, setStep] = useState(again ? P.stepsMax : 0);
+  const [his, setHis] = useState(false);
+  const o = useOpens();
+  const box = useRef(), stage = useRef(), plot = useRef(), says = useRef();
+  const room = useSize(stage);
+  const fonts = useFonts();
+  const report = useRef(onState);
+  report.current = onState;
+  useEffect(() => { report.current?.(lanesVars(P, set, at, step, seen.size), his); }, [set, at, step, seen.size]);
+  const touch = () => setHis(true);
+  const pick = (k) => { touch(); setSet(k); setSeen((s) => new Set([...s, k])); };
+  const move = (t) => {
+    if (!P.probe) return;
+    const { from, to, every } = P.probe;
+    const snapped = Math.min(to, Math.max(from, Math.round((from + Math.round((t - from) / every) * every) * 1e6) / 1e6));
+    if (snapped !== at) { touch(); setAt(snapped); }
+  };
+  const walk = (d) => { touch(); setStep((s) => Math.min(P.stepsMax, Math.max(0, s + d))); };
+
+  // every set is laid out, so that switching moves nothing but what differs
+  const layouts = useMemo(() => {
+    const el = box.current;
+    if (!el || room.w <= 0) return null;
+    const measure = measurer(el);
+    const names = P.lanes.map((l) => l.label);
+    const nameW = Math.ceil(Math.min(150, Math.max(56, ...names.map((n) => Math.min(150, measure(n) + 4)))));
+    const width = Math.max(200, room.w - nameW - SIDE * 2);
+    const count = Math.max(1, P.sets.length);
+    const views = Array.from({ length: count }, (_, k) => viewOf(P, k, at));
+    const make = (m) => views.map((v) => layout(P, v, width, measure, m));
+    let m = METRICS, got = make(m);
+    // each lane takes the largest height it has in any set
+    const needs = (ls) => P.lanes.map((_, i) => Math.max(...ls.map((L) => L.lanes[i].h)));
+    const tall = (ls) => needs(ls).reduce((a, b) => a + b, 0) + Math.max(...ls.map((L) => L.foot?.h || 0)) + Math.max(...ls.map((L) => L.headTiers * L.headLine));
+    const spare = () => room.h - HEAD_TICKS - (P.probe ? GRIP : 8) - tall(got);
+    // the bars take some of a large room, the air between the lanes the rest
+    const rows = Math.max(1, Math.max(...got.map((L) => L.lanes.reduce((a, l) => a + l.rows, 0))));
+    if (spare() > rows * 8) { m = { ...METRICS, barH: Math.min(P.lanes.length < 3 ? 46 : 40, METRICS.barH + Math.floor((spare() * 0.55) / rows)) }; got = make(m); }
+    // a full set is drawn closer before it is made to scroll
+    for (const tight of [{ barH: 26, padY: 6, gap: 4 }, { barH: 22, padY: 3, gap: 3 }]) if (spare() < 0) { m = { ...m, ...tight }; got = make(m); }
+    const extra = Math.max(0, spare());
+    const lanesN = P.lanes.length;
+    const air = Math.min(lanesN === 1 ? 150 : lanesN === 2 ? 90 : 56, extra / lanesN);
+    const heights = needs(got).map((n) => n + air);
+    const head = Math.max(...got.map((L) => L.headTiers * L.headLine)) + HEAD_TICKS;
+    const foot = Math.max(...got.map((L) => L.foot?.h || 0));
+    const h = head + heights.reduce((a, b) => a + b, 0) + foot + (P.probe ? GRIP : 8);
+    return { got, width, nameW, heights, head, foot, h, m, measure };
+  }, [P, at, room.w, room.h, fonts]);
+
+  const view = viewOf(P, set, at);
+  const L = layouts?.got[set];
+  const x0 = (layouts?.nameW || 0) + SIDE;
+  const see = (item) => (item.step || 0) <= step;
+  const tops = [];
+  if (L) layouts.heights.reduce((y, h) => { tops.push(y); return y + h; }, layouts.head);
+  const lanesBottom = L ? tops.at(-1) + layouts.heights.at(-1) : 0;
+  const scale = (t) => ((t - P.from) / (P.to - P.from)) * layouts.width;
+  const marks = L ? ticks(P, layouts.width, P.clock ? (P.secs ? 82 : 64) : 56) : [];
+
+  // ── the probe ──
+  const drag = (e) => {
+    if (!P.probe || (e.type === 'pointerdown' && e.button !== 0)) return;
+    if (e.type === 'pointerdown') e.currentTarget.setPointerCapture(e.pointerId); else if (!(e.buttons & 1)) return;
+    const r = plot.current.getBoundingClientRect();
+    move(P.from + ((e.clientX - r.left - x0) / layouts.width) * (P.to - P.from));
+  };
+  const keys = (e) => {
+    const { every, from, to } = P.probe;
+    const d = { ArrowLeft: -every, ArrowRight: every, ArrowDown: -every, ArrowUp: every, PageDown: -every * 10, PageUp: every * 10 }[e.key];
+    if (d != null) move(at + d); else if (e.key === 'Home') move(from); else if (e.key === 'End') move(to); else return;
+    e.preventDefault(); e.stopPropagation();
+  };
+
+  // the tallest of what may be said keeps the room, so that nothing jumps
+  const sentences = [...(P.probe ? P.probe.says.map((s) => s.md) : []), ...(P.sets.length ? P.sets.map((s) => `${P.steps.at(-1) || ''} ${s.says}`) : P.steps)].filter((x) => x.trim());
+  // what a set says is its outcome: not before the learner has walked there
+  const walked = step >= P.stepsMax || again;
+  const said = [P.steps.length && step > 0 && !again ? P.steps[step - 1] : null, P.probe ? saysAt(P, at) : null, walked ? view.says : null].filter(Boolean).join(' ');
+  const lay = (lane, laneL, i) => {
+    const bars = laneL.bars.filter((b) => see(b) && !o.shut(b));
+    const top = tops[i] + (layouts.heights[i] - laneL.h) / 2;
+    return html`<div key=${i} class="ln-lane" data-lane=${i} style=${`top:${tops[i]}px;height:${layouts.heights[i]}px`}>
+      <div class="ln-name" style=${`width:${layouts.nameW}px`}>${lane.label}</div>
+      <div class="ln-track" style=${`left:${x0}px;width:${layouts.width}px;top:${top - tops[i]}px;height:${laneL.h}px`}>
+        ${laneL.moments.length > 0 && html`<i class="ln-rail" style=${`top:${laneL.railY}px`}></i>`}
+        ${bars.map((b) => html`<div key=${`b${b.i}`} class="ln-bar" data-tone=${b.tone} data-row=${b.row} data-woke=${o.woke(b) ? '' : undefined} style=${`left:${b.x}px;width:${b.w}px;top:${b.y}px;height:${layouts.m.barH}px`} title=${b.label || undefined}>${b.at_ === 'in' ? html`<span>${b.label}</span>` : null}</div>`)}
+        ${bars.filter((b) => b.at_ === 'after').map((b) => html`<span key=${`a${b.i}`} class="ln-after" data-tone=${b.tone} style=${`left:${b.x + b.w + 6}px;top:${b.y}px;height:${layouts.m.barH}px`}>${b.label}</span>`)}
+        ${bars.filter((b) => b.at_ === 'above').map((b) => html`<i key=${`t${b.i}`} class="ln-lead" data-tone=${b.tone} style=${`left:${b.x + Math.min(2, b.w / 2)}px;top:${b.label_.y + b.label_.lines.length * layouts.m.line}px;height:${Math.max(0, b.y - b.label_.y - b.label_.lines.length * layouts.m.line)}px`}></i>`)}
+        ${bars.filter((b) => b.at_ === 'above').map((b) => html`<span key=${`l${b.i}`} class="ln-label" data-tone=${b.tone} style=${`left:${b.label_.x}px;top:${b.label_.y}px;width:${b.label_.w}px`}>${b.label_.lines.map((t) => html`<em>${t}</em>`)}</span>`)}
+        ${laneL.clusters.filter((c) => bars.some((b) => b.row === c.row && b.at_ === 'listed')).map((c, k) => c.at_ === 'after'
+          ? html`<span key=${`c${k}`} class="ln-after" data-tone=${c.tone} style=${`left:${c.x}px;top:${c.y}px;height:${layouts.m.barH}px`}>${c.label}</span>`
+          : html`<span key=${`c${k}`} class="ln-label" data-tone=${c.tone} style=${`left:${c.label_.x}px;top:${c.label_.y}px;width:${c.label_.w}px`}>${c.label_.lines.map((t) => html`<em>${t}</em>`)}</span>`)}
+        ${laneL.moments.filter((m) => see(m)).map((m) => html`<div key=${`m${m.i}`} class="ln-moment" data-tone=${m.tone} data-woke=${o.woke(m) ? '' : undefined}>
+          <i class="ln-dot" style=${`left:${m.x}px;top:${laneL.railY}px`}></i>
+          ${m.label && !o.shut(m) && html`<i class="ln-lead" style=${`left:${m.x}px;top:${m.label_.y + m.label_.lines.length * layouts.m.line}px;height:${Math.max(0, laneL.railY - m.label_.y - m.label_.lines.length * layouts.m.line - 4)}px`}></i>
+          <span class="ln-label" style=${`left:${m.label_.x}px;top:${m.label_.y}px;width:${m.label_.w}px`}>${m.label_.lines.map((t) => html`<em>${t}</em>`)}</span>`}</div>`)}
+        ${laneL.spans.filter((s) => see(s) && !o.shut(s)).map((s, k) => html`<${Span} key=${`s${k}`} s=${s} />`)}
+      </div>
+    </div>`;
+  };
+
+  return html`<div class="gv ln" data-testid="lanes" ref=${box} data-set=${set} data-step=${step} data-probe=${at ?? undefined}>
+    ${P.sets.length > 0 && html`<div class="ln-sets" role="radiogroup" aria-label="Which version">${P.sets.map((s, k) => html`<button type="button" key=${k} role="radio" aria-checked=${k === set} tabindex=${k === set ? 0 : -1} disabled=${o.shut(s)} data-testid="ln-set" onClick=${() => pick(k)}
+      onKeyDown=${(e) => { const d = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key]; if (!d) return; e.preventDefault(); e.stopPropagation(); const n = (set + d + P.sets.length) % P.sets.length; pick(n); e.currentTarget.parentNode.children[n].focus(); }}>${s.label}${o.shut(s) ? html` <small>${o.why}</small>` : ''}</button>`)}</div>`}
+    <div class="ln-stage" ref=${stage}>
+      ${L && html`<div class="ln-plot" ref=${plot} style=${`height:${layouts.h}px`} data-movable=${P.probe ? '' : undefined} onPointerDown=${P.probe ? drag : undefined} onPointerMove=${P.probe ? drag : undefined}>
+        <div class="ln-grid" style=${`left:${x0}px;width:${layouts.width}px;top:${layouts.head}px;height:${lanesBottom - layouts.head + layouts.foot}px`}>
+          ${marks.map((t) => html`<i key=${t.v} style=${`left:${scale(t.v)}px`}></i>`)}
+        </div>
+        <div class="ln-ticks" style=${`left:${x0}px;width:${layouts.width}px;top:${layouts.head - HEAD_TICKS}px`}>
+          ${marks.map((t) => html`<span key=${t.v} style=${`left:${scale(t.v)}px`} data-edge=${scale(t.v) < 18 ? 'first' : scale(t.v) > layouts.width - 18 ? 'last' : undefined}>${t.say}</span>`)}
+        </div>
+        ${!P.clock && html`<div class="ln-axis" style=${`width:${layouts.nameW}px;top:${layouts.head - HEAD_TICKS + 4}px`}>${P.axis || P.unit}</div>`}
+        ${L.bands.filter((b) => see(b) && !o.shut(b)).map((b, i) => html`<div key=${`bd${i}`}>
+          <i class="ln-band" style=${`left:${x0 + b.x}px;width:${b.w}px;top:${layouts.head}px;height:${lanesBottom - layouts.head}px`}></i>
+          ${b.label && html`<span class="ln-headname" data-band style=${`left:${x0 + b.lx}px;width:${b.lw}px;top:${b.tier * L.headLine}px`}>${b.label}</span>`}</div>`)}
+        ${L.lines.filter((l) => see(l) && !o.shut(l)).map((l, i) => {
+          // from its name down; where a mark of the clock stands there, only from under the clock
+          const top = l.label && !marks.some((t) => Math.abs(scale(t.v) - l.x) < 24) ? l.tier * L.headLine + L.headLine : layouts.head;
+          return html`<i key=${`v${i}`} class="ln-line" style=${`left:${x0 + l.x}px;top:${top}px;height:${lanesBottom - top}px`}></i>`;
+        })}
+        ${P.probe && html`<i class="ln-probe-line" style=${`left:${x0 + scale(at)}px;top:${layouts.head}px;height:${lanesBottom + layouts.foot - layouts.head}px`}></i>`}
+        ${view.lanes.map((lane, i) => lay(lane, L.lanes[i], i))}
+        ${L.foot && html`<div class="ln-track ln-foot" style=${`left:${x0}px;width:${layouts.width}px;top:${lanesBottom}px;height:${L.foot.h}px`}>${L.foot.spans.filter((s) => see(s) && !o.shut(s)).map((s, k) => html`<${Span} key=${k} s=${s} />`)}</div>`}
+        ${L.lines.filter((l) => see(l) && !o.shut(l) && l.label).map((l, i) => html`<span key=${`n${i}`} class="ln-headname" style=${`left:${x0 + l.lx}px;width:${l.lw}px;top:${l.tier * L.headLine}px`}>${l.label}</span>`)}
+        ${P.probe && html`<div class="ln-probe">
+          ${P.probe.lane != null && html`<i class="ln-probe-dot" style=${`left:${x0 + scale(at)}px;top:${tops[P.probe.lane] + (layouts.heights[P.probe.lane] - L.lanes[P.probe.lane].h) / 2 + (L.lanes[P.probe.lane].moments.length ? L.lanes[P.probe.lane].railY : L.lanes[P.probe.lane].barTop + layouts.m.barH / 2)}px`}></i>`}
+          <div class="ln-grip" role="slider" tabindex="0" data-testid="ln-probe" aria-label=${P.probe.label} aria-valuemin=${P.probe.from} aria-valuemax=${P.probe.to} aria-valuenow=${at} aria-valuetext=${timeText(P, at)} onKeyDown=${keys}
+            style=${`left:${Math.max(x0 - 6, Math.min(x0 + scale(at), x0 + layouts.width))}px;top:${lanesBottom + layouts.foot + 3}px`}>
+            <b>${P.probe.label}</b> ${timeText(P, at)}</div>
+        </div>`}
+      </div>`}
+    </div>
+    ${sentences.length > 0 && html`<div class="ln-says" aria-live="polite" ref=${says}>
+      ${sentences.map((s, i) => html`<div key=${i} aria-hidden="true" class="ln-ghost"><${Md} inline src=${s} /></div>`)}
+      <div class="ln-said" data-testid="ln-said">${said && html`<${Md} inline src=${said} />`}</div></div>`}
+    <div class="ln-foot-row">
+      ${P.stepsMax > 0 && html`<button type="button" class="ln-key" disabled=${step === 0} data-testid="ln-back" onClick=${() => walk(-1)}>Back</button>
+        <button type="button" class="ln-key" data-primary disabled=${step >= P.stepsMax} data-testid="ln-next" onClick=${() => walk(1)}>Next</button>
+        <span class="ln-count">${step} of ${P.stepsMax}</span>`}
+      <details class="ln-words"><summary>In words</summary><ul>${laneWords(P, view, step, (x) => !o.shut(x)).map((s, i) => html`<li key=${i}>${s}</li>`)}</ul></details>
+    </div>
+  </div>`;
+}
+
+// A measured length: a line with a tick at each end, and what it measures.
+function Span({ s }) {
+  return html`<div class="ln-span" data-woke=${undefined}>
+    <i style=${`left:${s.x}px;width:${s.w}px;top:${s.y + 3}px`}></i>
+    <span style=${`left:${s.lx}px;width:${s.lw}px;top:${s.y + 9}px`}>${s.say}</span></div>`;
+}

@@ -1,4 +1,5 @@
 import { nearWords } from './near.js';
+import { lanesWords } from './lanes.js';
 import { shardWords } from './shards.js';
 import { quorumWords } from './quorum.js';
 import { queueWords } from './queue.js';
@@ -62,7 +63,7 @@ export function blockText(b) {
     case 'worked_example': return [b.step_title, `Worked example: ${b.title}`, md(b.problem_md), ...(b.steps || []).map((s, i) => `${i + 1}. ${md(s.md)}`), b.answer_md && `Answer: ${md(b.answer_md)}`].filter(Boolean).join('\n');
     case 'math': return [`$$${b.tex}$$`, md(b.explain_md)].filter(Boolean).join('\n');
     case 'code': return [`\`\`\`${b.lang || ''}\n${b.code}\n\`\`\``, md(b.caption_md)].filter(Boolean).join('\n');
-    case 'visual': return `Interactive visual “${b.title || b.widget}”: ${md(b.goal_md)} ${b.alt || ''}${b.widget === 'shard-boxes' ? ` ${shardWords(b.params)}` : b.widget === 'near-cells' ? ` ${nearWords(b.params)}` : b.widget === 'quorum-boxes' ? ` ${quorumWords(b.params)}` : b.widget === 'queue-sim' && queueWords(b.params) ? ` ${queueWords(b.params)}` : b.widget === 'hash-ring' && ringWords(b.params) ? ` ${ringWords(b.params)}` : ''}`.trim();
+    case 'visual': return `Interactive visual “${b.title || b.widget}”: ${md(b.goal_md)} ${b.alt || ''}${b.widget === 'lanes' ? ` ${lanesWords(b.params)}` : b.widget === 'shard-boxes' ? ` ${shardWords(b.params)}` : b.widget === 'near-cells' ? ` ${nearWords(b.params)}` : b.widget === 'quorum-boxes' ? ` ${quorumWords(b.params)}` : b.widget === 'queue-sim' && queueWords(b.params) ? ` ${queueWords(b.params)}` : b.widget === 'hash-ring' && ringWords(b.params) ? ` ${ringWords(b.params)}` : ''}`.trim();
     case 'compare': return [b.title, `| ${(b.columns || []).map(md).join(' | ')} |`, ...(b.rows || []).map((r) => `| ${r.map(md).join(' | ')} |`)].filter(Boolean).join('\n');
     case 'rewind': return [`Rewind: ${b.title}`, md(b.md)].join('\n');
     case 'bridge': return [`The learner's own bridge “${b.title}”:`, md(b.md), b.diagram && diagramSummary(b.diagram)].filter(Boolean).join('\n');

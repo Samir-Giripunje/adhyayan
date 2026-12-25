@@ -275,6 +275,7 @@
         "goal_md": { "$ref": "#/$defs/md" },
         "caption_md": { "$ref": "#/$defs/md" },
         "alt": { "type": "string", "minLength": 20, "description": "What a screen-reader user should understand from the visual." },
+        "opens": { "const": "answered" },
         "tasks": { "type": "array", "items": { "$ref": "#/$defs/visualTask" } },
         "storyboard": {
           "type": "array",

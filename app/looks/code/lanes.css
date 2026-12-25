@@ -1,0 +1,24 @@
+/* CODE: a lane is a line of a listing, a bar a selected run of it with its edge lit, a moment a square mark. */
+@layer looks {
+:root[data-look="code"] {
+  .ln { font-family: var(--mono); }
+  .ln-name { color: var(--ink-3); font-weight: 600; }
+  .ln-lane::before { content: ""; position: absolute; inset: 0; border-bottom: 1px solid color-mix(in oklab, var(--line-2) 60%, transparent); }
+  .ln-bar { border-radius: 4px; border: 1px solid color-mix(in oklab, var(--ln-bar) 70%, transparent); border-left: 4px solid var(--ln-bar); background-color: color-mix(in oklab, var(--ln-bar) 24%, transparent); }
+  .ln-bar[data-tone="wait"] { border-style: dashed; border-left-style: solid; }
+  .ln-bar[data-tone="watch"] { background-color: color-mix(in oklab, var(--is-now) 34%, transparent); }
+  .ln-dot { border-radius: 2px; transform: rotate(45deg); background: var(--ln-bar); border: 2px solid var(--stage); box-shadow: 0 0 0 1px var(--ln-bar); }
+  .ln-headname { border-radius: 3px; font-weight: 700; }
+  .ln-line { border-left-width: 1.5px; }
+  .ln-grip { border-radius: 4px; background: var(--is-now); color: var(--stage); }
+  .ln-grip:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+  .ln .ln-key, .ln-sets button { border-radius: var(--r-small); font-family: var(--mono); }
+  .ln .ln-key[data-primary]:not(:disabled), .ln-sets button[aria-checked="true"] { border-color: var(--own); background: var(--own); color: var(--key-ink); }
+  .ln-said { padding: 6px 12px; border-left: 3px solid var(--own); border-radius: var(--r-small); background: color-mix(in oklab, var(--own) 10%, transparent); font-family: var(--sans); }
+  .ln-said:empty { visibility: hidden; }
+}
+}
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes code-ln-in { from { opacity: 0; } }
+  @layer looks { :root[data-look="code"] .ln-bar { animation: code-ln-in var(--soft) ease-out backwards; } }
+}

@@ -9,6 +9,7 @@ import { useStore, emit } from '../../store.js';
 import { evalPredicate } from '../../core/predicate.js';
 import { plotModel, amount } from '../../core/plot.js';
 import { WIDGETS } from '../../widgets.js';
+import { Opens } from '../../opens.js';
 import { useRoom } from './small.js';
 import { Handle, Queue, Rows, Sum } from './tools.js';
 import { GraphWalk } from './graph.js';
@@ -98,7 +99,7 @@ export function Tool({ block, tried, shown = true, lit, again, children }) {
   return html`<${Surface} name="tool" data-kind=${block.widget} aria-label=${block.title} data-testid="desk-tool" hidden=${!shown}>${children}
     <h2 class="d-picture-name">${block.title}</h2>${block.goal_md && !again && html`<div class="d-tool-goal"><${Md} src=${block.goal_md} /></div>`}
     ${Drawn ? html`<${Drawn} block=${block} onState=${look} again=${again} lit=${lit && !!next} place=${next ? 'try' : undefined} />`
-    : html`<div class="d-tool-stage" data-place=${next ? 'try' : undefined}>${W && html`<${W} params=${block.params || {}} onState=${look} />`}</div>`}
+    : html`<div class="d-tool-stage" data-place=${next ? 'try' : undefined}><${Opens} part=${block} name=${block.title}>${W && html`<${W} params=${block.params || {}} onState=${look} again=${again} />`}</${Opens}></div>`}
     ${all.length > 0 && html`<div class="d-tries" aria-live="polite">
       ${says && html`<div class="d-try" data-done data-testid="desk-aha"><${Mark} is="ok" /><p><${Md} inline src=${says.aha_md} /></p></div>`}
       ${next && html`<div class="d-try" data-testid="desk-try"><${Ic} n="pen" /><p>${all.length > 1 && html`<b>${all.indexOf(next) + 1} of ${all.length}</b> `}<${Md} inline src=${next.prompt} /></p></div>`}
