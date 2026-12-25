@@ -4,7 +4,7 @@
 // places filled. What the learner pressed is a plain list of act ids, and the whole state is made again from it. It states
 // no rule: what a count means is the lesson's to say.
 
-const KEYS = ['lists', 'marks', 'acts', 'columns', 'sorted_by', 'places', 'lie', 'row_word'];
+const KEYS = ['lists', 'marks', 'acts', 'columns', 'sorted_by', 'places', 'lie', 'first', 'row_word'];
 const LIST_KEYS = ['id', 'label', 'columns', 'sorted_by', 'places', 'rows'];
 const ROW_KEYS = ['id', 'cells', 'count', 'more', 'tone', 'full', 'opens'];
 const NEW_KEYS = [...ROW_KEYS, 'list', 'say'];
@@ -46,6 +46,9 @@ export function rowsParams(params = {}) {
   if (!Array.isArray(params.lists) || !params.lists.length || params.lists.length > LIST_MAX) throw new Error(`lists must be 1 to ${LIST_MAX}, each { rows: [{ id, cells }] }`);
   const lie = !!params.lie;
   const P = { lie, word: params.row_word == null ? (lie ? 'place' : 'row') : short(params.row_word, 'row_word', 14) };
+  // places side by side are numbered from 0 (a filter's bits); `first: 1` for places one counts (ten places on a server)
+  if (params.first != null && (!lie || ![0, 1].includes(params.first))) throw new Error('first is 0 or 1, the number of the first place, and goes with lie');
+  P.first = params.first ?? 0;
   P.lists = params.lists.map((l, i) => {
     only(l, LIST_KEYS, 'a list');
     const id = l.id == null ? `list${i + 1}` : short(l.id, 'a list id', 20);
@@ -412,7 +415,7 @@ export function rowsSaid(P, s) {
     const line = (r, i) => {
       if (r.hidden) return 'one not shown yet';
       const tags = [...(s.tags[r.id] || []), s.seen[r.id], s.twice.has(r.id) && 'returned twice', s.missed.has(r.id) && 'not seen'].filter(Boolean);
-      const where = P.lie ? `${P.word} ${i}: ` : list.places && !r.more ? `${at[r.id][0] === at[r.id][1] ? at[r.id][0] : `${at[r.id][0]} to ${at[r.id][1]}`}: ` : '';
+      const where = P.lie ? `${P.word} ${i + P.first}: ` : list.places && !r.more ? `${at[r.id][0] === at[r.id][1] ? at[r.id][0] : `${at[r.id][0]} to ${at[r.id][1]}`}: ` : '';
       return `${where}${nameOf(P, r, list)}${tags.length ? ` (${tags.join(', ')})` : ''}`;
     };
     const bits = marks.filter((x) => x.after == null).map((x) => x.m.label);

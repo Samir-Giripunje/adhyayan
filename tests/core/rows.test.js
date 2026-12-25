@@ -85,3 +85,11 @@ test('a block that is wrong says why in a sentence', () => {
   bad((p) => { p.acts[2].take = undefined; }, /give take/);
   bad((p) => { p.colour = 1; }, /is not a setting/);
 });
+
+test('places side by side are numbered from 0, or from 1 where the lesson says so', () => {
+  const lists = [{ rows: [{ id: 'a', cells: [''] }, { id: 'b', cells: [''] }] }];
+  const said = (params) => { const P = rowsParams(params); return rowsSaid(P, rowsState(P, [])).join(' '); };
+  assert.match(said({ lie: true, lists }), /place 0: .*place 1: /);
+  assert.match(said({ lie: true, first: 1, lists }), /place 1: .*place 2: /);
+  assert.throws(() => rowsParams({ first: 1, lists }), /goes with lie/);
+});
