@@ -32,7 +32,9 @@ export function Nook({ courseId, topicId, cover, tall, burn, hall, back, childre
   if (!R) return null;
   const floor = R.w === 1000 ? 700 : 104, h = R.w * 0.62;
   const mine = unit.lessons.findIndex((l) => l.id === topicId);
-  const lit = (b) => (hall ? R.lamps.map(() => (typeof b === 'number' ? b : 1)) : roomLamps(unit, R.lamps.length).map((v, i) => (b === 'all' ? 1 : typeof b === 'number' && i === mine ? Math.max(v, b) : v)));
+  // by night a room nothing has lit yet still has one low lamp at the lesson's place; finished lessons add to it
+  const low = th !== 'day' ? (i) => (i === Math.max(0, Math.min(mine, R.lamps.length - 1)) ? 0.4 : 0) : () => 0;
+  const lit = (b) => (hall ? R.lamps.map(() => (typeof b === 'number' ? b : 1)) : roomLamps(unit, R.lamps.length).map((v, i) => (b === 'all' ? 1 : Math.max(v, typeof b === 'number' && i === mine ? b : 0, low(i)))));
   const way = back != null && !hall && R.w !== 1000 && size?.h >= 160 ? Math.round(back * 6) / 6 : null;
   const wall = way != null && wallBox(size);
   const fit = wall ? `${(R.w - wall.W) / 2} ${wall.y} ${wall.W} ${wall.H}` : cover && size && whole(R, size);

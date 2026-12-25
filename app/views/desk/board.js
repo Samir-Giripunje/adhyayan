@@ -30,9 +30,10 @@ export const Told = ({ board, ctx, more }) => board.words.map((x, i) => (x.piece
 // Room left under a short board, or a short question, is a look's to use (data-spare, as under a short result: stage.js).
 export function useShort(desk, box, deps) {
   useLayoutEffect(() => {
-    // (a look may draw a short one larger: it stays short until the room is really gone)
+    // (a look may draw a short one larger: it stays short until the room is really gone; under 180 px a strip would cut its
+    // picture in half, so nothing is shown there)
     const settle = settler({ best: () => false }); // what a look draws there may change the board's height
-    const look = () => { const el = desk.current, had = el.hasAttribute('data-spare'); el.toggleAttribute('data-spare', settle(had, el.clientHeight - box.current.firstElementChild.getBoundingClientRect().height > (had ? 70 : 220), question())); };
+    const look = () => { const el = desk.current, had = el.hasAttribute('data-spare'); el.toggleAttribute('data-spare', settle(had, el.clientHeight - box.current.firstElementChild.getBoundingClientRect().height > (had ? 180 : 220), question())); };
     const sized = new ResizeObserver(look);
     sized.observe(desk.current);
     sized.observe(box.current.firstElementChild);
