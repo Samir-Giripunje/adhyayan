@@ -3,7 +3,7 @@
 // the words on the left, drawn for that narrow place; else behind a button that lays it over the desk. It is judged by
 // what is drawn: nothing may scroll because of it, nothing may stick out, and no letter may come out under 12 px.
 // Only the room there is and its own height are looked at, so what comes after an answer does not send it away.
-import { html, useState, useEffect, useLayoutEffect, useRef } from '../../lib.js';
+import { html, useState, useEffect, useLayoutEffect, useRef, useMeasured } from '../../lib.js';
 import { Block } from './words.js';
 import { Tool, useTried } from './tool.js';
 import { From } from './showing.js';
@@ -11,9 +11,11 @@ import { AllOpen } from '../../opens.js';
 
 const PLACES = ['asks', 'words', 'link'];
 
-// place: where it stands now. next(): it did not fit there. A new room (window, width of the words) asks afresh.
+// place: where it stands now. next(): it did not fit there. A new room (window, width of the words) asks afresh. Should
+// the places ever take turns, the measure comes to rest (useMeasured) at the last of them.
+const later = (a, b) => (PLACES.indexOf(a.place) > PLACES.indexOf(b.place) ? a : b);
 export function useEarlierPlace(words, key) {
-  const [at, set] = useState({ key, place: PLACES[0] });
+  const [at, set] = useMeasured({ key, place: PLACES[0] }, { same: (a, b) => a.key === b.key && a.place === b.place, best: later });
   useEffect(() => {
     let size = '';
     const sized = new ResizeObserver(() => {
