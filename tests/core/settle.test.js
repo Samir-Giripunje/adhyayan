@@ -48,7 +48,7 @@ const SETTLED = {
   'views/desk/picture.js': 'useMeasured (goes on, fit); the list only scrolls', 'views/desk/screen.js': 'useMeasured (crowded); besideTable is said once',
   'views/desk/small.js': 'useMeasured (room)', 'views/desk/run-chart.js': 'useMeasured (room)', 'views/desk/earlier.js': 'useMeasured (place); it only moves on, and a new room starts over',
   'views/desk/board.js': 'settler (spare)', 'views/desk/stage.js': 'settler (spare); the guide lies over the page', 'lib.js': 'useMeasured (scrolls sideways)',
-  'views/desk/task.js': 'only the ground under the key', 'views/desk/result.js': 'only scrolls', 'views/desk/editor.js': 'the editor measures itself',
+  'views/desk/task.js': 'only the ground under the key', 'views/desk/tools.js': 'it watches the panel, whose size its own drawing does not change', 'views/desk/result.js': 'only scrolls', 'views/desk/editor.js': 'the editor measures itself',
   'views/desk/bar.js': 'the same answer from the same bar', 'views/desk/tabs.js': 'the row is as wide as its panel', 'views/terminal.js': 'the terminal fits its box',
   'looks/house/pictures.js': 'a canvas that fills its box',
 };
