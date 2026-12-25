@@ -546,7 +546,8 @@ function sequenceAt(spec, { measure = approxMeasure, width = 680, compact = fals
   const headH = Math.max(...heads.map((h) => h.h));
   heads.forEach((h) => { h.h = headH; });
   // fault toggles need a strip of room between messages, where a crash, a slow step or a cut link is drawn
-  const fz = spec.faults ? 18 : 0;
+  const fz = spec.faults ? (tight ? 15 : 18) : 0;
+  if (tight && fz) gap.after = 5; // (the strip for the faults is air enough)
   let y = gap.head + headH + gap.top + fz;
   const frames = (spec.frames || []).map((f, k) => ({ ...f, k }));
   const frameTop = (i) => frames.filter((f) => f.from - 1 === i).length;

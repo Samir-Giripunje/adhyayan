@@ -4,7 +4,7 @@
   .dg-own {
     min-width: 0; color: var(--ink);
     --paper: var(--stage, var(--panel)); --soft: var(--ink-2); --line: var(--line-2); --dot: var(--ink-2);
-    --hot: var(--is-now, var(--ink)); --accent: var(--is-now, var(--ink)); --hotbg: color-mix(in srgb, var(--hot) 16%, var(--panel));
+    --hot: var(--is-now, var(--ink)); --accent: var(--is-now, var(--ink)); --hotbg: color-mix(in srgb, var(--hot) 22%, var(--panel));
     --ok: var(--series-3, var(--ink)); --okbg: color-mix(in srgb, var(--ok) 16%, var(--panel));
     --blue: var(--series-2, var(--ink)); --bluebg: color-mix(in srgb, var(--blue) 16%, var(--panel));
     --s1: var(--series-1); --s2: var(--series-2); --s3: var(--series-3); --s4: var(--series-4);
