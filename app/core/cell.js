@@ -50,7 +50,7 @@ export const folds = (b) => b?.type === 'code' && b.collapsed === true;
 export const codeLines = (code) => lines(code).length;
 export function foldSummary(b) {
   const n = codeLines(b?.code);
-  const label = String(b?.summary || '').trim() || ({ python: 'Python', sql: 'SQL', bash: 'Shell', json: 'JSON', text: 'Text', http: 'HTTP' }[b?.lang] || 'Code');
+  const label = String(b?.summary || '').trim() || ({ python: 'Python', sql: 'SQL', bash: 'Shell', json: 'JSON', text: 'Text', http: 'HTTP', js: 'JavaScript' }[b?.lang] || 'Code');
   return { label, count: `${n} line${n === 1 ? '' : 's'}`, text: `${label} · ${n} line${n === 1 ? '' : 's'}` };
 }
 export function foldIssues(b, where = 'code block') {

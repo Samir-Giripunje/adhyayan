@@ -20,6 +20,7 @@
   /* what a screen without a program is about (app/views/desk/board.js): code there has its lines numbered, as a program has */
   .d-board { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
   .d-pieces { flex: 1 1 auto; }
+  .d-pieces .d-carried h3 { display: none; } /* the pane has its name over it already */
   .d-piece { position: relative; }
   .d-piece-name { display: block; margin-bottom: 8px; font-weight: 700; font-size: var(--fs-ui); } /* a piece the words call by a name */
   .d-board .d-code[data-kind="python"] code { counter-reset: line; }
@@ -148,7 +149,7 @@
   .d-graph[data-kind="queue"] svg { cursor: default; }
   .d-tool-answer { display: flex; align-items: center; }
   /* a queue with many readouts, on a short screen: three to a row, and the chart keeps the height it is drawn at */
-  .d-page .d-graph[data-kind="queue"] { min-height: 180px; }
+  .d-page .d-graph[data-kind="queue"] { min-height: 160px; }
   @media (max-height: 859px) {
     .d-page .d-worth:has(> :nth-child(4)) { grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); }
     .d-page .d-crew { margin-block: 0; padding-block: 2px 4px; column-gap: 10px; font-size: var(--fs-small); }
@@ -168,6 +169,11 @@
   .d-try { display: grid; grid-template-columns: auto 1fr; align-items: start; }
   .d-tool-stage { overflow: auto; }
   .d-page .d-tool-stage { flex: 1 1 0; min-height: 0; }
+  /* the ring takes all the room there is, its servers beside it */
+  .d-tool[data-kind="hash-ring"] > .d-tool-stage { display: flex; flex-direction: column; }
+  .d-tool .gv-ring { flex: 1 1 0; min-height: 360px; grid-template: minmax(0, 1fr) / minmax(0, 1fr); }
+  .d-tool .hr-wrap { display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr) minmax(212px, 230px); gap: var(--sp-3); height: 100%; min-height: 0; }
+  .d-tool .hr-svg { width: 100%; height: 100%; min-width: 0; max-width: none; min-height: 0; }
   /* a question that has the desk, and the pad under it: a sum on each line, and what it comes to at the same height */
   .d-asks { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
   .d-asks-box { flex: 1 1 auto; }

@@ -86,19 +86,17 @@ test('a try step may give its thing to do as a code cell with a check; a run-onl
   assert.ok(failing({ ...bad, parts: flowParts(bad) }).some((m) => /5 hints/.test(m)));
 });
 
-test('a stepped picture holds back what comes after an unanswered question, and nothing once it is answered or passed', () => {
-  const none = () => false;
-  assert.equal(veilCut(PICTURE, 0, none), 1, 'one step shows before the guess before step 2');
-  assert.equal(veilCut(PICTURE, 0, (p) => p.before === 2), 2, 'the next question holds back from step 3');
-  assert.equal(veilCut(PICTURE, 0, () => true), null);
-  assert.equal(veilCut(PICTURE, 2, none), null, 'a skipped question holds nothing behind the learner');
+test('a stepped picture holds back what comes after a question until the learner is past its stop', () => {
+  assert.equal(veilCut(PICTURE, 0), 1, 'one step shows before the guess before step 2, answered or not');
+  assert.equal(veilCut(PICTURE, 1), 2, 'past it, the next question holds back from step 3');
+  assert.equal(veilCut(PICTURE, 2), null, 'a question the learner has gone past (or skipped) holds nothing back');
   assert.equal(diagramText(PICTURE, 1).length, 1);
   assert.equal(diagramText(PICTURE).length, playSteps(PICTURE).length);
   const seq = { kind: 'sequence', start: 1, pauses: [{ before: 2, turn: {} }], spec: {
     participants: [{ id: 'a', label: 'A' }, { id: 'b', label: 'B' }, { id: 'c', label: 'C' }],
     frames: [{ kind: 'group', label: 'later', from: 2, to: 2 }],
     messages: [{ from: 'a', to: 'b', label: 'ask' }, { from: 'b', to: 'c', label: 'secret' }] } };
-  const keys = veiledKeys(seq, veilCut(seq, 0, none));
+  const keys = veiledKeys(seq, veilCut(seq, 0));
   assert.deepEqual([...keys].sort(), ['f:0', 'm:1'], 'the cast stays on stage');
   assert.ok(!diagramText(seq, 1).join(' ').includes('secret'));
 });

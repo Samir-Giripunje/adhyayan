@@ -1,12 +1,13 @@
 import { html, useState, useEffect, useRef, useMemo, Md, cx, clamp } from './lib.js';
 import { evalOutputs, compileExpr } from './core/expr.js';
 import { queueAt, queueParams, queueControls, queueVars, queueReadouts, queueOrigin, queueSays, fmtQ, fmtFine, sayRate } from './core/queue.js';
-import { ringParams, ringState, ringVars } from './core/ring.js';
+import { ringParams, ringState, ringVars, ringArcs, ringCopies, percent } from './core/ring.js';
 import { nearParams, nearState, nearVars, clampDot, sideText, distText } from './core/near.js';
 import { quorumParams, quorumHears, quorumSizes, quorumTry, quorumBoard, quorumVars } from './core/quorum.js';
 import { niceTicks, fmtNum } from './core/diagram-layout.js';
 import { plotLabelled, plotMarkers } from './core/vstate.js';
 import { Button } from './views/kit.js';
+import { sayNumber } from './core/say-number.js';
 
 function useReport(onState, vars, deps) {
   const first = useRef(true);
@@ -15,7 +16,7 @@ function useReport(onState, vars, deps) {
   return () => { touched.current = true; };
 }
 
-const num = (x, d = 3) => (Number.isFinite(x) ? (Math.abs(x) >= 1e4 || (Math.abs(x) < 1e-3 && x !== 0) ? x.toExponential(2) : String(Math.round(x * 10 ** d) / 10 ** d)) : '—');
+const num = sayNumber;
 
 function Calc({ params = {}, onState }) {
   const inputs = params.inputs || [];
@@ -282,51 +283,82 @@ function HashRing({ params = {}, onState }) {
   try { P = ringParams(params); } catch (e) { return html`<p class="small warn-text">This ring cannot be drawn (${e.message}).</p>`; }
   return html`<${HashRingBody} P=${P} onState=${onState} />`;
 }
+// The ring is drawn in a square of RING units and scaled to the room there is. From outside in: how it started (only
+// once it differs), the pieces with a mark at each point, the keys, and in the middle the key being followed.
+const RING = 412, MID = RING / 2, BAND = 172, KEYS = 130, LABELS = 108;
 function HashRingBody({ P, onState }) {
   const startOn = P.servers.map((s) => s.id);
   const [on, setOn] = useState(startOn);
-  const vars = ringVars(P, on);
-  const touch = useReport(onState, vars, [on.join(',')]);
+  const [chosen, setChosen] = useState('');
+  const vars = ringVars(P, on, chosen);
+  const touch = useReport(onState, vars, [on.join(','), chosen]);
   const st = ringState(P, on);
   const color = Object.fromEntries(P.all.map((s, i) => [s.id, i]));
+  const tint = (id) => `hr-c${color[id] % 8}`;
   const name = (id) => P.all.find((s) => s.id === id)?.label || id;
-  const S = 340, C = S / 2, Rr = 112;
-  const at = (pos, r) => { const a = ringAngle(pos, P.size); return [C + r * Math.cos(a), C + r * Math.sin(a)]; };
-  const sorted = [...st.active].sort((a, b) => a.pos - b.pos);
-  // each active server's arc: from just after the server before it (going round) up to itself
-  const arcs = sorted.map((s, i) => {
-    const prev = sorted[(i - 1 + sorted.length) % sorted.length];
-    let from = prev.pos, to = s.pos;
-    if (sorted.length === 1) { from = s.pos; to = s.pos + P.size - 0.001; } else if (to <= from) to += P.size;
-    const [x1, y1] = at(from, Rr - 14), [x2, y2] = at(to, Rr - 14);
-    const big = (to - from) / P.size > 0.5 ? 1 : 0;
-    return { id: s.id, d: `M${x1.toFixed(1)},${y1.toFixed(1)}A${Rr - 14},${Rr - 14} 0 ${big} 1 ${x2.toFixed(1)},${y2.toFixed(1)}` };
-  });
+  const at = (pos, r) => { const a = ringAngle(pos, P.size); return [MID + r * Math.cos(a), MID + r * Math.sin(a)].map((n) => +n.toFixed(1)); };
+  // an arc clockwise from one position to another; a whole turn stops just short so that it is still drawn
+  const sweep = (from, to, r) => {
+    const span = Math.min(to - from, P.size - 0.01);
+    return `M${at(from, r)}A${r},${r} 0 ${span / P.size > 0.5 ? 1 : 0} 1 ${at(from + span, r)}`;
+  };
   const moved = new Set(st.moved);
+  const changed = on.length !== startOn.length || startOn.some((id) => !on.includes(id));
   const toggle = (id) => { if (on.includes(id) && on.length === 1) return; touch(); setOn(on.includes(id) ? on.filter((x) => x !== id) : [...on, id]); };
-  const reset = () => { touch(); setOn(startOn); };
-  const labelKeys = P.keys.length <= 14;
-  return html`<div class="gv gv-ring" data-testid="hash-ring" data-moved=${vars.moved}>
+  const reset = () => { touch(); setOn(startOn); setChosen(''); };
+  const choose = (id) => { touch(); setChosen(chosen === id ? '' : id); };
+  const press = (e, id) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); choose(id); } };
+  const key = P.keys.find((k) => k.id === chosen);
+  const walk = key ? ringCopies(st.active, key.pos, P.copies || 1) : null;
+  const last = walk && walk.chosen.at(-1);
+  const reach = last ? (last.pos - key.pos + P.size) % P.size : 0;
+  const kept = walk ? walk.chosen.map((c) => name(c.id)) : [];
+  const passed = walk ? walk.skipped.length : 0;
+  // the numbers stand on the pieces; one that would cover its neighbour is drawn a step further in
+  const picks = [];
+  for (const p of walk?.chosen || []) {
+    const near = picks.length && ((p.pos - picks.at(-1).pos + P.size) % P.size) / P.size * 2 * Math.PI * BAND < 28;
+    picks.push({ ...p, r: near && picks.at(-1).r === BAND ? BAND - 27 : BAND });
+  }
+  // a letter stands in the middle of its piece; with one point each, a switched-off server's square may be there
+  const squares = P.many ? [] : P.all.filter((s) => !on.includes(s.id)).map((s) => s.pos);
+  const letterAt = (a) => [0.5, 0.32, 0.68].map((t) => a.from + t * (a.to - a.from))
+    .find((pos) => squares.every((q) => { const d = Math.abs(pos - q) % P.size; return (Math.min(d, P.size - d) / P.size) * 2 * Math.PI * BAND > 28; })) ?? (a.from + a.to) / 2;
+  const state = (s) => (on.includes(s.id) ? (P.servers.includes(s) ? 'on' : 'added') : P.servers.includes(s) ? 'removed' : 'off');
+  const pieces = ringArcs(st.active, P.size);
+  return html`<div class="gv gv-ring" data-testid="hash-ring" data-moved=${vars.moved} data-many=${P.many ? '' : undefined}>
     <div class="hr-wrap">
-      <svg class="hr-svg" viewBox=${`0 0 ${S} ${S}`} role="img" aria-label=${`A ring of ${P.size} positions with ${st.active.length} servers and ${P.keys.length} keys. ${vars.moved} of ${P.keys.length} keys moved since the start.`}>
-        <circle class="hr-ring" cx=${C} cy=${C} r=${Rr} />
-        ${arcs.map((a) => html`<path class=${`hr-arc hr-c${color[a.id] % 8}`} d=${a.d} />`)}
-        ${P.keys.map((k) => { const [x, y] = at(k.pos, Rr); const [lx, ly] = at(k.pos, Rr + 16); const o = st.owners[k.id]; return html`<g class=${cx('hr-key', `hr-c${color[o] % 8}`, moved.has(k.id) && 'is-moved')} data-key=${k.id}>
-          ${moved.has(k.id) && html`<circle class="hr-halo" cx=${x} cy=${y} r="9" />`}<circle class="hr-dot" cx=${x} cy=${y} r="4.5" />
-          ${labelKeys && html`<text class="hr-klabel" x=${lx} y=${ly + 3.5} text-anchor="middle">${k.label || k.id}</text>`}<title>${`${k.label || k.id} (position ${k.pos}) → ${name(o)}`}</title></g>`; })}
-        ${P.all.map((s) => { const live = on.includes(s.id); const [x, y] = at(s.pos, Rr); const [lx, ly] = at(s.pos, Rr - 34); return html`<g class=${cx('hr-server', `hr-c${color[s.id] % 8}`, !live && 'is-off')} data-server=${s.id}>
-          <rect x=${x - 9} y=${y - 9} width="18" height="18" rx="5" /><text class="hr-slabel" x=${lx} y=${ly + 4} text-anchor="middle">${s.label || s.id}</text></g>`; })}
+      <svg class="hr-svg" viewBox=${`0 0 ${RING} ${RING}`} role="group" aria-label=${`A ring of ${P.size} positions with ${st.active.length} servers and ${P.keys.length} keys. Shares of the ring: ${st.active.map((s) => `${name(s.id)} ${percent(st.shares[s.id])}%`).join(', ')}. ${vars.moved} of ${P.keys.length} keys moved since the start.`}>
+        <circle class="hr-ring" cx=${MID} cy=${MID} r=${BAND} />
+        ${changed && ringArcs(P.servers, P.size).map((a) => html`<path class=${`hr-was ${tint(a.id)}`} d=${sweep(a.from, a.to, BAND + 30)} />`)}
+        ${pieces.map((a) => html`<path class=${`hr-arc ${tint(a.id)}`} data-arc=${a.id} d=${sweep(a.from, a.to, BAND)} />`)}
+        ${pieces.map((a) => html`<path class="hr-cut" d=${`M${at(a.to, BAND - 17)}L${at(a.to, BAND + 17)}`} />`)}
+        ${pieces.filter((a) => ((a.to - a.from) / P.size) * 2 * Math.PI * BAND >= (P.many ? 20 : 46)).map((a) => { const [x, y] = at(letterAt(a), BAND); return html`<text class="hr-in" x=${x} y=${y} text-anchor="middle" dominant-baseline="central">${name(a.id)}</text>`; })}
+        ${P.all.flatMap((s) => (s.points || [s.pos]).map((pos) => { const live = on.includes(s.id); const [x, y] = at(pos, P.many ? BAND + 19 : BAND); return html`<g class=${cx('hr-server', tint(s.id), !live && 'is-off')} data-server=${s.id}>
+          ${P.many ? html`<circle cx=${x} cy=${y} r="5" />` : html`<rect x=${x - 14} y=${y - 14} width="28" height="28" rx="7" /><text class="hr-slabel" x=${x} y=${y} text-anchor="middle" dominant-baseline="central">${name(s.id)}</text>`}
+          <title>${`${name(s.id)}, position ${pos}`}</title></g>`; }))}
+        ${walk && html`<g class="hr-walk"><path d=${sweep(key.pos, key.pos + reach, KEYS + 14)} />${walk.skipped.map((p) => { const [x, y] = at(p.pos, BAND); return html`<g class="hr-skip" data-skipped=${p.id}><circle cx=${x} cy=${y} r="11" /><path d=${`M${x - 5} ${y - 5}l10 10M${x + 5} ${y - 5}l-10 10`} /></g>`; })}
+          ${picks.map((p, i) => { const [x, y] = at(p.pos, p.r); return html`<g class=${`hr-pick ${tint(p.id)}`} data-pick=${p.id}><circle cx=${x} cy=${y} r="13" /><text x=${x} y=${y} text-anchor="middle" dominant-baseline="central">${i + 1}</text></g>`; })}</g>`}
+        ${P.keys.map((k) => { const [x, y] = at(k.pos, KEYS); const [lx, ly] = at(k.pos, LABELS); const o = st.owners[k.id]; const label = k.label || k.id; return html`<g class=${cx('hr-key', tint(o), moved.has(k.id) && 'is-moved', chosen === k.id && 'is-chosen')} data-key=${k.id} role="button" tabindex="0" aria-pressed=${chosen === k.id} aria-label=${`Key ${label}, on ${name(o)}`} onClick=${() => choose(k.id)} onKeyDown=${(e) => press(e, k.id)}>
+          <path class="hr-tether" d=${`M${at(k.pos, KEYS)}L${at(k.pos, BAND - 17)}`} />${moved.has(k.id) && html`<circle class="hr-halo" cx=${x} cy=${y} r="13" />`}<circle class="hr-hit" cx=${x} cy=${y} r="17" /><circle class="hr-dot" cx=${x} cy=${y} r="7.5" />
+          <text class="hr-klabel" x=${lx} y=${ly} text-anchor="middle" dominant-baseline="central">${label}</text><title>${`${label} (position ${k.pos}) → ${name(o)}`}</title></g>`; })}
+        <g class="hr-mid" aria-hidden="true">${walk ? html`<text class="hr-mid-key" x=${MID} y=${MID - 16} text-anchor="middle">${key.label || key.id}</text><text class="hr-mid-on" x=${MID} y=${MID + 16} text-anchor="middle">${kept.join(' · ')}</text>`
+    : html`<text class="hr-mid-hint" x=${MID} y=${MID} text-anchor="middle" dominant-baseline="central">Tap a key</text>`}</g>
       </svg>
       <div class="hr-side">
-        <div class="hr-toggles" role="group" aria-label="Servers on the ring">${P.all.map((s) => html`<button type="button" class=${cx('hr-tog', `hr-c${color[s.id] % 8}`, on.includes(s.id) && 'on')} aria-pressed=${on.includes(s.id)} aria-label=${`${s.label || s.id}: ${on.includes(s.id) ? (P.servers.includes(s) ? 'on' : 'added') : P.servers.includes(s) ? 'removed' : 'off'}`} data-testid="hr-toggle" data-id=${s.id} onClick=${() => toggle(s.id)}>
-          <i></i>${s.label || s.id}<span class="small muted">${on.includes(s.id) ? (P.servers.includes(s) ? 'on' : 'added') : P.servers.includes(s) ? 'removed' : 'off'}</span></button>`)}
-          <${Button} size="sm" variant="ghost" icon="undo" disabled=${on.join() === startOn.join()} onClick=${reset}>Start again</${Button}></div>
+        <div class="hr-toggles" role="group" aria-label="Servers on the ring, and the share of the ring each holds">${P.all.map((s) => { const live = on.includes(s.id); const share = percent(st.shares[s.id] || 0), was = percent(st.was[s.id] || 0); return html`<div class=${`hr-row ${tint(s.id)}`} data-share=${s.id} data-top=${live && share === vars.busiest ? '' : undefined}>
+          <button type="button" class=${cx('hr-tog', live && 'on')} aria-pressed=${live} aria-label=${`${s.label || s.id}: ${state(s)}`} data-testid="hr-toggle" data-id=${s.id} onClick=${() => toggle(s.id)}>
+            <i></i>${s.label || s.id}<span class="small muted">${state(s)}</span></button>
+          <span class="hr-pct tnum"><b>${share}%</b>${changed && was !== share && html`<span class="small muted">was ${was}%</span>`}</span>
+          <span class="hr-bar" aria-hidden="true"><i style=${`width:${(st.shares[s.id] || 0) * 100}%`}></i>${changed && html`<u style=${`left:${(st.was[s.id] || 0) * 100}%`}></u>`}</span></div>`; })}</div>
+        <p class="small hr-kept" aria-live="polite" data-testid="hr-kept">${walk ? (P.copies ? html`<b>${key.label || key.id}</b> is kept on ${kept.map((n, i) => `${i ? ', then ' : ''}${n}`)}.${passed > 0 && ` Passed over ${passed === 1 ? 'one point' : `${passed} points`} of a server that already had it.`}` : html`<b>${key.label || key.id}</b> belongs to ${kept[0]}, the first server clockwise.`) : ''}</p>
         <dl class="readout hr-readout">
           <div class="readout-row big" data-readout="moved"><dt>Keys moved since the start</dt><dd class="tnum">${vars.moved} of ${P.keys.length}</dd></div>
           ${P.mod && html`<div class="readout-row" data-readout="mod"><dt>With hash mod ${st.active.length}, keys moved</dt><dd class="tnum">${vars.mod_moved} of ${P.keys.length}</dd></div>`}
           <div class="readout-row" data-readout="load"><dt>Most keys on one server</dt><dd class="tnum">${vars.max_load}</dd></div>
         </dl>
         <p class="small hr-moved" aria-live="polite">${st.moved.length ? html`Moved: ${st.moved.map((id, i) => { const k = P.keys.find((x) => x.id === id); return html`${i ? ', ' : ''}<b>${k.label || k.id}</b> ${name(st.before[id])} → ${name(st.owners[id])}`; })}` : html`<span class="muted">No key has moved.</span>`}</p>
+        <${Button} size="sm" variant="ghost" icon="undo" disabled=${!changed && !chosen} onClick=${reset}>Start again</${Button}>
       </div>
     </div>
   </div>`;
@@ -600,7 +632,7 @@ export const GENERIC = {
   plot: { Component: Plot, vars: { '<slider>': 'each slider by name' }, params: 'x: {label, min, max}, y?: {min, max}, sliders, curves: [{label, expr}], points?: [{curve, x, label?}] (named points, shown with their value at the sliders\' current settings)', generic: true },
   timeline: { Component: Timeline, vars: { step: 'current event (0-based)' }, params: 'events: [{label, md?}]', generic: true },
   'queue-sim': { Component: QueueSim, vars: { workers: 'workers', job_s: 'seconds per job', arrivals: 'arrivals a second after the peak', drain: 'jobs started a second', backlog_end: 'jobs waiting when the peak ends', wait_last: 'seconds the last job of the peak waits', clears_after: 'seconds after the peak until no job waits (0 never builds up, −1 never)', grows: '1 if the backlog grows for ever', stays: '1 if it never shrinks', answered: 'workers at the last “This is my answer” (0 before)', refused: 'with a limit: jobs turned away', held: 'with a cap: jobs a second the workers could start and the cap stops' }, params: 'profile: [{until, rate}], arrivals, workers, job_s (each a number or {value, min, max, step, label}), horizon, origin? ("start", "peak_end" or seconds: the one time zero for the chart, its markers and the readouts), y_max?, peak_word?, peak_label?, last_label?, x_label?, y_label?, answer?, limit?, cap? (a number or {value, min, max, step, label})', generic: true },
-  'hash-ring': { Component: HashRing, vars: { servers: 'servers on', moved: 'keys moved since the start', moved_pct: 'moved as % of keys', mod_moved: 'keys hash mod N would move', max_load: 'most keys on one server', added: 'spare servers switched on', removed: 'starting servers switched off' }, params: 'size, servers: [{id, label?, pos}], spare?: [...], keys: [{id, label?, pos}], compare_mod?', generic: true },
+  'hash-ring': { Component: HashRing, vars: { servers: 'servers on', moved: 'keys moved since the start', moved_pct: 'moved as % of keys', mod_moved: 'keys hash mod N would move', max_load: 'most keys on one server', added: 'spare servers switched on', removed: 'starting servers switched off', busiest: 'the largest share of the ring, in percent', chosen_key: 'the id of the key the learner has chosen ("" before)' }, params: 'size, servers: [{id, label?, pos | points: [pos, …]}], spare?: [...], keys: [{id, label?, pos}], compare_mod?, copies? (keep each key on the next that many different servers)', generic: true },
   'near-cells': { Component: NearCells, vars: { around: '1 if the squares around are asked', split: '1 if crowded squares are split', size: 'side of a square in km', cells_asked: 'squares asked', looked: 'places looked at', near: 'places within the radius', found: 'places within the radius that you are given', missed: 'near minus found', nearest_lost: '1 if the nearest place of all is not in an asked square', own_side: 'side in km of the square the dot is in', sizes_tried: 'how many sizes have been shown', moved: '1 once the dot has moved' }, params: 'width, height (km), radius, sizes, size, capacity, around?, split?, controls: [around|size|split], start: [x, y], places: [[x, y], …]', generic: true },
   'quorum-boxes': { Component: QuorumBoxes, vars: { saved: 'copies that got the save', asked: 'copies the read asks', hears_new: '1 if the read hears the new value', hears_old: '1 if the read hears the old value', tried: 'different choices tried at the present pair of sizes', missed: '1 if one of those heard only the old value' }, params: 'copies (3 to 5 names), old, new, saved?, asked?, save_label?, ask_label?, hears_label?', generic: true },
 };

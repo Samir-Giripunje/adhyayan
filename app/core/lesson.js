@@ -28,7 +28,7 @@ export const FLOW_CAPS = {
   main: { micro: 300, standard: 450, big: 650 }, total: WORD_CAPS,
   concrete_within: 3, diagrams: 2, widgets: 1, deeper_diagrams: 1, callouts: 1,
   compare_columns: 4, compare_rows: 8, compare_cell: 20, text_code_lines: 24, caption: 50,
-  ask: 40, points: [2, 5], point: 35, pitfall: 50, deeper: 400, deeper_sections: 3,
+  ask: 40, points: [2, 6], point: 35, pitfall: 50, deeper: 400, deeper_sections: 3,
   prompt: 80, explain: 80, why: 70, pick_list: [2, 4], pick_chips: [4, 10], chip_words: 3, order_items: [3, 6],
   sort_buckets: [2, 3], sort_items: [4, 8], fill_blanks: [1, 3], fill_options: [2, 4], output_lines: 12, output_options: [2, 4],
   // code cells (app/core/cell.js) and the questions a stepped picture stops for (app/core/diagram.js, pauseIssues)

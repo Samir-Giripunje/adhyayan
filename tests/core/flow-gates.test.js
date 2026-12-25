@@ -187,10 +187,10 @@ test('turn: every turn, the guess included, passes turnIssues; turn ids are uniq
   assert.match(detail(mut((t) => { t.flow[3].turn.id = 'tn-spot-misses'; }), 'turn'), /turn id tn-spot-misses is used twice/);
 });
 
-test('recap: an ask, 2–5 points and a pitfall within their caps', () => {
+test('recap: an ask, 2–6 points and a pitfall within their caps', () => {
   assert.deepEqual(failing(mut((t) => { delete t.recap.ask; })), ['recap']);
   assert.match(detail(mut((t) => { delete t.recap.ask; }), 'recap'), /recap\.ask is missing: one question/);
-  assert.match(detail(mut((t) => { t.recap.points = [1, 2, 3, 4, 5, 6].map((n) => `Point ${n}.`); }), 'recap'), /recap has 6 points \(need 2–5/);
+  assert.match(detail(mut((t) => { t.recap.points = [1, 2, 3, 4, 5, 6, 7].map((n) => `Point ${n}.`); }), 'recap'), /recap has 7 points \(need 2–6/);
   assert.match(detail(mut((t) => { t.recap.points[1] = W(36); }), 'recap'), /recap point 2 is 36 words \(at most 35\)/);
   assert.match(detail(mut((t) => { delete t.recap.pitfall; }), 'recap'), /recap\.pitfall is missing/);
   assert.match(detail(mut((t) => { t.recap.ask = W(41); }), 'recap'), /recap\.ask is 41 words \(at most 40\)/);

@@ -11,6 +11,7 @@ function Line({ x }) {
   if (x.is === 'typed' && x.answer) return html`<li data-is="typed" data-answer><b class="d-sign">${x.prompt}</b><code>${x.text}</code></li>`;
   if (x.is === 'typed') return html`<li data-is="typed"><b class="d-sign">${x.prompt.trim()}</b><code class="cm-s-dark cm-s-desk"><${Coloured} text=${x.text} /></code></li>`;
   if (x.is === 'quiet') return html`<li data-is="quiet">${x.named ? 'No answer: that line only gave a name to a value.' : 'No answer: that line had nothing to show.'}</li>`;
+  if (x.is === 'given') return html`<li data-is="quiet" data-testid="desk-given-here">${x.text}</li>`;
   if (x.is === 'reset') return html`<li data-is="quiet">Python was started again here. The names from before are gone.</li>`;
   return html`<li class="d-came">${x.lines.map((l, i) => html`<p key=${i} data-is=${l.is} data-last=${on(l.last)}>${l.text}</p>`)}</li>`;
 }
@@ -26,7 +27,7 @@ function slips(lines) {
   return out;
 }
 
-export function Prompt({ prompt, asked, place = 'type', children }) {
+export function Prompt({ prompt, asked, about = null, place = 'type', children }) {
   const { log, state } = prompt;
   const input = useRef();
   const [text, setText] = useState('');
@@ -37,6 +38,7 @@ export function Prompt({ prompt, asked, place = 'type', children }) {
   const lines = log.map((x, i) => (x.is === 'error' && log[i + 1]?.is !== 'error' ? { ...x, last: true } : x));
   const shown = slips(lines);
   useEffect(() => { prompt.open(); }, []);
+  useEffect(() => { prompt.give(about); });
   useLayoutEffect(() => { if (state === 'waiting' && !asked) input.current?.focus({ preventScroll: true }); }, [state === 'waiting', asked]);
   const go = (e) => { e.preventDefault(); if (prompt.send(text)) { setText(''); back.current = 0; } };
   const older = (e) => {
@@ -56,7 +58,7 @@ export function Prompt({ prompt, asked, place = 'type', children }) {
       ${state !== 'closed' && state !== 'broken' && html`<form class="d-typing" data-busy=${on(state !== 'waiting')} onSubmit=${go}><b class="d-sign">${prompt.asking ? prompt.prompt : prompt.prompt.trim()}</b>
         <input ref=${input} value=${text} data-place=${place} readonly=${state !== 'waiting'} aria-label=${prompt.asking ? 'Your answer to input()' : 'A line for Python'} autocomplete="off" autocapitalize="off" spellcheck=${false} data-testid="desk-type" onInput=${(e) => setText(e.target.value)} onKeyDown=${older} /></form>`}
     </div>
-    <footer class="d-prompt-foot"><p>${prompt.asking ? 'input() is waiting: type your answer and press Enter.' : 'One line, one answer. Nothing here is saved.'}</p>
+    <footer class="d-prompt-foot"><p>${prompt.asking ? 'input() is waiting: type your answer and press Enter.' : about && prompt.hasRun(about.id) ? 'Changed your file? Run it again, and >>> has the new one.' : 'One line, one answer. Nothing here is saved.'}</p>
       ${state === 'busy' || state === 'paused' || prompt.asking ? html`<${Key} name="halt" icon="stop" onClick=${prompt.stop}>Stop</${Key}>` : html`<button type="button" class="d-quiet" data-testid="desk-again" onClick=${prompt.again}><${Ic} n="undo" />Start again</button>`}</footer>
   </${Surface}>`;
 }

@@ -175,7 +175,7 @@ export function Picture({ block, state, onState, lit, shown = true, again, child
   const { spec } = block;
   const L = useLayoutOf(block);
   const [large, setLarge] = useState(false);               // a wide drawing with small words may take the whole window
-  const cut = p.leads ? veilCut(block, p.at, (x) => pauseDone(x, p.pics.pauses[x.before])) : null;
+  const cut = p.leads ? veilCut(block, p.at) : null;
   const go = (x) => onState(faultsOf(block) && x.free != null ? { ...cleanPics(block, state), ...x } : x); // walking through it leaves a fault where he put it
   const next = () => { if (!p.last) go(nextState(block, p)); };
   const back = () => { if (p.at > 0) go(p.leads ? { ...p.pics, at: p.at - 1, ask: null } : { free: p.at - 1 }); };

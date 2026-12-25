@@ -341,8 +341,8 @@ test('sitting recap: the points to remember close every sitting but the last; th
   assert.equal(ids.at(-1), 'recap-01');
   const sit = (fn) => row(with_(fn), 'sittings').detail;
   assert.match(sit((x) => { x.screens[6].sitting.recap = structuredClone(x.screens[0].sitting.recap); }), /sitting 2's recap: the last part ends with the lesson's recap/);
-  assert.match(sit((x) => { x.screens[0].sitting.recap.points = []; }), /sitting 1's recap has 0 points \(1–5\)/);
-  assert.match(sit((x) => { x.screens[0].sitting.recap.points.push('One more.', 'And another.', 'And a last one.'); }), /sitting 1's recap has 6 points/);
+  assert.match(sit((x) => { x.screens[0].sitting.recap.points = []; }), /sitting 1's recap has 0 points \(1–6\)/);
+  assert.match(sit((x) => { x.screens[0].sitting.recap.points.push('One more.', 'And another.', 'A third.', 'And a last one.'); }), /sitting 1's recap has 7 points/);
   assert.match(sit((x) => { delete x.screens[0].sitting.recap.ask; }), /sitting 1's recap: ask is missing/);
   assert.match(sit((x) => { delete x.screens[0].sitting.recap.pitfall; }), /sitting 1's recap: pitfall is missing/);
   assert.match(sit((x) => { x.screens[0].sitting.recap.points[0] = 'word '.repeat(36); }), /sitting 1's recap point 1 is 36 words \(at most 35\)/);

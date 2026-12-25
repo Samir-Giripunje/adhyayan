@@ -6,6 +6,7 @@ import { Key, on } from '../../looks/kit.js';
 import { evalOutputs } from '../../core/expr.js';
 import { queueParams, queueControls, queueVars, queueChart, fmtQ, fmtFine, sayRate } from '../../core/queue.js';
 import { useRoom } from './small.js';
+import { sayNumber } from '../../core/say-number.js';
 
 const clean = (v) => +(+v).toFixed(6);
 
@@ -40,7 +41,7 @@ export function Queue({ block, onState, place }) {
   const [answered, setAnswered] = useState(0);
   const box = useRef();
   const room = useRoom(box);
-  const m = useMemo(() => queueChart(P, params, v, { w: Math.max(320, Math.min(room.w, 1100)), h: Math.max(180, Math.min(room.h, 620)) }), [P, v, room]);
+  const m = useMemo(() => queueChart(P, params, v, { w: Math.max(320, Math.min(room.w, 1100)), h: Math.max(160, Math.min(room.h, 620)) }), [P, v, room]);
   const tell = (x, a) => onState(queueVars(P, { ...x, answered: a }));
   const set = (k, x) => { const next = { ...v, [k]: x }; setV(next); tell(next, answered); };
   return html`<div class="d-drawing d-graph" data-kind="queue" ref=${box}>${room.w > 0 && html`<svg viewBox=${`0 0 ${m.w} ${m.h}`} width=${m.w} height=${m.h} role="img" aria-label=${`${block.alt} Now: ${m.says}. ${m.reads.map((r) => `${r.label} ${r.value}`).join('. ')}`}>
@@ -77,12 +78,11 @@ export function Rows({ block, onState, again, lit, place }) {
 }
 
 // ── a sum ── the numbers that go in, and what comes out, line under line. The last line is what it is all for.
-const say = (x, d = 3) => (Number.isFinite(x) ? (Math.abs(x) >= 1e4 || (Math.abs(x) < 1e-3 && x !== 0) ? x.toExponential(2) : String(Math.round(x * 10 ** d) / 10 ** d)) : '—');
 export function Sum({ block, onState, place }) {
   const { inputs = [], outputs = [] } = block.params;
   const [vals, setVals] = useState(() => Object.fromEntries(inputs.map((i) => [i.name, i.value ?? 0])));
   const out = useMemo(() => evalOutputs(outputs, vals), [outputs, vals]);
   const set = (k, x) => { const next = { ...vals, [k]: x }; setVals(next); onState(evalOutputs(outputs, next)); };
-  return html`<div class="d-handles d-sum-in">${inputs.map((s, i) => html`<${Handle} key=${s.name} name=${s.label || s.name} says=${String(vals[s.name])} s=${s} value=${vals[s.name]} onValue=${(x) => set(s.name, x)} by place=${i ? undefined : place} />`)}</div>
-    <dl class="d-sum" data-testid="desk-sum" aria-live="polite">${outputs.map((o, i) => html`<div key=${o.name} data-last=${on(i === outputs.length - 1)}><dt>${o.label || o.name}</dt><dd>${say(out[o.name], o.digits ?? 3)}</dd></div>`)}</dl>`;
+  return html`<div class="d-handles d-sum-in">${inputs.map((s, i) => html`<${Handle} key=${s.name} name=${s.label || s.name} says=${sayNumber(+vals[s.name], 6)} s=${s} value=${vals[s.name]} onValue=${(x) => set(s.name, x)} by place=${i ? undefined : place} />`)}</div>
+    <dl class="d-sum" data-testid="desk-sum" aria-live="polite">${outputs.map((o, i) => html`<div key=${o.name} data-last=${on(i === outputs.length - 1)}><dt>${o.label || o.name}</dt><dd>${sayNumber(out[o.name], o.digits ?? 3)}</dd></div>`)}</dl>`;
 }
